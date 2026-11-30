@@ -24,6 +24,29 @@ $$;
 revoke all on function public.app_is_admin() from public;
 grant execute on function public.app_is_admin() to anon, authenticated;
 
+-- 0-2) 앱 회원 확인(앱 표·함수 전용) ----------------------------------------------------------------
+-- 앱은 이메일·카카오·네이버·구글로 가입한다(명세서 C-9). 카카오처럼 이메일 없이 들어온 소셜 계정도 회차 열기·추천·킹덤 글쓰기·공유를 할 수 있어야 한다.
+-- 그래서 웹의 is_email_confirmed()(이메일 확인을 마친 계정만, 0007)와 별개로, 앱 쪽 표·함수는 아래 함수를 쓴다. is_email_confirmed()는 그대로다.
+--   · 통과: ① 이메일 확인을 마친 계정  또는  ② 소셜 로그인(이메일이 아닌 방식) 연결이 있는 계정
+--   · 막힘: 이메일로 가입만 하고 확인 메일을 누르지 않은 계정, 로그인하지 않은 사람
+create or replace function public.app_is_member() returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from auth.users u
+     where u.id = (select auth.uid())
+       and (
+         (u.email is not null and u.email_confirmed_at is not null)
+         or exists (select 1 from auth.identities i where i.user_id = u.id and i.provider <> 'email')
+       )
+  );
+$$;
+revoke all on function public.app_is_member() from public, anon;
+grant execute on function public.app_is_member() to authenticated;
+
 -- 1) 소속 나라 ------------------------------------------------------------------------------
 create table if not exists public.nations (
   id          smallint primary key generated always as identity,
@@ -116,7 +139,7 @@ revoke all on public.producer_profiles from anon, authenticated;
 grant select on public.producer_profiles to anon, authenticated;
 grant insert, update on public.producer_profiles to authenticated;
 
--- 읽기: 누구나(피드·프로필에 보인다). 쓰기: 이메일 확인을 마친 본인만(카카오처럼 이메일 없이 들어온 계정 차단, 0007과 같은 규칙).
+-- 읽기: 누구나(피드·프로필에 보인다). 쓰기: 앱 회원(app_is_member: 이메일 확인을 마친 계정 또는 소셜 로그인 계정)인 본인만.
 drop policy if exists "producer_profiles read all" on public.producer_profiles;
 create policy "producer_profiles read all" on public.producer_profiles
   for select to anon, authenticated using (true);
@@ -124,11 +147,11 @@ create policy "producer_profiles read all" on public.producer_profiles
 drop policy if exists "producer_profiles insert own" on public.producer_profiles;
 create policy "producer_profiles insert own" on public.producer_profiles
   for insert to authenticated
-  with check (user_id = (select auth.uid()) and (select public.is_email_confirmed()));
+  with check (user_id = (select auth.uid()) and (select public.app_is_member()));
 
 drop policy if exists "producer_profiles update own" on public.producer_profiles;
 create policy "producer_profiles update own" on public.producer_profiles
   for update to authenticated
-  using (user_id = (select auth.uid()) and (select public.is_email_confirmed()))
-  with check (user_id = (select auth.uid()) and (select public.is_email_confirmed()));
+  using (user_id = (select auth.uid()) and (select public.app_is_member()))
+  with check (user_id = (select auth.uid()) and (select public.app_is_member()));
 -- 삭제 정책 없음: 탈퇴(계정 삭제)의 연쇄 삭제로만 지워진다.

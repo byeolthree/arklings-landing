@@ -2,7 +2,7 @@
 -- 0040 다음에 실행한다. 기존 표는 고치지 않는다. 여러 번 실행해도 안전하다.
 --
 -- 규칙 요약
---   · 구경(읽기)은 로그인 없이 자유. 글·댓글·좋아요를 쓰려면 이메일 확인을 마친 로그인이 필요하고, 프로듀서 프로필(닉네임·나라)이 있어야 한다.
+--   · 구경(읽기)은 로그인 없이 자유. 글·댓글·좋아요를 쓰려면 앱 회원(이메일 확인을 마친 계정 또는 소셜 로그인 계정)이어야 하고, 프로듀서 프로필(닉네임·나라)이 있어야 한다.
 --   · 글과 댓글에는 쓴 순간의 소속 나라(nation_id)를 DB가 적는다. 나중에 나라를 옮겨도 지난 진영전 집계가 바뀌지 않는다.
 --   · 좋아요·댓글 수는 DB 트리거가 센다(앱이 직접 못 바꾼다).
 --   · 지우기는 본인이 한다. 운영자가 숨기려면 hidden_at을 서버 전용 열쇠(또는 SQL Editor)로 채운다(숨긴 글은 목록에서 빠진다).
@@ -179,12 +179,12 @@ create policy "kingdom_posts read" on public.kingdom_posts
 drop policy if exists "kingdom_posts insert own" on public.kingdom_posts;
 create policy "kingdom_posts insert own" on public.kingdom_posts
   for insert to authenticated
-  with check (author_id = (select auth.uid()) and (select public.is_email_confirmed()));
+  with check (author_id = (select auth.uid()) and (select public.app_is_member()));
 
 drop policy if exists "kingdom_posts update own" on public.kingdom_posts;
 create policy "kingdom_posts update own" on public.kingdom_posts
   for update to authenticated
-  using (author_id = (select auth.uid()) and (select public.is_email_confirmed()))
+  using (author_id = (select auth.uid()) and (select public.app_is_member()))
   with check (author_id = (select auth.uid()));
 
 drop policy if exists "kingdom_posts delete own" on public.kingdom_posts;
@@ -235,7 +235,7 @@ create policy "kingdom_likes insert own" on public.kingdom_likes
   for insert to authenticated
   with check (
     user_id = (select auth.uid())
-    and (select public.is_email_confirmed())
+    and (select public.app_is_member())
     and exists (select 1 from public.kingdom_posts p where p.id = post_id)
   );
 
@@ -257,14 +257,14 @@ create policy "kingdom_comments insert own" on public.kingdom_comments
   for insert to authenticated
   with check (
     author_id = (select auth.uid())
-    and (select public.is_email_confirmed())
+    and (select public.app_is_member())
     and exists (select 1 from public.kingdom_posts p where p.id = post_id)
   );
 
 drop policy if exists "kingdom_comments update own" on public.kingdom_comments;
 create policy "kingdom_comments update own" on public.kingdom_comments
   for update to authenticated
-  using (author_id = (select auth.uid()) and (select public.is_email_confirmed()))
+  using (author_id = (select auth.uid()) and (select public.app_is_member()))
   with check (author_id = (select auth.uid()));
 
 drop policy if exists "kingdom_comments delete own" on public.kingdom_comments;

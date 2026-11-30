@@ -261,7 +261,7 @@ declare
 begin
   if p_platform is not null and p_platform not in ('web', 'app') then return jsonb_build_object('ok', false, 'reason', 'bad_request'); end if;
   if uid is null then return jsonb_build_object('ok', false, 'reason', 'login_required'); end if;
-  if not public.is_email_confirmed() then return jsonb_build_object('ok', false, 'reason', 'email_required'); end if;
+  if not public.app_is_member() then return jsonb_build_object('ok', false, 'reason', 'email_required'); end if;
 
   select e.id, e.work_id, e.access into ep
     from public.story_episodes e join public.story_works w on w.id = e.work_id
@@ -362,7 +362,7 @@ declare
 begin
   if p_platform is not null and p_platform not in ('web', 'app') then return jsonb_build_object('ok', false, 'reason', 'bad_request'); end if;
   if uid is null then return jsonb_build_object('ok', false, 'reason', 'login_required'); end if;
-  if not public.is_email_confirmed() then return jsonb_build_object('ok', false, 'reason', 'email_required'); end if;
+  if not public.app_is_member() then return jsonb_build_object('ok', false, 'reason', 'email_required'); end if;
   if p_amount is null or p_amount < 1 or p_amount > 1000000 then return jsonb_build_object('ok', false, 'reason', 'bad_request'); end if;
   if not exists (select 1 from public.story_works w where w.id = p_work_id and w.is_published) then
     return jsonb_build_object('ok', false, 'reason', 'not_found');

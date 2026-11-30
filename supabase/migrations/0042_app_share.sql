@@ -66,7 +66,7 @@ declare
   result  text;
   tries   integer := 0;
 begin
-  if uid is null or not public.is_email_confirmed() then return null; end if;
+  if uid is null or not public.app_is_member() then return null; end if;
   if p_platform is not null and p_platform not in ('web', 'app') then return null; end if;
 
   if p_kind = 'work' then
