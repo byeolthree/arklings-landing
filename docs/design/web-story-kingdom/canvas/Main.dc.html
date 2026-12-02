@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>상단 메뉴</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;family=Noto+Serif+KR:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#faf7f8}
+a{color:#a61e5c;text-decoration:none}a:hover{color:#861349}
+.sv{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.serif{font-family:'Noto Serif KR',serif;font-weight:700}
+.btnp{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #a61e5c;background:#a61e5c;color:#fff;font:inherit;font-weight:700;font-size:14px;box-shadow:0 8px 24px -10px rgba(166,30,92,.55);cursor:pointer;box-sizing:border-box}
+.btng{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #1f5a66;background:transparent;color:#1f5a66;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-sizing:border-box}
+.panel{background:#fff;border-radius:22px;box-shadow:0 18px 40px -24px rgba(42,32,37,.4),0 2px 6px rgba(42,32,37,.05);overflow:hidden}
+.ico{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1.5px solid #a61e5c;background:#fff;color:#a61e5c;box-sizing:border-box;padding:0;position:relative}
+.tch{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:100%;min-height:900px;font-family:'Noto Sans KR',sans-serif;color:#574a50;font-size:14px;line-height:1.6;word-break:keep-all;background:#faf7f8">
+<div style="padding:56px 64px;display:flex;flex-direction:column;gap:32px;box-sizing:border-box">
+<div><h1 style="margin:0;font-size:28px;color:#2a2025">상단 메뉴 이름 통일</h1>
+<p style="margin:8px 0 0;font-size:15px">「킹덤」 자리를 「스토리」로 바꾸고, 커뮤니티 「킹덤」을 왼쪽 메뉴의 맨 오른쪽에 둡니다. 오른쪽 아이콘 셋은 그대로입니다.</p></div>
+<div style="display:flex;flex-direction:column;gap:10px"><p style="margin:0;font-size:13px;font-weight:700;color:#1f5a66">지금 (dev)</p>
+<div class="panel" style="border-radius:16px"><div style="padding:0 80px;display:flex;align-items:center;gap:28px;height:68px;background:#faf7f8">
+<span style="font-weight:700;font-size:24px;color:#a61e5c">Arklings</span><nav aria-label="지금 메뉴" style="display:flex;gap:6px;font-size:15px"><span style="padding:7px 8px;color:#574a50">킹덤</span><span style="padding:7px 8px;color:#574a50">프로젝트</span><span style="padding:7px 8px;color:#574a50">스튜디오</span><span style="padding:7px 8px;color:#574a50">크리에이터</span><span style="padding:7px 8px;color:#574a50">라이브러리</span></nav>
+<div style="margin-left:auto;display:flex;gap:8px"><span class="ico" style="background:#a61e5c;color:#fff"><svg class="sv" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="ico"><svg class="sv" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></span><span class="ico"><svg class="sv" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span></div></div></div></div>
+<div style="display:flex;flex-direction:column;gap:10px"><p style="margin:0;font-size:13px;font-weight:700;color:#1f5a66">바뀐 뒤 · 화면 폭 900px 이상</p>
+<div class="panel" style="border-radius:16px"><header style="background:#fff"><div style="max-width:1440px;margin:0 auto;padding:0 80px;box-sizing:border-box;display:flex;align-items:center;gap:28px;height:68px">
+<a href="StoryList.dc.html" style="font-weight:700;font-size:24px;color:#a61e5c;letter-spacing:-0.02em">Arklings</a>
+<nav aria-label="주요 메뉴" style="display:flex;gap:6px;font-size:15px"><a href="StoryList.dc.html" style="padding:7px 8px;border-radius:10px;color:#a61e5c;font-weight:700;text-decoration:none">스토리</a><span style="padding:7px 8px;color:#574a50">프로젝트</span><span style="padding:7px 8px;color:#574a50">스튜디오</span><span style="padding:7px 8px;color:#574a50">크리에이터</span><span style="padding:7px 8px;color:#574a50">라이브러리</span><a href="Kingdom.dc.html" style="padding:7px 8px;border-radius:10px;color:#574a50;text-decoration:none">킹덤</a></nav>
+<div style="margin-left:auto;display:flex;gap:8px">
+<a class="ico" href="#" aria-label="등록하기" style="background:#a61e5c;color:#fff"><svg class="sv" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+<a class="ico" href="#" aria-label="마이페이지"><svg class="sv" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></a>
+<a class="ico" href="#" aria-label="알림"><svg class="sv" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span style="position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#c83a3a;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center">2</span></a>
+</div></div></header></div></div>
+<div style="display:flex;gap:40px;align-items:flex-start">
+<div style="display:flex;flex-direction:column;gap:10px"><p style="margin:0;font-size:13px;font-weight:700;color:#1f5a66">바뀐 뒤 · 휴대폰 폭 (햄버거를 연 모습)</p><div class="panel" style="width:390px;border-radius:16px;flex:none">
+<div style="display:flex;align-items:center;gap:12px;height:68px;padding:0 16px">
+<button aria-label="메뉴 닫기" aria-expanded="true" style="width:40px;height:44px;border:0;background:none;color:#2a2025;padding:0;margin-left:-8px"><svg class="sv" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(45deg)"><path d="M12 5v14M5 12h14"/></svg></button>
+<span style="font-weight:700;font-size:22px;color:#a61e5c">Arklings</span>
+<div style="margin-left:auto;display:flex;gap:8px"><span class="ico" style="background:#a61e5c;color:#fff"><svg class="sv" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="ico"><svg class="sv" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></span><span class="ico"><svg class="sv" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span></div></div>
+<nav aria-label="모바일 메뉴" style="display:grid;padding:4px 20px 16px"><a href="StoryList.dc.html" style="padding:14px 4px;font-size:16px;color:#a61e5c;font-weight:700;border-bottom:1px solid #e8dfe3;text-decoration:none">스토리</a><a href="#" style="padding:14px 4px;font-size:16px;color:#2a2025;border-bottom:1px solid #e8dfe3;text-decoration:none">프로젝트</a><a href="#" style="padding:14px 4px;font-size:16px;color:#2a2025;border-bottom:1px solid #e8dfe3;text-decoration:none">스튜디오</a><a href="#" style="padding:14px 4px;font-size:16px;color:#2a2025;border-bottom:1px solid #e8dfe3;text-decoration:none">크리에이터</a><a href="#" style="padding:14px 4px;font-size:16px;color:#2a2025;border-bottom:1px solid #e8dfe3;text-decoration:none">라이브러리</a><a href="Kingdom.dc.html" style="padding:14px 4px;font-size:16px;color:#2a2025;border-bottom:1px solid #e8dfe3;text-decoration:none">킹덤</a></nav></div></div>
+<ul style="margin:34px 0 0;padding-left:18px;font-size:15px;line-height:1.9;max-width:560px">
+<li>「스토리」를 누르면 스토리 목록으로 갑니다.</li>
+<li>「킹덤」을 누르면 킹덤 피드로 갑니다.</li>
+<li>지금 보고 있는 메뉴는 주색 굵은 글씨입니다(지금 웹과 같은 규칙).</li>
+</ul></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

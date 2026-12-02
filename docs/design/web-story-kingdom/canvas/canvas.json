@@ -1,0 +1,216 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-30T09:00:00Z"
+ },
+ "title": "아클링스 웹 스토리·킹덤 화면 시안",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "W0 상단 메뉴"
+  },
+  "StoryList.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 1440,
+   "h": 1760,
+   "title": "W1 스토리 목록",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "StoryHome.dc.html": {
+   "x": 1520,
+   "y": 1300,
+   "w": 1440,
+   "h": 2700,
+   "title": "W2 스토리 홈",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Episode.dc.html": {
+   "x": 3040,
+   "y": 1300,
+   "w": 1440,
+   "h": 1900,
+   "title": "W3 스토리 상세 (회차)",
+   "expand": "fill",
+   "is_interactive": false
+  },
+  "Popups.dc.html": {
+   "x": 4560,
+   "y": 1300,
+   "w": 1440,
+   "h": 640,
+   "title": "W4 안내 팝업"
+  },
+  "Kingdom.dc.html": {
+   "x": 6080,
+   "y": 1300,
+   "w": 1440,
+   "h": 1800,
+   "title": "W5 킹덤",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Ex_creators.dc.html": {
+   "x": 0,
+   "y": 4760,
+   "w": 1277,
+   "h": 1883,
+   "title": "기존 · 크리에이터 목록"
+  },
+  "Ex_creator_profile.dc.html": {
+   "x": 1360,
+   "y": 4760,
+   "w": 1277,
+   "h": 2008,
+   "title": "기존 · 크리에이터 상세"
+  },
+  "Ex_library.dc.html": {
+   "x": 2720,
+   "y": 4760,
+   "w": 1277,
+   "h": 2502,
+   "title": "기존 · 라이브러리"
+  },
+  "Ex_planner.dc.html": {
+   "x": 4080,
+   "y": 4760,
+   "w": 1277,
+   "h": 2912,
+   "title": "기존 · 기획안 만들기 (위쪽 2912px)"
+  },
+  "Ex_mypage.dc.html": {
+   "x": 5440,
+   "y": 4760,
+   "w": 1277,
+   "h": 1171,
+   "title": "기존 · 마이페이지 기본 정보"
+  },
+  "Ex_mypage_portfolio.dc.html": {
+   "x": 6800,
+   "y": 4760,
+   "w": 1277,
+   "h": 1064,
+   "title": "기존 · 마이페이지 포트폴리오"
+  },
+  "Ex_mypage_collab.dc.html": {
+   "x": 8160,
+   "y": 4760,
+   "w": 1277,
+   "h": 1456,
+   "title": "기존 · 마이페이지 협업 신청"
+  },
+  "Ex_collab.dc.html": {
+   "x": 9520,
+   "y": 4760,
+   "w": 1277,
+   "h": 1185,
+   "title": "기존 · 받은 협업 신청"
+  },
+  "Ex_notifications.dc.html": {
+   "x": 10880,
+   "y": 4760,
+   "w": 1277,
+   "h": 1456,
+   "title": "기존 · 알림 (위쪽 1456px)"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "StoryList.dc.html",
+  "StoryHome.dc.html",
+  "Episode.dc.html",
+  "Popups.dc.html",
+  "Kingdom.dc.html",
+  "Ex_creators.dc.html",
+  "Ex_creator_profile.dc.html",
+  "Ex_library.dc.html",
+  "Ex_planner.dc.html",
+  "Ex_mypage.dc.html",
+  "Ex_mypage_portfolio.dc.html",
+  "Ex_mypage_collab.dc.html",
+  "Ex_collab.dc.html",
+  "Ex_notifications.dc.html"
+ ],
+ "notes": {
+  "t0": {
+   "x": 0,
+   "y": -300,
+   "text": "상단 메뉴",
+   "kind": "title1",
+   "maxW": 1440
+  },
+  "t1": {
+   "x": 0,
+   "y": 1040,
+   "text": "웹 스토리 · 킹덤",
+   "kind": "title1",
+   "maxW": 7520
+  },
+  "mMain": {
+   "x": 1520,
+   "y": 0,
+   "w": 520,
+   "size": "s",
+   "fill": "blue",
+   "text": "측정\n- nav_click: 누른 메뉴(스토리/킹덤)\n도구: GA4 + Amplitude + Vercel Web Analytics"
+  },
+  "mStoryList": {
+   "x": 0,
+   "y": 3120,
+   "w": 520,
+   "size": "s",
+   "fill": "blue",
+   "text": "측정 (앱 시안 4와 같은 이름)\n- work_list_view\n- search: 검색어 종류\n- genre_tag: 장르\n- nation_filter: 나라\n- work_click: 작품 번호, 목록 위치(목록/TOP)"
+  },
+  "mStoryHome": {
+   "x": 1520,
+   "y": 4060,
+   "w": 520,
+   "size": "s",
+   "fill": "blue",
+   "text": "측정 (모두 작품 번호 포함, 앱 시안 5와 같음)\n- work_home_view: 들어온 곳\n- teaser_play\n- recommend: 크레딧 양 (서버)\n- episode_click: 회차 번호, 잠김 여부\n- related_work_click: 이어진 이유"
+  },
+  "mEpisode": {
+   "x": 3040,
+   "y": 3260,
+   "w": 520,
+   "size": "s",
+   "fill": "blue",
+   "text": "측정 (작품 번호 + 회차 번호, 앱 시안 6과 같음)\n- episode_open / episode_exit: 가장 멀리 간 문단\n- recommend / share\n- next_episode_click\n캡처 경고(C-4)는 웹에 없음: 브라우저가 캡처를 알려 주지 않음"
+  },
+  "mPopups": {
+   "x": 4560,
+   "y": 2000,
+   "w": 520,
+   "size": "s",
+   "fill": "blue",
+   "text": "측정\n- lock_click → login_prompt_view → login_start\n- pass_prompt_view / paywall_close\n- recommend_no_credit (서버)"
+  },
+  "mKingdom": {
+   "x": 6080,
+   "y": 3160,
+   "w": 520,
+   "size": "s",
+   "fill": "blue",
+   "text": "측정 (앱 시안 8과 같음)\n- kingdom_view\n- faction_board_toggle\n- post_create: 소속 나라, 태그한 작품 번호\n- post_like / post_share\n- kingdom_filter: 고른 항목(작품명·작가·장르·나라 배경·시대 배경)"
+  },
+  "t2": {
+   "x": 0,
+   "y": 4500,
+   "text": "기존 화면 (dev 사이트 그대로 캡처, 프로젝트 제외)",
+   "kind": "title1",
+   "maxW": 12000
+  }
+ },
+ "designSystems": []
+}

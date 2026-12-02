@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>안내 팝업</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;family=Noto+Serif+KR:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#faf7f8}
+a{color:#a61e5c;text-decoration:none}a:hover{color:#861349}
+.sv{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.serif{font-family:'Noto Serif KR',serif;font-weight:700}
+.btnp{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #a61e5c;background:#a61e5c;color:#fff;font:inherit;font-weight:700;font-size:14px;box-shadow:0 8px 24px -10px rgba(166,30,92,.55);cursor:pointer;box-sizing:border-box}
+.btng{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #1f5a66;background:transparent;color:#1f5a66;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-sizing:border-box}
+.panel{background:#fff;border-radius:22px;box-shadow:0 18px 40px -24px rgba(42,32,37,.4),0 2px 6px rgba(42,32,37,.05);overflow:hidden}
+.ico{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1.5px solid #a61e5c;background:#fff;color:#a61e5c;box-sizing:border-box;padding:0;position:relative}
+.tch{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="width:100%;min-height:640px;font-family:'Noto Sans KR',sans-serif;color:#574a50;font-size:14px;line-height:1.6;word-break:keep-all;background:#faf7f8">
+<div style="padding:56px 64px;display:flex;flex-direction:column;gap:28px">
+<div><h1 style="margin:0;font-size:28px;color:#2a2025">안내 팝업</h1><p style="margin:8px 0 0;font-size:15px">웹의 다른 안내와 같은 가운데 팝업입니다. 글은 가운데 정렬, 버튼은 아래 가운데에 둡니다. 버튼이 둘이면 닫기는 왼쪽, 주색 버튼은 오른쪽입니다.</p></div>
+<div style="display:flex;gap:48px">
+<div style="display:flex;flex-direction:column;gap:12px;align-items:center"><p style="margin:0;font-size:13px;font-weight:700;color:#1f5a66">로그인 안내 (로그인 전, 잠긴 회차를 누름)</p>
+<div style="width:380px;height:420px;border-radius:22px;background:rgba(42,32,37,.45);display:grid;place-items:center">
+<div role="dialog" aria-label="로그인 안내 (로그인 전, 잠긴 회차를 누름)" style="width:320px;box-sizing:border-box;padding:32px 24px 24px;border-radius:18px;background:#fff;box-shadow:0 30px 60px -30px rgba(42,32,37,.5);text-align:center">
+<p style="margin:0 0 24px;font-size:15px;line-height:1.7;color:#2a2025;white-space:pre-line">로그인하여 이어서 보기</p>
+<div style="display:flex;justify-content:center;gap:8px"><button class="btng" style="min-width:96px">닫기</button><a href="#" class="btnp" style="min-width:120px">로그인</a></div></div></div></div>
+<div style="display:flex;flex-direction:column;gap:12px;align-items:center"><p style="margin:0;font-size:13px;font-weight:700;color:#1f5a66">이용권 안내 (로그인 뒤, 이용권 없음)</p>
+<div style="width:380px;height:420px;border-radius:22px;background:rgba(42,32,37,.45);display:grid;place-items:center">
+<div role="dialog" aria-label="이용권 안내 (로그인 뒤, 이용권 없음)" style="width:320px;box-sizing:border-box;padding:32px 24px 24px;border-radius:18px;background:#fff;box-shadow:0 30px 60px -30px rgba(42,32,37,.5);text-align:center">
+<p style="margin:0 0 24px;font-size:15px;line-height:1.7;color:#2a2025;white-space:pre-line">이용권으로 2화를 이어서 볼 수 있어요.</p>
+<div style="display:flex;justify-content:center;gap:8px"><button class="btng" style="min-width:96px">닫기</button><a href="#" class="btnp" style="min-width:120px">이용권 사기</a></div></div></div></div>
+<div style="display:flex;flex-direction:column;gap:12px;align-items:center"><p style="margin:0;font-size:13px;font-weight:700;color:#1f5a66">크레딧 안내 (남은 크레딧 없이 추천)</p>
+<div style="width:380px;height:420px;border-radius:22px;background:rgba(42,32,37,.45);display:grid;place-items:center">
+<div role="dialog" aria-label="크레딧 안내 (남은 크레딧 없이 추천)" style="width:320px;box-sizing:border-box;padding:32px 24px 24px;border-radius:18px;background:#fff;box-shadow:0 30px 60px -30px rgba(42,32,37,.5);text-align:center">
+<p style="margin:0 0 24px;font-size:15px;line-height:1.7;color:#2a2025;white-space:pre-line">크레딧을 모두 추천했어요.
+다음 크레딧이 들어오면 또 추천할 수 있어요.</p>
+<div style="display:flex;justify-content:center;gap:8px"><button class="btnp" style="min-width:120px">확인</button></div></div></div></div>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 640}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
