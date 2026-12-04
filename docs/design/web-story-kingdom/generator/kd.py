@@ -41,7 +41,7 @@ right=f'''<aside style="flex:1 1 220px;max-width:260px;position:sticky;top:84px"
 <a href="#" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:700;color:#1f5a66">내 프로필 보기</a></div></aside>'''
 body=f'''{header('킹덤','#f2ecee')}
 {hero('킹덤','작품 구분 없이 프로듀서들이 함께 이야기하는 곳이에요.')}
-<div class="gridz"><main style="max-width:1440px;margin:0 auto;padding:0 80px;box-sizing:border-box">
+<main style="max-width:1440px;margin:0 auto;padding:0 80px;box-sizing:border-box">
 <div style="display:flex;gap:8px;max-width:640px;margin:0 auto 20px">
 <label style="flex:1;display:flex"><span style="position:absolute;left:-9999px">킹덤 찾기</span><input placeholder="글이나 닉네임으로 찾기" style="flex:1;min-width:0;height:44px;padding:0 18px;border:1px solid #e8dfe3;border-radius:999px;background:#fff;font:inherit;font-size:14px;box-sizing:border-box"></label>
 <button class="btnp">검색</button>
@@ -51,6 +51,6 @@ body=f'''{header('킹덤','#f2ecee')}
 {left}
 <div style="flex:3 1 560px;min-width:0;max-width:680px">{post('사로국',True,'악의 꽃',True)}{post('부여',False,'사다함의 꿈')}{post('백제국',False,'단 하나의 꿈')}{post('동예',True,'악의 꽃')}</div>
 {right}
-</main></div>
+</main>
 <a href="#" aria-label="글 올리기" style="position:fixed;right:40px;bottom:40px;width:60px;height:60px;border-radius:50%;background:#a61e5c;color:#fff;display:grid;place-items:center;box-shadow:0 14px 30px -12px rgba(166,30,92,.65)">{ic('plus',26)}</a>'''
 print(page('Kingdom.dc.html','킹덤',1440,1800,body,logic='state = { open: false, fopen: false };\nrenderVals() { return { open: this.state.open, closed: !this.state.open, toggle: () => this.setState({ open: !this.state.open }), fopen: this.state.fopen, ftoggle: () => this.setState({ fopen: !this.state.fopen }) }; }'))

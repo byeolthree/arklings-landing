@@ -33,13 +33,12 @@ body=f'''{header('스토리','#f2ecee')}
 <p style="margin:0 0 24px;font-size:12px;color:#8a7a81">예시 본문</p>
 {paras}
 <p style="margin:32px 0 0;text-align:center;font-size:13px;color:#8a7a81">2화 끝</p>
-<div style="position:relative;isolation:isolate;margin-top:40px;padding-top:0"><div class="gridz" aria-hidden="true" style="position:absolute;z-index:-1;top:0;bottom:-100px;left:50%;width:100vw;transform:translateX(-50%)"></div>
-<section style="padding:28px;border-radius:22px;background:#fff;box-shadow:0 18px 40px -24px rgba(42,32,37,.4);text-align:center">
+<section style="margin-top:40px;padding:28px;border-radius:22px;background:#fff;box-shadow:0 18px 40px -24px rgba(42,32,37,.4);text-align:center">
 <p style="margin:0;font-size:16px;color:#2a2025">2화가 좋았다면 크레딧으로 추천해 주세요.</p>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:420px;margin:18px auto 0">
 <a href="Popups.dc.html" class="btnp" style="width:100%">{ic('thumb',18)}크레딧으로 추천</a><button class="btng" style="width:100%">{ic('share',18)}공유</button></div></section>
-<div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:24px">{epcard('이전 화',1,False)}{epcard('다음 화',3,True)}</div></div>
+<div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:24px">{epcard('이전 화',1,False)}{epcard('다음 화',3,True)}</div>
 </article>
 <div style="width:96px;flex:none;display:flex;justify-content:flex-end">{rail}</div>
 </div>'''
-print(page('Episode.dc.html','스토리 상세',1440,1900,body,root_extra=';overflow-x:clip'))
+print(page('Episode.dc.html','스토리 상세',1440,1900,body))

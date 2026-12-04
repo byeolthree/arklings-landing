@@ -25,7 +25,7 @@ sorts=''.join(f'<a href="#" style="display:inline-flex;align-items:center;min-he
 natfilter=''.join(ntag(n) for n in NAT)
 body=f'''{header('스토리','#f2ecee')}
 {hero('스토리','카드를 눌러 아클링스의 스토리를 읽어 보세요.')}
-<div class="gridz"><main style="max-width:1440px;margin:0 auto;padding:0 80px 120px;box-sizing:border-box">
+<main style="max-width:1440px;margin:0 auto;padding:0 80px 120px;box-sizing:border-box">
 <div style="position:relative;display:flex;gap:8px;max-width:640px;margin:0 auto 20px">
 <label style="flex:1;display:flex"><span style="position:absolute;left:-9999px">스토리 찾기</span><input placeholder="제목이나 작가로 찾기" style="flex:1;min-width:0;height:44px;padding:0 18px;border:1px solid #e8dfe3;border-radius:999px;background:#fff;font:inherit;font-size:14px;box-sizing:border-box"></label>
 <button class="btnp">검색</button>
@@ -40,5 +40,5 @@ body=f'''{header('스토리','#f2ecee')}
 <section style="margin-top:44px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-top:20px;border-top:1px solid #e8dfe3">
 <h2 style="margin:0;font-size:18px;color:#2a2025">전체 스토리 <span style="font-size:13px;font-weight:400;color:#574a50">[개수]편</span></h2><nav aria-label="정렬" style="display:flex;gap:10px">{sorts}</nav></div>
 <ul style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:24px;margin:0;padding:0">{''.join(card(w,i) for i,w in enumerate(WORKS))}</ul></section>
-</main></div>'''
+</main>'''
 print(page('StoryList.dc.html','스토리 목록',1440,1760,body,logic='state = { open: false };\nrenderVals() { return { open: this.state.open, toggle: () => this.setState({ open: !this.state.open }) }; }'))
