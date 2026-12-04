@@ -21,6 +21,7 @@ a{color:#a61e5c;text-decoration:none}a:hover{color:#861349}
 .tch{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;box-sizing:border-box}
 .pagebg{background:#faf7f8}
 .pjmedia{background:radial-gradient(120% 90% at 75% 20%,#5a2a40 0%,#2a2025 60%)}
+.gridz{background-color:#faf7f8;background-image:linear-gradient(180deg,#faf7f8,rgba(250,247,248,0) 96px,rgba(250,247,248,0) calc(100% - 96px),#faf7f8),linear-gradient(#e8dfe3 1px,transparent 1px),linear-gradient(90deg,#e8dfe3 1px,transparent 1px);background-size:100% 100%,28px 28px,28px 28px}
 .bgw,.bga{position:relative;isolation:isolate;background:linear-gradient(180deg,#f2ecee,#faf7f8)}
 .bgw::before,.bga::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(circle,rgba(42,32,37,.12) 1px,transparent 1.6px);background-size:22px 22px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 90%);mask-image:linear-gradient(180deg,#000,transparent 90%)}
 </style>
@@ -37,7 +38,7 @@ a{color:#a61e5c;text-decoration:none}a:hover{color:#861349}
 <section class="bgw" style="position:relative;min-height:211px;box-sizing:border-box;padding:80px 0 48px">
 <h1 style="margin:0 auto;text-align:center;font-size:32px;line-height:1.3;color:#2a2025;letter-spacing:-0.02em">킹덤</h1>
 <p style="margin:12px auto 0;text-align:center;font-size:18px">작품 구분 없이 프로듀서들이 함께 이야기하는 곳이에요.</p></section>
-<main style="max-width:1440px;margin:0 auto;padding:0 80px;box-sizing:border-box">
+<div class="gridz"><main style="max-width:1440px;margin:0 auto;padding:0 80px;box-sizing:border-box">
 <div style="display:flex;gap:8px;max-width:640px;margin:0 auto 20px">
 <label style="flex:1;display:flex"><span style="position:absolute;left:-9999px">킹덤 찾기</span><input placeholder="글이나 닉네임으로 찾기" style="flex:1;min-width:0;height:44px;padding:0 18px;border:1px solid #e8dfe3;border-radius:999px;background:#fff;font:inherit;font-size:14px;box-sizing:border-box"></label>
 <button class="btnp">검색</button>
@@ -95,7 +96,7 @@ a{color:#a61e5c;text-decoration:none}a:hover{color:#861349}
 <span style="width:56px;height:56px;border-radius:50%;border:2px solid #a61e5c;background:#fff" aria-hidden="true"></span>
 <b style="font-size:16px;color:#2a2025">[내 닉네임]</b><span style="padding:3px 10px;border-radius:999px;border:1px solid #a61e5c;color:#a61e5c;font-size:12px;line-height:1.5">사로국</span>
 <a href="#" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:700;color:#1f5a66">내 프로필 보기</a></div></aside>
-</main>
+</main></div>
 <a href="#" aria-label="글 올리기" style="position:fixed;right:40px;bottom:40px;width:60px;height:60px;border-radius:50%;background:#a61e5c;color:#fff;display:grid;place-items:center;box-shadow:0 14px 30px -12px rgba(166,30,92,.65)"><svg class="sv" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
 <footer style="color:#574a50;font-size:14px;line-height:1.6"><div style="max-width:1440px;margin:0 auto;padding:22px 80px 26px;box-sizing:border-box;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap">
 <div><b style="color:#2a2025;font-size:18px">Arklings</b><p style="margin:0;font-size:13px">한국 신화·고대사 기반 IP 스튜디오.<br>다양한 창작자가 함께 고유 세계관을 만들어갑니다.</p><p style="margin:0;font-size:13px">© 2026 Arklings. All rights reserved.</p></div>

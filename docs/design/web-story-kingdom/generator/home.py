@@ -27,17 +27,19 @@ body=f'''{header('스토리','#f2ecee')}
 <a href="Popups.dc.html" class="btnp" style="width:100%">{ic('thumb',18)}크레딧으로 추천</a>
 <button class="btng" style="width:100%">{ic('share',18)}공유</button></div>
 </div></div></div></div>
-<main style="max-width:1440px;margin:0 auto;padding:8px 80px 120px;box-sizing:border-box">
+<main style="max-width:1440px;margin:0 auto;padding:8px 80px 0;box-sizing:border-box">
 <section style="margin-top:32px"><h2 style="margin:0 0 12px;font-size:18px;color:#2a2025">전체 줄거리</h2>
 <p style="margin:0;max-width:860px;font-size:16px;line-height:1.8;color:#2a2025">[전체 줄거리. 작가가 쓴 글이 들어갑니다.]</p></section>
 
 <section style="margin-top:48px;padding-top:20px;border-top:1px solid #e8dfe3"><div style="display:flex;align-items:baseline;justify-content:space-between"><h2 style="margin:0 0 8px;font-size:18px;color:#2a2025">회차</h2><span style="font-size:13px">전체 [개수]화</span></div>
 <ul style="margin:0;padding:0">{''.join(eprow(*e) for e in eps)}</ul></section>
+</main>
+<div class="gridz"><main style="max-width:1440px;margin:0 auto;padding:0 80px 120px;box-sizing:border-box">
 <section style="margin-top:48px;padding-top:20px;border-top:1px solid #e8dfe3"><h2 style="margin:0 0 6px;font-size:18px;color:#2a2025">팬들이 만든 악의 꽃</h2>
 <div role="group" aria-label="종류" style="display:flex;gap:8px;margin:12px 0 20px">@@TABS@@</div>@@GRIDS@@</section>
 <section style="margin-top:48px;padding-top:20px;border-top:1px solid #e8dfe3"><h2 style="margin:0 0 14px;font-size:18px;color:#2a2025">같은 세계의 스토리</h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px">{relc}</div></section>
-</main>'''
+</main></div>'''
 exec(open('/tmp/wgen/fan.py').read())
 body=body.replace('@@TABS@@',TABS).replace('@@GRIDS@@',GRIDS)
 print(page('StoryHome.dc.html','스토리 홈',1440,2700,body,logic=L))
