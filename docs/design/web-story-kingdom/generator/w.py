@@ -16,6 +16,8 @@ a{color:#a61e5c;text-decoration:none}a:hover{color:#861349}
 .tch{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;box-sizing:border-box}
 .pagebg{background:#faf7f8}
 .pjmedia{background:radial-gradient(120% 90% at 75% 20%,#5a2a40 0%,#2a2025 60%)}
+.pearl{position:absolute;left:50%;top:150px;z-index:0;width:660px;height:600px;transform:translateX(-50%);pointer-events:none;border-radius:46% 54% 51% 49%/53% 45% 55% 47%;background:radial-gradient(22% 16% at 34% 26%,rgba(255,255,255,.95),rgba(255,255,255,0) 70%),radial-gradient(14% 10% at 66% 30%,rgba(255,255,255,.8),rgba(255,255,255,0) 70%),radial-gradient(18% 12% at 30% 34%,rgba(166,30,92,.16),rgba(166,30,92,0) 70%),radial-gradient(closest-side,rgba(255,255,255,0) 62%,rgba(150,110,160,.22) 84%,rgba(255,255,255,.9) 95%,rgba(255,255,255,0) 100%),radial-gradient(60% 60% at 50% 55%,rgba(243,236,246,.95),rgba(234,222,236,.9) 70%,rgba(225,236,240,.85) 100%);box-shadow:0 0 0 2px rgba(200,232,236,.55),0 0 40px rgba(220,200,230,.45);filter:blur(3px);opacity:.92}
+.sheet{position:relative;z-index:1;margin-top:56px;background:#fff;border-radius:40px;padding:56px 80px 96px;box-sizing:border-box}
 .bgw,.bga{position:relative;isolation:isolate;background:linear-gradient(180deg,#f2ecee,#faf7f8)}
 .bgw::before,.bga::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(circle,rgba(42,32,37,.12) 1px,transparent 1.6px);background-size:22px 22px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 90%);mask-image:linear-gradient(180deg,#000,transparent 90%)}
 </style>"""

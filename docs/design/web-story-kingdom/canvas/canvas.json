@@ -122,6 +122,15 @@
    "w": 1277,
    "h": 1456,
    "title": "기존 · 알림 (위쪽 1456px)"
+  },
+  "StoryList_pearl.dc.html": {
+   "x": 7600,
+   "y": 1300,
+   "w": 1440,
+   "h": 1860,
+   "title": "W1-B 스토리 목록 배경 시안 (loumitech 참고)",
+   "expand": "fill",
+   "is_interactive": true
   }
  },
  "order": [
@@ -139,7 +148,8 @@
   "Ex_mypage_portfolio.dc.html",
   "Ex_mypage_collab.dc.html",
   "Ex_collab.dc.html",
-  "Ex_notifications.dc.html"
+  "Ex_notifications.dc.html",
+  "StoryList_pearl.dc.html"
  ],
  "notes": {
   "t0": {
