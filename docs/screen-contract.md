@@ -202,3 +202,13 @@
 | 결제 내역 | `/mypage/payments` | 예 | 없음(읽기만: `payments`·`contracts`, RLS가 본인 것만 돌려준다) | 없음 | 운영자: 결제한 것(`paid`·`paid_out`). 크리에이터: 자기 계약의 결제·정산(`ready`·`paid`·`paid_out`). 공고 제목, 금액, 수수료, 정산액, 상태, 결제·납품·완료 시각 | 각 줄 「계약 보기」 `/contracts/<id>`. 마이페이지 「결제 내역」 링크로 온다 |
 | 내 지원 현황의 계약 링크(바뀜) | `/mypage/applications` | 예 | 없음(읽기만: 내 `contracts`) | 없음 | 지원 줄에 계약이 있으면 계약 상태와 「계약 보기」 | `/contracts/<id>` |
 | 알림(바뀜) | `/notifications` | 예 | 기존 `openNotification` | 없음 | 새 알림 종류 8개(`contract_offered`·`contract_agreed`·`contract_declined`·`contract_signed`·`contract_cancelled`·`payment_paid`·`delivery_requested`·`work_completed`)도 DB가 만든 글 그대로 보인다 | 누르면 알림의 이동 주소(`/contracts/<id>` 또는 `/projects/<id>`) |
+
+## 스토리 목록 시안 (샘플, 2026-12-09)
+
+실제 사이트 메뉴에는 연결하지 않는다. `VERCEL_ENV=production`이면 `/dev-preview` 레이아웃이 404다. 데이터는 `components/story-kingdom/sample.ts` 한 파일. 로그인·DB·서버 동작 없음. 공통 상단 메뉴(`components/site-nav.tsx`)는 그대로 두고, 이 주소에서만 시안 상단(`TopNav`)을 쓴다.
+
+| 화면 | 주소 | 로그인 필요 | 부르는 처리 함수 | 입력 칸 / 주소 값 | 화면에 받는 데이터 | 이동 |
+|---|---|---|---|---|---|---|
+| 스토리 목록 (W1, 작품 수 1~4·5편 이상) | `/dev-preview/stories?count=&q=&genre=&nation=&sort=` | 아니요 | 없음 | `count`(1 이상이면 앞에서 그만큼, 없으면 6편), `q`(제목·작가), `genre`(장르 하나, 없으면 전체), `nation`(나라, 쉼표), `sort`(인기순·최신순·완결, 없으면 인기순) | `WORKS`(`sample.ts`)를 `count`로 자른 뒤 검색·장르·나라·완결로 거른 목록. 칸 수는 `list-layout.ts` | 카드·TOP `/dev-preview/stories/<id>`. 「지금 시작하기」 `/planner`(가로 900px 이상). 킹덤 `/dev-preview/kingdom` |
+| 스토리 홈 자리 (W2, 내용 없음) | `/dev-preview/stories/<id>` | 아니요 | 없음 | 없음 | 작품 제목. 없는 id는 404 | 스토리 목록 `/dev-preview/stories` |
+| 킹덤 자리 (W5, 내용 없음) | `/dev-preview/kingdom` | 아니요 | 없음 | 없음 | 없음 | 스토리 목록 `/dev-preview/stories` |
