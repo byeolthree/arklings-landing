@@ -122,7 +122,7 @@ function WorkCard({ work, wide }: { work: StoryWork; wide: boolean }) {
             <h3 className={`m-0 font-serif font-bold text-[#2a2025] ${wide ? "text-[20px] min-[900px]:text-[28px]" : "text-[20px]"}`}>
               {work.title}
             </h3>
-            <p className="m-0 mt-0.5 text-[13px]">{cardMeta(work)}</p>
+            <p className="mt-0.5 text-[13px]">{cardMeta(work)}</p>
           </div>
           <div className="flex flex-wrap gap-[6px]">
             {work.genres.map((g) => (
@@ -220,7 +220,7 @@ export function StoryListScreen({ query }: { query: StoryQuery }) {
       {/* 높이 210.4px, 배경 #FAF7F8 단색. docs/handoff-creator-work.md 와 새 세션 안내. 그라데이션 없음. */}
       <section className="box-border flex h-[210.4px] flex-col items-center bg-[#faf7f8] px-4 pt-20 pb-12 text-center">
         <h1 className="m-0 text-[32px] leading-[1.3] font-bold tracking-[-0.02em] text-[#2a2025]">스토리</h1>
-        <p className="m-0 mt-3 text-[18px] leading-[1.6]">당신의 스토리를 아클링스 위에 펼치세요!</p>
+        <p className="mt-3 text-[18px] leading-[1.6]">당신의 스토리를 아클링스 위에 펼치세요!</p>
       </section>
       <main className="mx-auto box-border max-w-[1440px] px-4 pb-20 min-[900px]:px-20">
         <SearchField
@@ -233,7 +233,7 @@ export function StoryListScreen({ query }: { query: StoryQuery }) {
 
         {filterOpen ? (
           <div className="mx-auto mb-4 box-border max-w-[640px] rounded-2xl bg-white px-[18px] py-4 shadow-[0_18px_40px_-24px_rgba(42,32,37,0.4),0_2px_6px_rgba(42,32,37,0.05)]">
-            <p className="m-0 mb-2.5 text-[12px] font-bold text-[#1f5a66]">소속 나라</p>
+            <p className="mb-2.5 text-[12px] font-bold text-[#1f5a66]">소속 나라</p>
             <div className="flex flex-wrap gap-2">
               {NATIONS.map((n) => {
                 const on = query.nations.includes(n.name);
@@ -286,7 +286,7 @@ export function StoryListScreen({ query }: { query: StoryQuery }) {
 
         {topCols != null ? (
           <section className="mt-9">
-            <h2 className="m-0 mb-3.5 text-[18px] font-bold text-[#2a2025]">TOP</h2>
+            <h2 className="mb-3.5 text-[18px] font-bold text-[#2a2025]">TOP</h2>
             <div className={`grid gap-4 ${topGridClass(works.length)}`}>
               {tops.map((work, i) => (
                 <Link

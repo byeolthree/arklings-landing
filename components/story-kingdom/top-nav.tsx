@@ -54,8 +54,10 @@ function IconBell() {
   );
 }
 
-const iconBtn =
-  "relative inline-grid h-[38px] w-[38px] place-items-center rounded-full border-[1.5px] border-[#a61e5c] bg-white p-0 text-[#a61e5c]";
+const iconBase =
+  "relative inline-grid h-[38px] w-[38px] place-items-center rounded-full border-[1.5px] border-[#a61e5c] p-0";
+const iconOutline = `${iconBase} bg-white text-[#a61e5c]`;
+const iconFill = `${iconBase} bg-[#a61e5c] text-white`;
 
 export function TopNav() {
   const pathname = usePathname() ?? "";
@@ -101,13 +103,13 @@ export function TopNav() {
         </nav>
         <div className="ml-auto flex items-center gap-[18px]">
           <div className="flex gap-2">
-            <button type="button" className={`${iconBtn} bg-[#a61e5c] text-white`} aria-label="등록하기">
+            <button type="button" className={iconFill} aria-label="등록하기">
               <IconPlus />
             </button>
-            <button type="button" className={iconBtn} aria-label="마이페이지">
+            <button type="button" className={iconOutline} aria-label="마이페이지">
               <IconPerson />
             </button>
-            <button type="button" className={iconBtn} aria-label="알림">
+            <button type="button" className={iconOutline} aria-label="알림">
               <IconBell />
               <span className="absolute -top-[5px] -right-[5px] box-border h-[18px] min-w-[18px] rounded-[9px] bg-[#c83a3a] px-1 text-center text-[11px] leading-[18px] font-bold text-white">
                 2
