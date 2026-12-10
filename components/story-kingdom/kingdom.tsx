@@ -133,7 +133,7 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
         ) : null}
       </div>
       </div>
-      <main className="k-pad" style={{ maxWidth: 1440, margin: "0 auto", padding: "24px 80px 80px", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: 32, alignItems: "flex-start" }}>
+      <main className="k-pad" style={{ maxWidth: 1440, margin: "0 auto", padding: "20px 80px 80px", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: 32, alignItems: "flex-start" }}>
         <aside style={{ flex: "1 1 280px", maxWidth: 340, display: "flex", flexDirection: "column", gap: 16, position: "sticky", top: 84 }}>
           <section className="rounded-[22px] bg-[#2a2025]" style={{ padding: "4px 20px" }}>
             <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent p-0 text-left" style={{ minHeight: 56, font: "inherit" }}>
@@ -171,7 +171,7 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
               <Link key={id} href={`/dev-preview/stories/${id}`} className="flex min-h-[52px] items-center gap-[10px] border-t border-[#e8dfe3] text-inherit no-underline">
                 <b className="text-[#a61e5c]" style={{ width: 18, fontWeight: 700 }}>{rank}</b>
                 <span className="h-10 w-[30px] shrink-0 rounded-[6px]" style={{ background: color }} />
-                <span className="font-serif text-[#2a2025]" style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.3 }}>{title}</span>
+                <span className="font-serif text-[#2a2025]" style={{ fontSize: 15, fontWeight: 700 }}>{title}</span>
                 <span className="ml-auto text-[12px]">글 [수]</span>
               </Link>
             ))}
