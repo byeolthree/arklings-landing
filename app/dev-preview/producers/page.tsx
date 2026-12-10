@@ -58,7 +58,13 @@ export default function ProducerPage() {
         <div style={{ marginBottom: -4 }}>
           <div style={{ height: 44 }} />
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "flex-end", minHeight: 51, marginTop: 6 }}>
-            <Link href="/dev-preview/kingdom/write" aria-label="글쓰기" style={btnP}>글쓰기</Link>
+            <Link href="/dev-preview/kingdom/write" aria-label="글쓰기" style={btnP}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+              글쓰기
+            </Link>
           </div>
         </div>
         <section style={{ background: "#fff", borderRadius: 22, boxShadow: "0 4px 12px rgba(0,0,0,.08)", padding: "32px 36px", display: "flex", gap: 28, alignItems: "flex-start", flexWrap: "wrap" }}>

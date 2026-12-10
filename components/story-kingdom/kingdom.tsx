@@ -34,10 +34,32 @@ function chipStyle(on: boolean, color = "#574a50") {
   } as const;
 }
 
+const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+
 function Plus() {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" {...stroke}>
       <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function FilterIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" {...stroke}>
+      <path d="M4 6h16" />
+      <path d="M7 12h10" />
+      <path d="M10 18h4" />
+    </svg>
+  );
+}
+
+function ImageIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" {...stroke}>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="9" cy="10" r="2" />
+      <path d="M21 16l-5-5-9 8" />
     </svg>
   );
 }
@@ -82,6 +104,7 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
               setSel(applied);
             }}
           >
+            <FilterIcon />
             필터
           </button>
         </form>
@@ -134,11 +157,16 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
       </div>
       </div>
       <main className="k-pad" style={{ maxWidth: 1440, margin: "0 auto", padding: "20px 80px 80px", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: 32, alignItems: "flex-start" }}>
-        <aside style={{ flex: "1 1 280px", maxWidth: 340, display: "flex", flexDirection: "column", gap: 16, position: "sticky", top: 84 }}>
+        <aside style={{ flex: "1 1 280px", maxWidth: 340, display: "flex", flexDirection: "column", gap: 16, position: "sticky", top: 84, maxHeight: "calc(100vh - 100px)", overflowY: "auto", padding: 4 }}>
           <section className="rounded-[22px] bg-[#2a2025]" style={{ padding: "4px 20px" }}>
             <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent p-0 text-left" style={{ minHeight: 56, font: "inherit" }}>
               <b className="text-white" style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.6 }}>이번 주 진영전</b>
               <span className="bg-[#a61e5c] text-white" style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.5, padding: "3px 9px", borderRadius: 10 }}>내 소속 · 사로국</span>
+              <span className="ml-auto text-white">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" {...stroke}>
+                  <path d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />
+                </svg>
+              </span>
             </button>
             {open ? (
               <div className="flex flex-col gap-3 pt-1 pb-[18px]">
@@ -211,12 +239,25 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
                       <span>· [시간]</span>
                     </p>
                     <p className="mt-2 text-[15px] leading-[1.7] text-[#2a2025]">[글 내용]</p>
-                    {post.image ? <div className="mt-3 grid aspect-video place-items-center rounded-[14px] bg-[#e3edef] text-[13px] text-[#1f5a66]">[이미지·영상]</div> : null}
+                    {post.image ? (
+                      <div className="mt-3 grid aspect-video place-items-center rounded-[14px] bg-[#e3edef] text-[13px] text-[#1f5a66]">
+                        <ImageIcon />
+                        [이미지·영상]
+                      </div>
+                    ) : null}
                     <Link href="/dev-preview/kingdom/search" className="inline-flex min-h-11 items-center text-[13px] font-bold text-[#1f5a66] no-underline">#{post.tag}</Link>
-                    <div className="-ml-3 flex">
-                      <button type="button" aria-label="좋아요" className="inline-flex min-h-11 items-center gap-[6px] border-0 bg-transparent px-3 text-[13px]">[수]</button>
-                      <button type="button" aria-label="댓글" className="inline-flex min-h-11 items-center gap-[6px] border-0 bg-transparent px-3 text-[13px]">[수]</button>
-                      <button type="button" aria-label="공유" className="inline-flex min-h-11 items-center border-0 bg-transparent px-3 text-[13px]">공유</button>
+                    <div className="-ml-3 flex gap-1">
+                      <button type="button" aria-label="좋아요" className="inline-flex min-h-11 items-center gap-[6px] border-0 bg-transparent px-3 text-[13px]">
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" {...stroke}><path d="M19.5 12.6l-7.5 7.4l-7.5-7.4a5 5 0 1 1 7.5-6.6a5 5 0 1 1 7.5 6.6" /></svg>
+                        [수]
+                      </button>
+                      <button type="button" aria-label="댓글" className="inline-flex min-h-11 items-center gap-[6px] border-0 bg-transparent px-3 text-[13px]">
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" {...stroke}><path d="M3 20l1.3-3.9a9 9 0 1 1 3.4 2.9z" /></svg>
+                        [수]
+                      </button>
+                      <button type="button" aria-label="공유" className="inline-flex min-h-11 items-center border-0 bg-transparent px-3 text-[13px]">
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" {...stroke}><path d="M4 12l16-8-6 16-2.5-6.5z" /></svg>
+                      </button>
                     </div>
                   </div>
                 </article>

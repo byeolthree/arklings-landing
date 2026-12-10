@@ -82,7 +82,7 @@ export default function ProducerEditPage() {
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {NATIONS.map(([name, border, color, on]) => (
-                  <button key={name} type="button" style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, border: `1px solid ${border}`, fontSize: 14, background: on ? border : "#fff", color: on ? "#fff" : color, fontWeight: on ? 700 : 400 }}>{name}</button>
+                  <button key={name} type="button" style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, border: `1px solid ${border}`, boxSizing: "content-box", fontSize: 14, background: on ? border : "#fff", color: on ? "#fff" : color, fontWeight: on ? 700 : 400 }}>{name}</button>
                 ))}
               </div>
             </section>
@@ -93,7 +93,7 @@ export default function ProducerEditPage() {
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
                   {FACES.map((bg, i) => (
                     <button key={bg} type="button" aria-label="[캐릭터]" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, border: 0, background: "none", cursor: "pointer" }}>
-                      <span style={{ width: 64, height: 64, borderRadius: "50%", border: i === 0 ? "3px solid #a61e5c" : "1px solid #e8dfe3", background: bg, display: "block" }} />
+                      <span style={{ width: 64, height: 64, borderRadius: "50%", border: i === 0 ? "3px solid #a61e5c" : "1px solid #e8dfe3", boxSizing: "content-box", background: bg, display: "block" }} />
                       <span style={{ fontSize: 12, color: "#574a50" }}>[캐릭터]</span>
                     </button>
                   ))}
@@ -102,7 +102,7 @@ export default function ProducerEditPage() {
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <button type="button" style={{ minHeight: 40, padding: "0 18px", borderRadius: 999, fontSize: 14, border: 0, background: "#2a2025", color: "#fff", fontWeight: 700 }}>관모</button>
                 {["옷", "장신구", "배경"].map((name) => (
-                  <button key={name} type="button" style={{ minHeight: 40, padding: "0 18px", borderRadius: 999, fontSize: 14, border: "1px solid #e8dfe3", background: "#fff", color: "#574a50" }}>{name}</button>
+                  <button key={name} type="button" style={{ minHeight: 40, padding: "0 18px", borderRadius: 999, fontSize: 14, border: "1px solid #e8dfe3", boxSizing: "content-box", background: "#fff", color: "#574a50" }}>{name}</button>
                 ))}
               </div>
               <div className="e-6" style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 10 }}>
