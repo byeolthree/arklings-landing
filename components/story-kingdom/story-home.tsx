@@ -131,7 +131,8 @@ export function StoryHome({ work }: { work: StoryWork }) {
   return (
     <div className="bg-[#faf7f8] text-[14px] leading-[1.6] break-keep text-[#574a50]">
       <TopNav />
-      <section className="relative h-[480px] overflow-hidden bg-[radial-gradient(120%_90%_at_75%_20%,#5a2a40_0%,#2a2025_60%)]">
+      {/* 좁은 화면에서만 티저를 680px로 늘린다. 1440px는 시안 높이 480px, 재생 단추 46%를 그대로 둔다. */}
+      <section className="relative h-[680px] overflow-hidden bg-[radial-gradient(120%_90%_at_75%_20%,#5a2a40_0%,#2a2025_60%)] min-[900px]:h-[480px]">
         <div className="absolute top-6 right-0 left-0">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 min-[900px]:px-20">
             <Link href="/dev-preview/stories" className="inline-flex min-h-11 items-center gap-[6px] text-[13px] text-white no-underline hover:text-[#861349]">
