@@ -45,8 +45,8 @@ export default function ProducerEditPage() {
       <style>{`@media (max-width:899px){.e-pad{padding-left:16px!important;padding-right:16px!important}.e-2{grid-template-columns:1fr!important}.e-6{grid-template-columns:repeat(3,minmax(0,1fr))!important}}`}</style>
       <TopNav />
       <section style={{ position: "relative", minHeight: 211, boxSizing: "border-box", padding: "80px 0 48px", background: "#faf7f8" }}>
-        <h1 style={{ margin: "0 auto", textAlign: "center", fontSize: 32, lineHeight: 1.3, color: "#2a2025", letterSpacing: "-0.02em", fontWeight: 700 }}>킹덤</h1>
-        <p style={{ margin: "12px auto 0", textAlign: "center", fontSize: 18 }}>당신의 킹덤을 아클링스 위에 펼치세요!</p>
+        <h1 style={{ margin: "0 auto", position: "relative", top: -3, textAlign: "center", fontSize: 32, lineHeight: 1.3, color: "#2a2025", letterSpacing: "-0.02em", fontWeight: 700 }}>킹덤</h1>
+        <p style={{ margin: "12px auto 0", position: "relative", top: -3, textAlign: "center", fontSize: 18 }}>당신의 킹덤을 아클링스 위에 펼치세요!</p>
       </section>
       <main className="e-pad" style={{ maxWidth: 1280, margin: "0 auto", padding: "0 80px 80px", boxSizing: "border-box" }}>
         <Link href="/dev-preview/producers" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44, fontSize: 14, color: "#574a50", marginLeft: -12, textDecoration: "none" }}>

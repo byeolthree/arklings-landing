@@ -28,6 +28,6 @@ export default async function ReadPage({
   if (atRaw !== undefined && !STAGES.includes(atRaw as ReadStage)) notFound();
   const work = findWork(id);
   if (!work) notFound();
-  const locked = (atRaw as ReadStage | undefined) ?? null;
-  return <EpisodeRead key={`${episode}-${locked ?? "scroll"}`} work={work} episode={episode} locked={locked} />;
+  const at = (atRaw as ReadStage | undefined) ?? null;
+  return <EpisodeRead key={`${episode}-${at ?? "scroll"}`} work={work} episode={episode} at={at} />;
 }

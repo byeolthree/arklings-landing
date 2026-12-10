@@ -292,7 +292,7 @@ export function StoryListScreen({ query }: { query: StoryQuery }) {
                 <Link
                   key={work.id}
                   href={`/dev-preview/stories/${work.id}`}
-                  className="flex min-h-16 items-center gap-[14px] rounded-[14px] bg-white px-4 py-2.5 text-inherit no-underline shadow-[0_4px_12px_rgba(0,0,0,0.08)]"
+                  className="box-content flex min-h-16 items-center gap-[14px] rounded-[14px] bg-white px-4 py-2.5 text-inherit no-underline shadow-[0_4px_12px_rgba(0,0,0,0.08)]"
                 >
                   <b className="w-6 text-center text-[22px] text-[#a61e5c]">{i + 1}</b>
                   <span className="min-w-0">

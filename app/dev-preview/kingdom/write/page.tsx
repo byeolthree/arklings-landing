@@ -29,8 +29,8 @@ export default function WritePage() {
       <style>{`@media (max-width:899px){.k-pad{padding-left:16px!important;padding-right:16px!important}.k-4{grid-template-columns:1fr 1fr!important}.k-side{max-width:none!important}}`}</style>
       <TopNav />
       <section style={{ position: "relative", minHeight: 211, boxSizing: "border-box", padding: "80px 0 48px", background: "#faf7f8" }}>
-        <h1 style={{ margin: "0 auto", textAlign: "center", fontSize: 32, lineHeight: 1.3, color: "#2a2025", letterSpacing: "-0.02em", fontWeight: 700 }}>킹덤</h1>
-        <p style={{ margin: "12px auto 0", textAlign: "center", fontSize: 18 }}>당신의 킹덤을 아클링스 위에 펼치세요!</p>
+        <h1 style={{ margin: "0 auto", position: "relative", top: -3, textAlign: "center", fontSize: 32, lineHeight: 1.3, color: "#2a2025", letterSpacing: "-0.02em", fontWeight: 700 }}>킹덤</h1>
+        <p style={{ margin: "12px auto 0", position: "relative", top: -3, textAlign: "center", fontSize: 18 }}>당신의 킹덤을 아클링스 위에 펼치세요!</p>
       </section>
       <main className="k-pad" style={{ maxWidth: 1280, margin: "0 auto", padding: "0 80px 80px", boxSizing: "border-box" }}>
         <Link href="/dev-preview/kingdom" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44, fontSize: 14, color: "#574a50", marginLeft: -12, textDecoration: "none" }}>← 킹덤</Link>
@@ -53,7 +53,7 @@ export default function WritePage() {
                   ["자문", "고증·해석 이야기", false],
                   ["2차 창작", "그림·굿즈·팬픽", false],
                 ].map(([title, desc, on]) => (
-                  <button key={String(title)} type="button" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: "14px 16px", borderRadius: 18, textAlign: "left", cursor: "pointer", border: on ? "1.5px solid #a61e5c" : "1px solid #e8dfe3", background: on ? "#f5ecf0" : "#fff" }}>
+                  <button key={String(title)} type="button" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: "14px 16px", borderRadius: 18, font: "inherit", textAlign: "left", cursor: "pointer", boxSizing: "content-box", border: on ? "1.5px solid #a61e5c" : "1px solid #e8dfe3", background: on ? "#f5ecf0" : "#fff" }}>
                     <b style={{ fontSize: 15, color: on ? "#a61e5c" : "#2a2025" }}>{title}</b>
                     <span style={{ fontSize: 12, color: "#574a50" }}>{desc}</span>
                   </button>

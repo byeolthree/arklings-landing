@@ -28,6 +28,15 @@ const stroke = {
 
 const PROGRESS: Record<ReadStage, number> = { start: 5, mid: 40, done: 100 };
 
+// 시안 PNG(1440×900)에서 잰 오른쪽 메뉴 흰 판의 위쪽. 세 장 모두 가로 1132–1211.
+const RAIL_TOP: Record<ReadStage, number> = { start: 255, mid: 331, done: 405 };
+// 1440에서 판의 오른쪽 끝은 1212. (1440-1040)/2+28 = 228.
+const RAIL_RIGHT = "calc((100vw - 1040px) / 2 + 28px)";
+// 중간 첫 문단 잉크가 bloom1의 y=298에 오도록 문단 상자 위를 맞춘 뒤 화면에서 다시 잰다.
+const MID_ANCHOR = 289;
+// 끝 화면 「다음 회차」잉크가 bloom2의 y=198에 오도록 구역 위를 맞춘다.
+const DONE_ANCHOR = 190;
+
 function BackIcon() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...stroke}>
@@ -83,12 +92,13 @@ function LockIcon() {
 }
 
 function Flower({ stage }: { stage: ReadStage }) {
-  const top = stage === "start" ? "min-[900px]:top-[110px]" : "min-[900px]:top-[150px]";
   return (
     <svg
       aria-hidden="true"
+      data-flower={stage}
       viewBox="0 0 600 1100"
-      className={`pointer-events-none absolute top-[70px] right-[-80px] h-[420px] w-[220px] overflow-visible ${top} min-[900px]:right-auto min-[900px]:left-[758px] min-[900px]:h-[700px] min-[900px]:w-[382px]`}
+      className="pointer-events-none fixed right-[-80px] -z-10 h-[420px] w-[220px] overflow-visible min-[900px]:right-auto min-[900px]:left-[758px] min-[900px]:h-[700px] min-[900px]:w-[382px]"
+      style={{ top: stage === "start" ? 110 : 150 }}
       dangerouslySetInnerHTML={{ __html: FLOWER_INNER[stage] }}
     />
   );
@@ -129,71 +139,86 @@ function RailLink({
 export function EpisodeRead({
   work,
   episode,
-  locked,
+  at,
 }: {
   work: StoryWork;
   episode: number;
-  locked: ReadStage | null;
+  at: ReadStage | null;
 }) {
-  const [stage, setStage] = useState<ReadStage>(locked ?? "start");
+  const [stage, setStage] = useState<ReadStage>(at ?? "start");
   const [nextPage, setNextPage] = useState(1);
   const [notice, setNotice] = useState<NoticeKind | null>(null);
   const titleRef = useRef<HTMLDivElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const midRef = useRef<HTMLParagraphElement>(null);
+  const nextRef = useRef<HTMLElement>(null);
+  const placedY = useRef<number | null>(null);
+
+  const measure = () => {
+    const titleBottom = titleRef.current?.getBoundingClientRect().bottom ?? 0;
+    const nextTop = nextRef.current?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY;
+    if (nextTop < 240) setStage("done");
+    else if (titleBottom < 90) setStage("mid");
+    else setStage("start");
+  };
+
+  const place = () => {
+    let y = 0;
+    if (at === "mid" && midRef.current) {
+      y = midRef.current.getBoundingClientRect().top + window.scrollY - MID_ANCHOR;
+    } else if (at === "done" && nextRef.current) {
+      y = nextRef.current.getBoundingClientRect().top + window.scrollY - DONE_ANCHOR;
+    }
+    y = Math.max(0, y);
+    placedY.current = y;
+    window.scrollTo(0, y);
+  };
 
   useEffect(() => {
-    if (locked) return;
-    const onScroll = () => {
-      const titleBottom = titleRef.current?.getBoundingClientRect().bottom ?? 0;
-      const endTop = endRef.current?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY;
-      if (endTop < 160) setStage("done");
-      else if (titleBottom < 80) setStage("mid");
-      else setStage("start");
+    // Next가 주소 이동 뒤 맨 위로 되돌리므로, 사용자가 직접 움직이기 전까지 시작 위치를 다시 맞춘다.
+    let hold = true;
+    const unlock = () => {
+      hold = false;
     };
+    const run = () => {
+      if (hold) place();
+    };
+    const prev = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    run();
+    const interval = setInterval(run, 50);
+    const stop = setTimeout(() => clearInterval(interval), 700);
+    const fonts = document.fonts;
+    if (fonts) fonts.ready.then(run);
+    window.addEventListener("wheel", unlock, { passive: true });
+    window.addEventListener("touchstart", unlock, { passive: true });
+    window.addEventListener("keydown", unlock);
+    return () => {
+      hold = false;
+      clearInterval(interval);
+      clearTimeout(stop);
+      history.scrollRestoration = prev;
+      window.removeEventListener("wheel", unlock);
+      window.removeEventListener("touchstart", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+    // 처음 주소의 at만 스크롤 시작점으로 쓴다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at, episode]);
+
+  useEffect(() => {
+    const onScroll = () => measure();
     const frame = requestAnimationFrame(onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
     };
-  }, [locked]);
+  }, []);
 
   const percent = PROGRESS[stage];
-  const showTitle = locked !== "mid" && locked !== "done";
-  const showStartBody = locked === "start" || locked === null;
-  const showMidBody = locked === "mid" || locked === null;
-  const showNext = stage === "done";
   const prev = episode > 1 ? readHref(work.id, episode - 1) : undefined;
   const next = episode < 100 ? readHref(work.id, episode + 1) : undefined;
   const home = `/dev-preview/stories/${work.id}`;
-
-  const railPlace =
-    locked === "mid"
-      ? "min-[900px]:absolute min-[900px]:top-[185px] min-[900px]:right-5"
-      : locked === "done"
-        ? "min-[900px]:absolute min-[900px]:top-[260px] min-[900px]:right-7"
-        : "min-[900px]:sticky min-[900px]:top-10 min-[900px]:-mt-[234px] min-[900px]:self-start";
-  const rowPad = locked === "done" ? "px-5" : "px-5 pt-11 pb-20";
-
-  const rail = (extra: string) => (
-    <nav aria-label="회차 메뉴" className={`flex items-center gap-1 rounded-[22px] bg-white p-2 shadow-[0_18px_40px_-24px_rgba(42,32,37,0.4),0_2px_6px_rgba(42,32,37,0.05)] min-[900px]:flex-col ${railPlace} ${extra}`}>
-      <RailLink href={home} label="스토리 홈">
-        <HomeIcon />
-      </RailLink>
-      <RailLink label="추천" onClick={() => setNotice("credit")}>
-        <ThumbIcon />
-      </RailLink>
-      <RailLink label="공유">
-        <ShareIcon />
-      </RailLink>
-      <RailLink href={prev} label="이전 화">
-        <PrevIcon />
-      </RailLink>
-      <RailLink href={next} label="다음 화" strong>
-        <NextIcon />
-      </RailLink>
-    </nav>
-  );
 
   const episodeList = (
     <>
@@ -202,7 +227,11 @@ export function EpisodeRead({
           const badge = episodeBadge(n);
           return (
             <li key={n} className="list-none rounded-[16px] bg-white px-4 shadow-[0_4px_12px_rgba(0,0,0,0.08)]">
-                      <button type="button" onClick={() => setNotice("ticket")} className="flex w-full cursor-pointer items-center gap-4 bg-transparent py-[10px] text-left text-inherit">
+              <button
+                type="button"
+                onClick={() => setNotice("ticket")}
+                className="flex w-full cursor-pointer items-center gap-4 bg-transparent py-[10px] text-left text-inherit"
+              >
                 <span
                   className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[12px] text-[14px] font-bold"
                   style={{ background: badge.bg, color: badge.fg }}
@@ -251,39 +280,26 @@ export function EpisodeRead({
       </nav>
     </>
   );
-  const nextList =
-    locked === "done" && showNext ? (
-      <section className="mx-auto mt-[47px] w-full max-w-[680px] px-5 min-[900px]:px-0">
-        <h2 className="mb-2 text-[18px] font-bold text-[#2a2025]">다음 회차</h2>
-        {episodeList}
-      </section>
-    ) : null;
 
   return (
-    <div className="relative isolate flex min-h-[900px] flex-col bg-[#faf7f8] text-[14px] leading-[1.6] break-keep text-[#574a50]">
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        <Flower stage={stage} />
-      </div>
+    <div className="relative isolate flex min-h-screen flex-col bg-[#faf7f8] text-[14px] leading-[1.6] break-keep text-[#574a50]">
+      <Flower stage={stage} />
       <TopNav />
-      {showTitle ? (
-        <div ref={titleRef} className="relative flex min-h-[300px] items-end">
-          <div className="absolute top-10 right-0 left-0">
-            <div className="mx-auto max-w-[1440px] px-4 min-[900px]:px-20">
-              <Link href={home} className="inline-flex min-h-11 items-center gap-[6px] text-[13px] text-[#1f5a66] no-underline hover:text-[#861349]">
-                <BackIcon />
-                스토리 홈
-              </Link>
-            </div>
-          </div>
-          <div className="mx-auto w-full max-w-[680px] px-5 pt-12 pb-9">
-            <p className="mb-[6px] text-[14px] font-bold text-[#a61e5c]">{episode}화</p>
-            <h1 className="font-serif text-[34px] leading-[1.35] font-bold text-[#2a2025]">[회차 제목]</h1>
-            <p className="mt-[10px] text-[13px]">[작가 이름] · [공개일]</p>
+      <div ref={titleRef} className="relative flex min-h-[300px] items-end">
+        <div className="absolute top-10 right-0 left-0">
+          <div className="mx-auto max-w-[1440px] px-4 min-[900px]:px-20">
+            <Link href={home} className="inline-flex min-h-11 items-center gap-[6px] text-[13px] text-[#1f5a66] no-underline hover:text-[#861349]">
+              <BackIcon />
+              스토리 홈
+            </Link>
           </div>
         </div>
-      ) : (
-        <div ref={titleRef} />
-      )}
+        <div className="mx-auto w-full max-w-[680px] px-5 pt-12 pb-9">
+          <p className="mb-[6px] text-[14px] font-bold text-[#a61e5c]">{episode}화</p>
+          <h1 className="font-serif text-[34px] leading-[1.35] font-bold text-[#2a2025]">[회차 제목]</h1>
+          <p className="mt-[10px] text-[13px]">[작가 이름] · [공개일]</p>
+        </div>
+      </div>
 
       <div className="sticky top-[68px] z-20">
         <div className="mx-auto flex h-12 w-full max-w-[1040px] items-center gap-[10px] px-5 text-[14px]">
@@ -308,42 +324,52 @@ export function EpisodeRead({
         </div>
       </div>
 
-      <div className={`relative mx-auto flex w-full max-w-[1040px] justify-center gap-14 ${rowPad}`}>
+      <div className="relative mx-auto flex w-full max-w-[1040px] justify-center gap-14 px-5 pt-11 pb-20">
         <div className="hidden w-24 shrink-0 min-[900px]:block" />
         <article className="w-full min-w-0 max-w-[680px] flex-[0_1_680px]">
-          {showStartBody ? (
-            <>
-              <p className="mb-6 text-[12px] text-[#8a7a81]">예시 본문</p>
-              {READ_PARAS_START.map((text) => (
-                <p key={text} className="mb-7 text-[18px] leading-[2] text-[#2a2025]">
-                  {text}
-                </p>
-              ))}
-            </>
-          ) : null}
-          {showMidBody
-            ? READ_PARAS_MID.map((text) => (
-                <p key={text} className="mb-7 text-[18px] leading-[2] text-[#2a2025]">
-                  {text}
-                </p>
-              ))
-            : null}
-          <div ref={endRef} />
-          {locked ? null : (
-            <div className="min-h-[70vh]">
-              {showNext ? (
-                <div className="pt-10">
-                  <h2 className="mb-2 text-[18px] font-bold text-[#2a2025]">다음 회차</h2>
-                  {episodeList}
-                </div>
-              ) : null}
-            </div>
-          )}
+          <p className="mb-6 text-[12px] text-[#8a7a81]">예시 본문</p>
+          {READ_PARAS_START.map((text) => (
+            <p key={text} className="mb-7 text-[18px] leading-[2] text-[#2a2025]">
+              {text}
+            </p>
+          ))}
+          {READ_PARAS_MID.map((text, index) => (
+            <p key={text} ref={index === 0 ? midRef : undefined} className="mb-7 text-[18px] leading-[2] text-[#2a2025]">
+              {text}
+            </p>
+          ))}
         </article>
-        <div className="hidden w-24 shrink-0 justify-end min-[900px]:flex">{rail("")}</div>
+        <div className="hidden w-24 shrink-0 min-[900px]:block" />
       </div>
-      {nextList}
-      <div className="mt-8 px-5 min-[900px]:hidden">{rail("")}</div>
+
+      <section ref={nextRef} className="mx-auto mt-[47px] w-full max-w-[680px] px-5 pb-24 min-[900px]:px-0">
+        <h2 className="mb-2 text-[18px] font-bold text-[#2a2025]">다음 회차</h2>
+        {episodeList}
+      </section>
+
+      <nav
+        aria-label="회차 메뉴"
+        data-rail="1"
+        className="z-20 mx-5 mt-8 flex items-center gap-1 rounded-[22px] bg-white p-2 shadow-[0_18px_40px_-24px_rgba(42,32,37,0.4),0_2px_6px_rgba(42,32,37,0.05)] min-[900px]:fixed min-[900px]:mx-0 min-[900px]:mt-0 min-[900px]:flex-col"
+        style={{ top: RAIL_TOP[stage], right: RAIL_RIGHT }}
+      >
+        <RailLink href={home} label="스토리 홈">
+          <HomeIcon />
+        </RailLink>
+        <RailLink label="추천" onClick={() => setNotice("credit")}>
+          <ThumbIcon />
+        </RailLink>
+        <RailLink label="공유">
+          <ShareIcon />
+        </RailLink>
+        <RailLink href={prev} label="이전 화">
+          <PrevIcon />
+        </RailLink>
+        <RailLink href={next} label="다음 화" strong>
+          <NextIcon />
+        </RailLink>
+      </nav>
+
       <div className="mt-auto">
         <StoryFooter />
       </div>
