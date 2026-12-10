@@ -59,12 +59,14 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
 
   return (
     <div className="bg-[#faf7f8] text-[14px] leading-[1.6] break-keep text-[#574a50]">
+      <style>{`@media (max-width:899px){.k-pad{padding-left:16px!important;padding-right:16px!important}}`}</style>
       <TopNav />
-      <section className="relative box-border min-h-[211px] bg-[#faf7f8] px-4 pt-20 pb-12 min-[900px]:px-0">
-        <h1 className="text-center text-[32px] leading-[1.3] font-bold tracking-[-0.02em] text-[#2a2025]">킹덤</h1>
-        <p className="mt-3 text-center text-[18px]">당신의 킹덤을 아클링스 위에 펼치세요!</p>
+      <section style={{ position: "relative", minHeight: 211, boxSizing: "border-box", padding: "80px 0 48px", background: "#faf7f8" }}>
+        <h1 style={{ margin: "0 auto", textAlign: "center", fontSize: 32, lineHeight: 1.3, color: "#2a2025", letterSpacing: "-0.02em", fontWeight: 700 }}>킹덤</h1>
+        <p style={{ margin: "12px auto 0", textAlign: "center", fontSize: 18 }}>당신의 킹덤을 아클링스 위에 펼치세요!</p>
       </section>
-      <div className="relative mx-auto mb-5 max-w-[640px] px-4 min-[900px]:px-0">
+      <div className="k-pad" style={{ position: "relative", maxWidth: 1440, margin: "0 auto", padding: "0 80px", boxSizing: "border-box" }}>
+      <div style={{ position: "relative", maxWidth: 640, margin: "0 auto 20px" }}>
         <form action="/dev-preview/kingdom/search" className="flex gap-2">
           <label className="flex min-w-0 flex-1">
             <span className="absolute -left-[9999px]">킹덤 찾기</span>
@@ -130,8 +132,9 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
           </section>
         ) : null}
       </div>
-      <main className="mx-auto flex max-w-[1440px] flex-wrap items-start gap-8 px-4 pt-5 pb-20 min-[900px]:px-20">
-        <aside className="flex w-full max-w-[340px] flex-1 flex-col gap-4 min-[900px]:sticky min-[900px]:top-[84px]">
+      </div>
+      <main className="k-pad" style={{ maxWidth: 1440, margin: "0 auto", padding: "20px 80px 80px", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: 32, alignItems: "flex-start" }}>
+        <aside style={{ flex: "1 1 280px", maxWidth: 340, display: "flex", flexDirection: "column", gap: 16, position: "sticky", top: 84 }}>
           <section className="rounded-[22px] bg-[#2a2025] px-5">
             <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-14 w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent p-0 text-left">
               <b className="text-[16px] text-white">이번 주 진영전</b>
@@ -174,7 +177,7 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
             ))}
           </section>
         </aside>
-        <div className="w-full min-w-0 max-w-[680px] flex-[3]">
+        <div style={{ flex: "3 1 560px", minWidth: 0, maxWidth: 680 }}>
           {applied.length > 0 ? (
             <div className="mb-[14px] flex flex-wrap items-center gap-2">
               <span className="mr-1 text-[13px] font-bold text-[#2a2025]">고른 조건</span>
@@ -197,8 +200,8 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
               </div>
             </div>
           ) : (
-            <div className="rounded-[22px] bg-white px-7 py-2 shadow-[0_18px_40px_-24px_rgba(42,32,37,0.4)]">
-              {(showAll ? POSTS : POSTS.slice(0, 2)).map((post, index) => (
+            <div style={{ background: "#fff", borderRadius: 22, boxShadow: "0 18px 40px -24px rgba(42,32,37,.4), 0 2px 6px rgba(42,32,37,.05)", padding: "8px 28px", boxSizing: "border-box" }}>
+              {(showAll ? POSTS.slice(0, 4) : POSTS.slice(4)).map((post, index) => (
                 <article key={`${post.nation}-${index}`} className={`flex gap-[14px] px-1 py-5 ${index ? "border-t border-[#e8dfe3]" : ""}`}>
                   <span className="h-11 w-11 shrink-0 rounded-full border-[2.5px] box-border" style={{ borderColor: post.color, background: post.color === "#a61e5c" ? "#f5ecf0" : "#e3edef" }} />
                   <div className="min-w-0 flex-1">
@@ -221,7 +224,7 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
             </div>
           )}
         </div>
-        <aside className="w-full max-w-[260px] flex-1 min-[900px]:sticky min-[900px]:top-[84px]">
+        <aside style={{ flex: "1 1 220px", maxWidth: 260, position: "sticky", top: 84 }}>
           <div className="flex flex-col items-start gap-[10px] rounded-[22px] bg-white p-5 shadow-[0_4px_12px_rgba(0,0,0,0.08)]">
             <span className="box-border h-14 w-14 rounded-full border-[2.5px] border-[#a61e5c] bg-[#f5ecf0]" />
             <b className="text-[16px] text-[#2a2025]">[내 닉네임]</b>
