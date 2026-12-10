@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>스토리 상세</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;family=Noto+Serif+KR:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#faf7f8}
+a{color:#a61e5c;text-decoration:none}a:hover{color:#861349}
+.sv{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.serif{font-family:'Noto Serif KR',serif;font-weight:700}
+.btnp{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #a61e5c;background:#a61e5c;color:#fff;font:inherit;font-weight:700;font-size:14px;box-shadow:0 8px 24px -10px rgba(166,30,92,.55);cursor:pointer;box-sizing:border-box}
+.btng{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #1f5a66;background:transparent;color:#1f5a66;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-sizing:border-box}
+.panel{background:#fff;border-radius:22px;box-shadow:0 18px 40px -24px rgba(42,32,37,.4),0 2px 6px rgba(42,32,37,.05);overflow:hidden}
+.ico{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1.5px solid #a61e5c;background:#fff;color:#a61e5c;box-sizing:border-box;padding:0;position:relative}
+.tch{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;box-sizing:border-box}
+.pagebg{background:#faf7f8}
+.pjmedia{background:radial-gradient(120% 90% at 75% 20%,#5a2a40 0%,#2a2025 60%)}
+.bgw,.bga{position:relative;isolation:isolate;background:linear-gradient(180deg,#f2ecee,#faf7f8)}
+.eplist{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.eplist li{border-top:0!important;background:#fff;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,.08);padding:0 16px}
+.eplist li a{min-height:0!important;padding:10px 0!important;gap:16px!important}
+.eplist li a>span:first-child{width:52px!important;height:52px!important;font-size:14px!important}
+</style>
+</helmet>
+<div class="pagebg" style="width:100%;height:900px;overflow:hidden;position:relative;isolation:isolate;display:flex;flex-direction:column;font-family:'Noto Sans KR',sans-serif;color:#574a50;font-size:14px;line-height:1.6;word-break:keep-all">
+<div style="position:absolute;inset:0;z-index:-1;pointer-events:none"><svg aria-hidden="true" viewBox="0 0 600 1100" width="382" height="700" style="position:absolute;left:758px;top:150px;width:382px;height:700px;overflow:visible"><defs><filter id="bbb" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="14"/><feGaussianBlur stdDeviation="1.4"/></filter><filter id="bbs" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="60"/></filter><radialGradient id="bbg" cx="50%" cy="95%" r="80%"><stop offset="0" stop-color="#a61e5c" stop-opacity=".55"/><stop offset=".7" stop-color="#a61e5c" stop-opacity=".16"/><stop offset="1" stop-color="#a61e5c" stop-opacity=".30"/></radialGradient></defs><circle cx="300" cy="400" r="205" fill="#a61e5c" opacity="0.075" filter="url(#bbs)"/><circle cx="390" cy="480" r="135" fill="#1f5a66" opacity="0.045" filter="url(#bbs)"/><path d="M300,520 C290,700 340,860 280,1080" fill="none" stroke="#a61e5c" stroke-opacity=".22" stroke-width="7" stroke-linecap="round" filter="url(#bbb)"/><path d="M308,780 C370,750 420,770 450,820 C390,820 340,810 308,780Z" fill="#a61e5c" fill-opacity=".12" filter="url(#bbb)"/><g filter="url(#bbb)"><path d="M300.0,520.0 C284.8,427.4 174.5,356.0 145.3,370.6 C131.7,400.3 207.0,508.0 300.0,520.0Z" fill="url(#bbg)" opacity="0.2"/><path d="M300.0,520.0 C322.1,428.9 248.5,320.0 216.0,322.1 C191.8,344.0 219.0,472.6 300.0,520.0Z" fill="url(#bbg)" opacity="0.2"/><path d="M300.0,520.0 C356.0,444.8 330.8,315.8 300.0,305.0 C269.2,315.8 244.0,444.8 300.0,520.0Z" fill="url(#bbg)" opacity="0.2"/><path d="M300.0,520.0 C381.0,472.6 408.2,344.0 384.0,322.1 C351.5,320.0 277.9,428.9 300.0,520.0Z" fill="url(#bbg)" opacity="0.2"/><path d="M300.0,520.0 C393.0,508.0 468.3,400.3 454.7,370.6 C425.5,356.0 315.2,427.4 300.0,520.0Z" fill="url(#bbg)" opacity="0.2"/><path d="M300.0,520.0 C316.1,442.0 247.0,358.7 218.3,363.8 C197.8,384.4 226.7,488.7 300.0,520.0Z" fill="url(#bbg)" opacity="0.26"/><path d="M300.0,520.0 C339.9,451.0 300.6,350.2 271.8,346.0 C245.9,359.1 240.4,467.1 300.0,520.0Z" fill="url(#bbg)" opacity="0.26"/><path d="M300.0,520.0 C359.6,467.1 354.1,359.1 328.2,346.0 C299.4,350.2 260.1,451.0 300.0,520.0Z" fill="url(#bbg)" opacity="0.26"/><path d="M300.0,520.0 C373.3,488.7 402.2,384.4 381.7,363.8 C353.0,358.7 283.9,442.0 300.0,520.0Z" fill="url(#bbg)" opacity="0.26"/><line x1="300" y1="500" x2="288.0" y2="458.6" stroke="#a61e5c" stroke-opacity=".35" stroke-width="1"/><circle cx="288.0" cy="458.6" r="2.4" fill="#a61e5c" fill-opacity=".5"/><line x1="300" y1="500" x2="293.7" y2="455.5" stroke="#a61e5c" stroke-opacity=".35" stroke-width="1"/><circle cx="293.7" cy="455.5" r="2.4" fill="#a61e5c" fill-opacity=".5"/><line x1="300" y1="500" x2="303.8" y2="468.7" stroke="#a61e5c" stroke-opacity=".35" stroke-width="1"/><circle cx="303.8" cy="468.7" r="2.4" fill="#a61e5c" fill-opacity=".5"/><line x1="300" y1="500" x2="274.3" y2="458.2" stroke="#a61e5c" stroke-opacity=".35" stroke-width="1"/><circle cx="274.3" cy="458.2" r="2.4" fill="#a61e5c" fill-opacity=".5"/><line x1="300" y1="500" x2="291.5" y2="465.6" stroke="#a61e5c" stroke-opacity=".35" stroke-width="1"/><circle cx="291.5" cy="465.6" r="2.4" fill="#a61e5c" fill-opacity=".5"/><line x1="300" y1="500" x2="320.3" y2="465.5" stroke="#a61e5c" stroke-opacity=".35" stroke-width="1"/><circle cx="320.3" cy="465.5" r="2.4" fill="#a61e5c" fill-opacity=".5"/><line x1="300" y1="500" x2="314.4" y2="461.5" stroke="#a61e5c" stroke-opacity=".35" stroke-width="1"/><circle cx="314.4" cy="461.5" r="2.4" fill="#a61e5c" fill-opacity=".5"/></g></svg></div>
+<header style="background:#faf7f8;position:sticky;top:0;z-index:6"><div style="max-width:1440px;margin:0 auto;padding:0 80px;box-sizing:border-box;display:flex;align-items:center;gap:28px;height:68px">
+<a href="StoryList.dc.html" style="font-weight:700;font-size:24px;color:#a61e5c;letter-spacing:-0.02em">Arklings</a>
+<nav aria-label="주요 메뉴" style="display:flex;gap:6px;font-size:15px"><a href="StoryList.dc.html" style="padding:7px 8px;border-radius:10px;color:#a61e5c;font-weight:700;text-decoration:none">스토리</a><span style="padding:7px 8px;color:#574a50">프로젝트</span><span style="padding:7px 8px;color:#574a50">스튜디오</span><span style="padding:7px 8px;color:#574a50">크리에이터</span><span style="padding:7px 8px;color:#574a50">라이브러리</span><a href="Kingdom.dc.html" style="padding:7px 8px;border-radius:10px;color:#574a50;text-decoration:none">킹덤</a></nav>
+<div style="margin-left:auto;display:flex;gap:8px">
+<a class="ico" href="#" aria-label="등록하기" style="background:#a61e5c;color:#fff"><svg class="sv" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+<a class="ico" href="#" aria-label="마이페이지"><svg class="sv" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></a>
+<a class="ico" href="#" aria-label="알림"><svg class="sv" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span style="position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#c83a3a;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center">2</span></a>
+</div></div></header>
+<div style="position:sticky;top:68px;z-index:5">
+<div style="max-width:1040px;margin:0 auto;padding:0 20px;height:48px;display:flex;align-items:center;gap:10px;font-size:14px;box-sizing:border-box">
+<a href="StoryHome.dc.html" class="serif" style="color:#2a2025">악의 꽃</a><span style="color:#8a7a81">·</span><b style="color:#a61e5c">2화</b></div><div style="max-width:680px;margin:0 auto;padding:0 20px 10px;box-sizing:content-box;display:flex;align-items:center;gap:12px"><div role="progressbar" aria-label="읽은 위치" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" style="flex:1;height:4px;border-radius:2px;background:#e8dfe3;overflow:hidden"><div style="width:40%;height:100%;border-radius:2px;background:#a61e5c"></div></div><span style="font-size:12px;color:#574a50;white-space:nowrap">읽은 위치 40%</span></div>
+</div>
+<div style="position:relative;max-width:1040px;margin:0 auto;padding:44px 20px 80px;box-sizing:border-box;display:flex;gap:56px;justify-content:center">
+<div style="width:96px;flex:none"></div>
+<article style="flex:0 1 680px;min-width:0;position:relative;z-index:1">
+<p style="margin:0 0 28px;font-size:18px;line-height:2;color:#2a2025">칼날 한가운데, 눈으로는 보이지 않는 금이 가 있었다. 아라는 그 금이 어디서 시작되었는지 알 것 같았다.</p><p style="margin:0 0 28px;font-size:18px;line-height:2;color:#2a2025">그날 오후, 이웃 나라의 사신이 대장간 문을 두드렸다. 사신은 칼을 보러 온 것이 아니었다. 그는 아라의 얼굴을 오래 바라보았다.</p><p style="margin:0 0 28px;font-size:18px;line-height:2;color:#2a2025">「봄 교역선이 떠나기 전에, 왕께서 이 아이를 보고자 하십니다.」</p><p style="margin:0 0 28px;font-size:18px;line-height:2;color:#2a2025">아버지의 손이 멈췄다. 풀무의 바람 소리만 대장간 안을 채웠다.</p><p style="margin:0 0 28px;font-size:18px;line-height:2;color:#2a2025">아라는 칼날을 물통에 담갔다. 쉭, 하는 소리와 함께 김이 올랐다. 금 간 소리는 물속에서도 사라지지 않았다.</p><p style="margin:0 0 28px;font-size:18px;line-height:2;color:#2a2025">사신은 대답을 기다리지 않고 문턱에 서서 대장간 안을 천천히 둘러보았다. 벽에 걸린 낫과 호미, 아직 식지 않은 쇳덩이, 그리고 구석에 세워 둔 부러진 칼 한 자루까지 하나도 놓치지 않는 눈이었다.</p><p style="margin:0 0 28px;font-size:18px;line-height:2;color:#2a2025">「이 아이가 만든 것입니까.」 사신이 부러진 칼을 가리켰다. 아버지는 대답하지 않았다. 아라가 먼저 입을 열었다. 「제가 담금질하다 금이 갔습니다. 다시 벼리면 됩니다.」</p>
+</article>
+<div style="width:96px;flex:none;display:flex;justify-content:flex-end"><nav aria-label="회차 메뉴" style="position:absolute;right:20px;top:185px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:22px;background:#fff;box-shadow:0 18px 40px -24px rgba(42,32,37,.4),0 2px 6px rgba(42,32,37,.05)">
+<a href="StoryHome.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;min-height:60px;border-radius:16px;font-size:11px;color:#574a50;text-decoration:none"><svg class="sv" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H3l9-9 9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>스토리 홈</a><a href="Popups.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;min-height:60px;border-radius:16px;font-size:11px;color:#574a50;text-decoration:none"><svg class="sv" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9z"/><path d="M7 11l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.3 6A2 2 0 0 1 17.7 21H7"/></svg>추천</a><a href="#" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;min-height:60px;border-radius:16px;font-size:11px;color:#574a50;text-decoration:none"><svg class="sv" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>공유</a>
+<a href="Episode_bloom0.dc.html" aria-label="이전 화 보기" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;min-height:60px;border-radius:16px;font-size:11px;color:#574a50;text-decoration:none"><svg class="sv" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>이전 화</a>
+<a href="Popups.dc.html" aria-label="다음 화 보기" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;min-height:64px;margin-top:4px;border-radius:16px;background:#a61e5c;color:#fff;font-size:11px;font-weight:700;text-decoration:none"><svg class="sv" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>다음 화</a></nav></div>
+</div>
+
+<footer style="margin-top:auto;color:#574a50;font-size:14px;line-height:1.6"><div style="max-width:1440px;margin:0 auto;padding:22px 80px 26px;box-sizing:border-box;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap">
+<div><b style="color:#2a2025;font-size:18px">Arklings</b><p style="margin:0;font-size:13px">한국 신화·고대사 기반 IP 스튜디오.<br>다양한 창작자가 함께 고유 세계관을 만들어갑니다.</p><p style="margin:0;font-size:13px">© 2026 Arklings. All rights reserved.</p></div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px"><span>이용약관</span><a href="#" style="color:inherit">개인정보처리방침</a><span>hello@arklings.kr</span></div></div></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+state = { page: 1 };
+renderVals() {
+const pg = this.state.page; const all = [];
+for (let n = 3; n <= 52; n++) { const even = n % 2 === 0; all.push({ n, bg: even ? '#e3edef' : '#e8edf3', fg: even ? '#1f5a66' : '#4a6582' }); }
+return {
+  eps: all.slice((pg - 1) * 5, pg * 5),
+  pages: [1,2,3,4,5,6,7,8,9,10].map((n) => { const on = n === pg; return { n, on, st: 'min-width:44px;min-height:44px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer;padding:0;' + (on ? 'border:1px solid #574a50;background:#574a50;color:#fff;font-weight:700' : 'border:1px solid #e8dfe3;background:#fff;color:#574a50'), pick: () => this.setState({ page: n }) }; }),
+  goFirst: () => this.setState({ page: 1 }),
+  goLast: () => this.setState({ page: 10 })
+};
+}
+}
+</script>
+</body>
+</html>
