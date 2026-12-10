@@ -39,10 +39,13 @@ function Finder() {
         <form action="/dev-preview/kingdom/search" style={{ display: "flex", gap: 8 }}>
           <label style={{ flex: 1, display: "flex" }}>
             <span style={{ position: "absolute", left: -9999 }}>킹덤 찾기</span>
-            <input name="q" placeholder="글이나 닉네임으로 찾기" style={{ flex: 1, minWidth: 0, height: 44, padding: "0 18px", border: "1px solid #e8dfe3", borderRadius: 999, background: "#fff", font: "inherit", fontSize: 14, boxSizing: "border-box" }} />
+            <input name="q" defaultValue="[검색어]" placeholder="글이나 닉네임으로 찾기" style={{ flex: 1, minWidth: 0, height: 44, padding: "0 18px", border: "1px solid #e8dfe3", borderRadius: 999, background: "#fff", font: "inherit", fontSize: 14, boxSizing: "border-box" }} />
           </label>
           <button type="submit" style={btnP}>검색</button>
-          <Link href="/dev-preview/kingdom?filter=1" style={{ ...btnP, color: "#a61e5c", borderColor: "#a61e5c", background: "#fff", boxShadow: "none" }}>필터</Link>
+          <Link href="/dev-preview/kingdom?filter=1" style={{ ...btnP, color: "#a61e5c", borderColor: "#a61e5c", background: "#fff", boxShadow: "none" }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16" /><path d="M7 12h10" /><path d="M10 18h4" /></svg>
+            필터
+          </Link>
         </form>
       </div>
     </main>
@@ -105,11 +108,13 @@ export function KingdomSearch({ empty }: { empty: boolean }) {
       <main style={{ maxWidth: 1440, margin: "0 auto", padding: "12px 80px 80px", boxSizing: "border-box" }} className="k-pad">
         <div style={{ width: "100%", maxWidth: 1280, margin: "0 auto", display: "flex", flexDirection: "column", gap: 28 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <Link href="/dev-preview/kingdom" aria-label="킹덤 전체로" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 44, minHeight: 44, color: "#574a50", textDecoration: "none" }}>←</Link>
-            <h2 style={{ margin: 0, position: "relative", top: -3, fontSize: 26, fontWeight: 700, lineHeight: 1.6, letterSpacing: empty ? undefined : "-0.025em", color: "#2a2025" }}>
+            <Link href="/dev-preview/kingdom" aria-label="킹덤 전체로" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 44, minHeight: 44, color: "#574a50", textDecoration: "none" }}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+            </Link>
+            <h2 style={{ margin: 0, position: "relative", top: -3, fontSize: 26, fontWeight: 700, lineHeight: 1.6, letterSpacing: empty ? "-0.02em" : "-0.025em", color: "#2a2025" }}>
               {empty ? "「[검색어]」 결과" : "「[검색어]」 · #[태그] · [고른 조건] 결과"}
             </h2>
-            <span style={{ fontSize: 14 }}>{empty ? "0건" : "모두 [수]건"}</span>
+            <span style={{ fontSize: 14, position: "relative", top: -3 }}>{empty ? "0건" : "모두 [수]건"}</span>
             {empty ? (
               <span style={{ marginLeft: 12, display: "inline-flex" }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 34, padding: "0 10px 0 14px", borderRadius: 999, background: "#574a50", color: "#fff", fontSize: 13, fontWeight: 700 }}>읍루 ×</span>
@@ -268,14 +273,14 @@ function EmptyBody() {
           <span style={{ fontSize: 13 }}>스토리로 찾기</span>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {["#악의 꽃", "#사다함의 꿈", "#단 하나의 꿈"].map((tag) => (
-              <Link key={tag} href="/dev-preview/kingdom/search" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 16px", borderRadius: 999, border: "1px solid #1f5a66", color: "#1f5a66", fontSize: 14, background: "#fff", textDecoration: "none" }}>{tag}</Link>
+              <Link key={tag} href="/dev-preview/kingdom/search" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 16px", borderRadius: 999, border: "1px solid #1f5a66", boxSizing: "content-box", color: "#1f5a66", fontSize: 14, background: "#fff", textDecoration: "none" }}>{tag}</Link>
             ))}
           </div>
           <span style={{ fontSize: 13 }}>글이 많은 나라</span>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Link href="/dev-preview/kingdom/search" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 16px", borderRadius: 999, border: "1px solid #a61e5c", color: "#a61e5c", fontSize: 14, background: "#fff", textDecoration: "none" }}>사로국</Link>
-            <Link href="/dev-preview/kingdom/search" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 16px", borderRadius: 999, border: "1px solid #1f5a66", color: "#1f5a66", fontSize: 14, background: "#fff", textDecoration: "none" }}>부여</Link>
-            <Link href="/dev-preview/kingdom/search" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 16px", borderRadius: 999, border: "1px solid #d89a24", color: "#9a6a12", fontSize: 14, background: "#fff", textDecoration: "none" }}>십제국</Link>
+            <Link href="/dev-preview/kingdom/search" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 16px", borderRadius: 999, border: "1px solid #a61e5c", boxSizing: "content-box", color: "#a61e5c", fontSize: 14, background: "#fff", textDecoration: "none" }}>사로국</Link>
+            <Link href="/dev-preview/kingdom/search" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 16px", borderRadius: 999, border: "1px solid #1f5a66", boxSizing: "content-box", color: "#1f5a66", fontSize: 14, background: "#fff", textDecoration: "none" }}>부여</Link>
+            <Link href="/dev-preview/kingdom/search" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 16px", borderRadius: 999, border: "1px solid #d89a24", boxSizing: "content-box", color: "#9a6a12", fontSize: 14, background: "#fff", textDecoration: "none" }}>십제국</Link>
           </div>
         </section>
       </div>

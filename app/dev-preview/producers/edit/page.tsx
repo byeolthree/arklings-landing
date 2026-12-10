@@ -49,9 +49,12 @@ export default function ProducerEditPage() {
         <p style={{ margin: "12px auto 0", textAlign: "center", fontSize: 18 }}>당신의 킹덤을 아클링스 위에 펼치세요!</p>
       </section>
       <main className="e-pad" style={{ maxWidth: 1280, margin: "0 auto", padding: "0 80px 80px", boxSizing: "border-box" }}>
-        <Link href="/dev-preview/producers" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44, fontSize: 14, color: "#574a50", marginLeft: -12, textDecoration: "none" }}>← 내 프로듀서 화면</Link>
+        <Link href="/dev-preview/producers" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44, fontSize: 14, color: "#574a50", marginLeft: -12, textDecoration: "none" }}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+          내 프로듀서 화면
+        </Link>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, margin: "6px 0 24px", flexWrap: "wrap" }}>
-          <h1 style={{ margin: 0, fontSize: 32, color: "#2a2025", fontWeight: 700 }}>프로듀서 프로필 꾸미기</h1>
+          <h1 style={{ margin: 0, position: "relative", top: -4, fontSize: 32, color: "#2a2025", fontWeight: 700 }}>프로듀서 프로필 꾸미기</h1>
           <div style={{ display: "flex", gap: 10 }}>
             <Link href="/dev-preview/producers" style={btnG}>취소</Link>
             <Link href="/dev-preview/producers" style={btnP}>저장</Link>
