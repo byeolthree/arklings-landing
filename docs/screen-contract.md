@@ -210,5 +210,5 @@
 | 화면 | 주소 | 로그인 필요 | 부르는 처리 함수 | 입력 칸 / 주소 값 | 화면에 받는 데이터 | 이동 |
 |---|---|---|---|---|---|---|
 | 스토리 목록 (W1, 작품 수 1~4·5편 이상) | `/dev-preview/stories?count=&q=&genre=&nation=&sort=` | 아니요 | 없음 | `count`(1 이상이면 앞에서 그만큼, 없으면 6편), `q`(제목·작가), `genre`(장르 하나, 없으면 전체), `nation`(나라, 쉼표), `sort`(인기순·최신순·완결, 없으면 인기순) | `WORKS`(`sample.ts`)를 `count`로 자른 뒤 검색·장르·나라·완결로 거른 목록. 칸 수는 `list-layout.ts` | 카드·TOP `/dev-preview/stories/<id>`. 「지금 시작하기」 `/planner`(가로 900px 이상). 킹덤 `/dev-preview/kingdom` |
-| 스토리 홈 자리 (W2, 내용 없음) | `/dev-preview/stories/<id>` | 아니요 | 없음 | 없음 | 작품 제목. 없는 id는 404 | 스토리 목록 `/dev-preview/stories` |
+| 스토리 홈 (W2) | `/dev-preview/stories/<id>` | 아니요 | 없음 | 없음 | 샘플의 제목, `[작가 이름]`, 연재·요일, 장르, 나라, 추천 크레딧·프로듀서 `[숫자]`, 줄거리 자리 표시, 회차 5(1화 무료, 2~5화 이용권, 제목·소개는 자리 표시), 팬 작품(밈·자문·2차 창작, `[제목]` `[닉네임]` `[수]`, 제품만 `[가격]`), 같은 세계 스토리. 없는 id는 404 | 「스토리 목록」 `/dev-preview/stories`. 같은 세계 카드 `/dev-preview/stories/<다른 id>`. 회차·「크레딧으로 추천」은 새 주소 없이 이 화면 안에서만 동작 |
 | 킹덤 자리 (W5, 내용 없음) | `/dev-preview/kingdom` | 아니요 | 없음 | 없음 | 없음 | 스토리 목록 `/dev-preview/stories` |

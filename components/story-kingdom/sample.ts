@@ -244,3 +244,69 @@ export function topMeta(work: StoryWork): string {
 export function findWork(id: string): StoryWork | undefined {
   return WORKS.find((w) => w.id === id);
 }
+
+/** 스토리 홈 부제. 악의 꽃만 시안이 「매주 금요일」로 적는다. 다른 작품은 목록 시안의 말을 그대로 쓴다. */
+export function homeMeta(work: StoryWork): string {
+  if (work.id === "akui-kkot") return `${work.author} · 연재 중 · 매주 금요일`;
+  if (work.status === "완결") return `${work.author} · 완결 · ${work.episodeLabel}`;
+  return `${work.author} · 연재 중 · ${work.schedule ?? ""}`;
+}
+
+export const STORY_SYNOPSIS = "[전체 줄거리. 작가가 쓴 글이 들어갑니다.]";
+export const EPISODE_COUNT_LABEL = "[개수]";
+
+export type StoryEpisode = {
+  n: number;
+  title: string;
+  blurb: string;
+  access: "무료" | "이용권";
+};
+
+export const STORY_EPISODES: StoryEpisode[] = [
+  { n: 1, title: "[회차 제목]", blurb: "[회차 소개 한 줄]", access: "무료" },
+  { n: 2, title: "[회차 제목]", blurb: "[회차 소개 한 줄]", access: "이용권" },
+  { n: 3, title: "[회차 제목]", blurb: "[회차 소개 한 줄]", access: "이용권" },
+  { n: 4, title: "[회차 제목]", blurb: "[회차 소개 한 줄]", access: "이용권" },
+  { n: 5, title: "[회차 제목]", blurb: "[회차 소개 한 줄]", access: "이용권" },
+];
+
+export const FAN_KINDS = ["밈", "자문", "2차 창작 제품"] as const;
+export type FanKind = (typeof FAN_KINDS)[number];
+
+export type FanWork = {
+  tone: string;
+  title: string;
+  nickname: string;
+  nation: string;
+  likes: string;
+  price?: string;
+};
+
+const FAN_TONES = ["#a61e5c", "#5f7c99", "#6f8a7a"];
+
+export function fanWorks(kind: FanKind): FanWork[] {
+  return FAN_TONES.map((tone) => ({
+    tone,
+    title: "[제목]",
+    nickname: "[닉네임]",
+    nation: "사로국",
+    likes: "[수]",
+    ...(kind === "2차 창작 제품" ? { price: "[가격]" } : {}),
+  }));
+}
+
+export type RelatedCard = {
+  id: string;
+  reason: string;
+  tone: string;
+  nations: string[];
+};
+
+/** 시안은 악의 꽃 홈에만 같은 세계 카드 두 장을 그린다. */
+export function relatedStories(workId: string): RelatedCard[] {
+  if (workId !== "akui-kkot") return [];
+  return [
+    { id: "sadaham", reason: "같은 인물", tone: "#5f7c99", nations: ["구야국", "사로국"] },
+    { id: "story-4", reason: "같은 나라", tone: "#1f5a66", nations: ["사로국"] },
+  ];
+}
