@@ -245,68 +245,51 @@ export function findWork(id: string): StoryWork | undefined {
   return WORKS.find((w) => w.id === id);
 }
 
-/** 스토리 홈 부제. 악의 꽃만 시안이 「매주 금요일」로 적는다. 다른 작품은 목록 시안의 말을 그대로 쓴다. */
-export function homeMeta(work: StoryWork): string {
-  if (work.id === "akui-kkot") return `${work.author} · 연재 중 · 매주 금요일`;
-  if (work.status === "완결") return `${work.author} · 완결 · ${work.episodeLabel}`;
-  return `${work.author} · 연재 중 · ${work.schedule ?? ""}`;
+/** 티저 위 연재 줄. 악의 꽃만 시안이 「매주 금요일」로 적는다. */
+export function heroStatus(work: StoryWork): string {
+  if (work.id === "akui-kkot") return "연재 중 · 최신 [N]화 · 매주 금요일";
+  if (work.status === "완결") return `완결 · ${work.episodeLabel}`;
+  return `연재 중 · ${work.episodeLabel} · ${work.schedule ?? ""}`;
 }
 
 export const STORY_SYNOPSIS = "[전체 줄거리. 작가가 쓴 글이 들어갑니다.]";
-export const EPISODE_COUNT_LABEL = "[개수]";
 
-export type StoryEpisode = {
-  n: number;
-  title: string;
-  blurb: string;
-  access: "무료" | "이용권";
-};
+export const EPISODE_TOTAL = 100;
+export const EPISODE_PAGE_SIZE = 10;
+export const EPISODE_PAGE_COUNT = 10;
 
-export const STORY_EPISODES: StoryEpisode[] = [
-  { n: 1, title: "[회차 제목]", blurb: "[회차 소개 한 줄]", access: "무료" },
-  { n: 2, title: "[회차 제목]", blurb: "[회차 소개 한 줄]", access: "이용권" },
-  { n: 3, title: "[회차 제목]", blurb: "[회차 소개 한 줄]", access: "이용권" },
-  { n: 4, title: "[회차 제목]", blurb: "[회차 소개 한 줄]", access: "이용권" },
-  { n: 5, title: "[회차 제목]", blurb: "[회차 소개 한 줄]", access: "이용권" },
-];
+export type EpisodeBadge = { bg: string; fg: string; free: boolean };
 
-export const FAN_KINDS = ["밈", "자문", "2차 창작 제품"] as const;
-export type FanKind = (typeof FAN_KINDS)[number];
-
-export type FanWork = {
-  tone: string;
-  title: string;
-  nickname: string;
-  nation: string;
-  likes: string;
-  price?: string;
-};
-
-const FAN_TONES = ["#a61e5c", "#5f7c99", "#6f8a7a"];
-
-export function fanWorks(kind: FanKind): FanWork[] {
-  return FAN_TONES.map((tone) => ({
-    tone,
-    title: "[제목]",
-    nickname: "[닉네임]",
-    nation: "사로국",
-    likes: "[수]",
-    ...(kind === "2차 창작 제품" ? { price: "[가격]" } : {}),
-  }));
+/** 1화만 무료·분홍, 짝수는 청록, 그 밖 홀수는 먼지빛. 시안 스크립트와 같다. */
+export function episodeBadge(n: number): EpisodeBadge {
+  if (n === 1) return { bg: "#f5ecf0", fg: "#a61e5c", free: true };
+  if (n % 2 === 0) return { bg: "#e3edef", fg: "#1f5a66", free: false };
+  return { bg: "#e8edf3", fg: "#4a6582", free: false };
 }
+
+export function episodeNumbers(sort: "old" | "new", page: number): number[] {
+  const all = Array.from({ length: EPISODE_TOTAL }, (_, i) => i + 1);
+  const ordered = sort === "new" ? [...all].reverse() : all;
+  const start = (page - 1) * EPISODE_PAGE_SIZE;
+  return ordered.slice(start, start + EPISODE_PAGE_SIZE);
+}
+
+export const PICK_KINDS = ["밈", "자문", "2차 창작 제품"] as const;
+export type PickKind = (typeof PICK_KINDS)[number];
+export const PICK_COUNT = 3;
 
 export type RelatedCard = {
   id: string;
   reason: string;
   tone: string;
-  nations: string[];
+  badge: string;
 };
 
-/** 시안은 악의 꽃 홈에만 같은 세계 카드 두 장을 그린다. */
+/** 시안은 악의 꽃 홈에만 같은 세계 카드 두 장을 그린다. 카드에는 나라 글자가 없다. */
 export function relatedStories(workId: string): RelatedCard[] {
   if (workId !== "akui-kkot") return [];
   return [
-    { id: "sadaham", reason: "같은 인물", tone: "#5f7c99", nations: ["구야국", "사로국"] },
-    { id: "story-4", reason: "같은 나라", tone: "#1f5a66", nations: ["사로국"] },
+    { id: "sadaham", reason: "같은 인물", tone: "#5f7c99", badge: "#4a6582" },
+    { id: "one-dream", reason: "같은 나라", tone: "#6f8a7a", badge: "#4f6a5b" },
   ];
 }

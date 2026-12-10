@@ -3,17 +3,19 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  FAN_KINDS,
-  STORY_EPISODES,
+  EPISODE_PAGE_COUNT,
+  EPISODE_TOTAL,
+  PICK_COUNT,
+  PICK_KINDS,
   STORY_SYNOPSIS,
-  EPISODE_COUNT_LABEL,
-  fanWorks,
+  episodeBadge,
+  episodeNumbers,
   findWork,
-  homeMeta,
+  heroStatus,
   nationColors,
   nationGroup,
   relatedStories,
-  type FanKind,
+  type PickKind,
   type StoryWork,
 } from "@/components/story-kingdom/sample";
 import { StoryFooter } from "@/components/story-kingdom/story-footer";
@@ -36,9 +38,9 @@ function BackIcon() {
   );
 }
 
-function PlayIcon({ size }: { size: number }) {
+function PlayIcon() {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...stroke}>
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" {...stroke}>
       <path d="M8 5l11 7-11 7z" />
     </svg>
   );
@@ -53,9 +55,9 @@ function RecommendIcon() {
   );
 }
 
-function ShareIcon({ size = 18 }: { size?: number }) {
+function ShareIcon() {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...stroke}>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" {...stroke}>
       <path d="M4 12l16-8-6 16-2.5-6.5z" />
     </svg>
   );
@@ -72,8 +74,26 @@ function LockIcon() {
 
 function HeartIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" {...stroke}>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" {...stroke}>
       <path d="M19.5 12.6l-7.5 7.4l-7.5-7.4a5 5 0 1 1 7.5-6.6a5 5 0 1 1 7.5 6.6" />
+    </svg>
+  );
+}
+
+function CommentIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" {...stroke}>
+      <path d="M3 20l1.3-3.9a9 9 0 1 1 3.4 2.9z" />
+    </svg>
+  );
+}
+
+function MediaIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" {...stroke}>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="9" cy="10" r="2" />
+      <path d="M21 16l-5-5-9 8" />
     </svg>
   );
 }
@@ -81,148 +101,208 @@ function HeartIcon() {
 function NationChip({ name }: { name: string }) {
   const c = nationColors(nationGroup(name));
   return (
-    <span
-      className="rounded-full border px-[10px] py-[3px] text-[12px] leading-[1.5]"
-      style={{ borderColor: c.border, color: c.text }}
-    >
+    <span className="rounded-full border px-[10px] py-[3px] text-[12px] leading-[1.5]" style={{ borderColor: c.border, color: c.text }}>
       {name}
     </span>
   );
 }
 
 const primaryBtn =
-  "inline-flex w-full min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] border-[#a61e5c] bg-[#a61e5c] px-5 text-[14px] font-bold text-white shadow-[0_8px_24px_-10px_rgba(166,30,92,0.55)]";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] border-[#a61e5c] bg-[#a61e5c] px-5 text-[14px] font-bold text-white shadow-[0_8px_24px_-10px_rgba(166,30,92,0.55)]";
 const ghostBtn =
-  "inline-flex w-full min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] border-[#1f5a66] bg-transparent px-5 text-[14px] font-bold text-[#1f5a66]";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] border-[#1f5a66] bg-transparent px-5 text-[14px] font-bold text-[#1f5a66]";
 
 export function StoryHome({ work }: { work: StoryWork }) {
-  const [tab, setTab] = useState<FanKind>("밈");
+  const [tab, setTab] = useState<PickKind>("밈");
+  const [sort, setSort] = useState<"old" | "new">("old");
+  const [page, setPage] = useState(1);
   const [recommended, setRecommended] = useState(false);
-  const [episodeOn, setEpisodeOn] = useState<number | null>(null);
+  const numbers = episodeNumbers(sort, page);
   const related = relatedStories(work.id).flatMap((card) => {
     const target = findWork(card.id);
     return target ? [{ ...card, title: target.title }] : [];
   });
-  const fans = fanWorks(tab);
+
+  const chooseSort = (next: "old" | "new") => {
+    setSort(next);
+    setPage(1);
+  };
 
   return (
     <div className="bg-[#faf7f8] text-[14px] leading-[1.6] break-keep text-[#574a50]">
       <TopNav />
-      <section className="relative isolate bg-[linear-gradient(180deg,#f2ecee,#faf7f8)] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[radial-gradient(circle,rgba(42,32,37,0.12)_1px,transparent_1.6px)] before:[background-size:22px_22px] before:[mask-image:linear-gradient(180deg,#000,transparent_90%)]">
-        <div className="mx-auto box-border max-w-[1440px] px-20 pt-[40px] pb-[48px]">
-          <Link
-            href="/dev-preview/stories"
-            className="inline-flex min-h-11 items-center gap-[6px] text-[13px] text-[#1f5a66] no-underline hover:text-[#861349]"
-          >
-            <BackIcon />
-            스토리 목록
-          </Link>
-          <div className="mt-[12px] flex flex-wrap items-start gap-[48px]">
-            <div className="relative grid aspect-video min-w-0 flex-[7_1_480px] place-items-center rounded-[22px] bg-[radial-gradient(120%_90%_at_75%_20%,#5a2a40_0%,#2a2025_60%)]">
-              <button
-                type="button"
-                aria-label="티저 재생"
-                className="grid h-[72px] w-[72px] cursor-pointer place-items-center rounded-full border-0 bg-[rgba(255,255,255,0.92)] text-[#a61e5c]"
-              >
-                <PlayIcon size={28} />
-              </button>
-              <span className="absolute bottom-[18px] left-5 rounded-full bg-[rgba(0,0,0,0.45)] px-3 py-1 text-[13px] text-white">
-                티저 · [길이]
-              </span>
+      <section className="relative h-[480px] overflow-hidden bg-[radial-gradient(120%_90%_at_75%_20%,#5a2a40_0%,#2a2025_60%)]">
+        <div className="absolute top-6 right-0 left-0">
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 min-[900px]:px-20">
+            <Link href="/dev-preview/stories" className="inline-flex min-h-11 items-center gap-[6px] text-[13px] text-white no-underline hover:text-[#861349]">
+              <BackIcon />
+              스토리 목록
+            </Link>
+            <span className="rounded-full bg-[rgba(0,0,0,0.45)] px-3 py-1 text-[13px] text-white">티저 · [길이]</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label="티저 재생"
+          className="absolute top-[46%] left-1/2 grid h-[72px] w-[72px] -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-[rgba(255,255,255,0.92)] text-[#a61e5c]"
+        >
+          <PlayIcon />
+        </button>
+        <div className="absolute right-0 bottom-8 left-0">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-end justify-between gap-6 px-4 min-[900px]:px-20">
+            <div className="min-w-0">
+              <p className="mb-2 text-[13px] font-bold text-white">{heroStatus(work)}</p>
+              <h1 className="font-serif text-[56px] leading-[1.15] font-bold text-white">{work.title}</h1>
+              <p className="mt-2 text-[14px] text-[rgba(255,255,255,0.88)]">{work.author}</p>
             </div>
-            <div className="flex min-w-0 flex-[5_1_340px] flex-col gap-4">
-              <div>
-                <h1 className="font-serif text-[36px] leading-[1.25] font-bold text-[#2a2025]">{work.title}</h1>
-                <p className="mt-[6px] text-[14px]">{homeMeta(work)}</p>
-              </div>
-              <div className="flex flex-wrap gap-[6px]">
-                {work.genres.map((g) => (
-                  <span
-                    key={g}
-                    className="rounded-full border border-[#e8dfe3] bg-white px-[10px] py-[3px] text-[12px] leading-[1.5] text-[#574a50]"
-                  >
-                    {g}
-                  </span>
-                ))}
-                {work.nations.map((n) => (
-                  <NationChip key={n} name={n} />
-                ))}
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-[14px] bg-white px-4 py-[14px] shadow-[0_2px_6px_rgba(42,32,37,0.05)]">
-                  <p className="text-[12px] font-bold text-[#1f5a66]">추천 크레딧</p>
-                  <b className="text-[24px] text-[#2a2025]">{work.creditsLabel}</b>
-                </div>
-                <div className="rounded-[14px] bg-white px-4 py-[14px] shadow-[0_2px_6px_rgba(42,32,37,0.05)]">
-                  <p className="text-[12px] font-bold text-[#1f5a66]">추천한 프로듀서</p>
-                  <b className="text-[24px] text-[#2a2025]">{work.producersLabel}</b>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <button type="button" className={primaryBtn} aria-pressed={recommended} onClick={() => setRecommended((v) => !v)}>
-                  <RecommendIcon />
-                  크레딧으로 추천
-                </button>
-                <button
-                  type="button"
-                  className={ghostBtn}
-                  onClick={() => {
-                    const url = window.location.href;
-                    void navigator.clipboard?.writeText(url).catch(() => undefined);
-                  }}
-                >
-                  <ShareIcon />
-                  공유
-                </button>
-              </div>
+            <div className="flex gap-8 text-[13px] text-[rgba(255,255,255,0.88)]">
+              <span>
+                추천 크레딧
+                <br />
+                <b className="text-[28px] text-white">{work.creditsLabel}</b>
+              </span>
+              <span>
+                추천한 프로듀서
+                <br />
+                <b className="text-[28px] text-white">{work.producersLabel}</b>
+              </span>
             </div>
           </div>
         </div>
       </section>
 
-      <main className="mx-auto box-border max-w-[1440px] px-20 pt-2 pb-[120px]">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 pt-5 min-[900px]:px-20">
+        <div className="flex flex-wrap gap-[6px]">
+          {work.genres.map((g) => (
+            <span key={g} className="rounded-[6px] border border-[#e8dfe3] bg-white px-[10px] py-[3px] text-[12px] leading-[1.5] text-[#574a50]">
+              {g}
+            </span>
+          ))}
+          {work.nations.map((n) => (
+            <NationChip key={n} name={n} />
+          ))}
+        </div>
+        <div className="flex gap-3">
+          <button type="button" className={primaryBtn} aria-pressed={recommended} onClick={() => setRecommended((v) => !v)}>
+            <RecommendIcon />
+            크레딧으로 추천
+          </button>
+          <button
+            type="button"
+            className={ghostBtn}
+            onClick={() => {
+              void navigator.clipboard?.writeText(window.location.href).catch(() => undefined);
+            }}
+          >
+            <ShareIcon />
+            공유
+          </button>
+        </div>
+      </div>
+
+      <main className="mx-auto box-border max-w-[1440px] px-4 pt-2 pb-20 min-[900px]:px-20">
         <section className="mt-8">
           <h2 className="mb-3 text-[18px] font-bold text-[#2a2025]">전체 줄거리</h2>
           <p className="max-w-[860px] text-[16px] leading-[1.8] text-[#2a2025]">{STORY_SYNOPSIS}</p>
         </section>
 
-        <section className="mt-12 border-t border-[#e8dfe3] pt-5">
+        <section className="mt-12 pt-5">
           <div className="flex items-baseline justify-between">
             <h2 className="mb-2 text-[18px] font-bold text-[#2a2025]">회차</h2>
-            <span className="text-[13px]">전체 {EPISODE_COUNT_LABEL}화</span>
-          </div>
-          <ul>
-            {STORY_EPISODES.map((ep) => (
-              <li key={ep.n} className="list-none border-t border-[#e8dfe3]">
+            <div className="flex items-center gap-4">
+              <span className="text-[13px]">전체 {EPISODE_TOTAL}화</span>
+              <nav aria-label="회차 정렬" className="flex gap-1">
                 <button
                   type="button"
-                  aria-current={episodeOn === ep.n ? "true" : undefined}
-                  onClick={() => setEpisodeOn(ep.n)}
-                  className="flex w-full min-h-[72px] cursor-pointer items-center gap-5 bg-transparent px-1 py-3 text-left text-inherit"
+                  aria-pressed={sort === "new"}
+                  onClick={() => chooseSort("new")}
+                  className={`min-h-11 cursor-pointer border-0 bg-transparent px-[10px] text-[14px] ${sort === "new" ? "font-bold text-[#2a2025]" : "font-normal text-[#574a50]"}`}
                 >
-                  <b className="w-12 text-[15px] text-[#2a2025]">{ep.n}화</b>
-                  <span className="min-w-0 flex-1">
-                    <b className="block text-[15px] text-[#2a2025]">{ep.title}</b>
-                    <span className="text-[13px]">{ep.blurb}</span>
-                  </span>
-                  {ep.access === "무료" ? (
-                    <span className="rounded-full bg-[#1f5a66] px-[10px] py-[3px] text-[12px] text-white">무료</span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-[12px] text-[#574a50]">
-                      <LockIcon />
-                      이용권
-                    </span>
-                  )}
+                  최신순
                 </button>
-              </li>
-            ))}
+                <button
+                  type="button"
+                  aria-pressed={sort === "old"}
+                  onClick={() => chooseSort("old")}
+                  className={`min-h-11 cursor-pointer border-0 bg-transparent px-[10px] text-[14px] ${sort === "old" ? "font-bold text-[#2a2025]" : "font-normal text-[#574a50]"}`}
+                >
+                  오래된순
+                </button>
+              </nav>
+            </div>
+          </div>
+          <ul className="mt-2 grid gap-2">
+            {numbers.map((n) => {
+              const badge = episodeBadge(n);
+              return (
+                <li key={n} className="list-none rounded-[16px] bg-white px-4 shadow-[0_4px_12px_rgba(0,0,0,0.08)]">
+                  <button type="button" className="flex w-full cursor-pointer items-center gap-4 bg-transparent py-[10px] text-left text-inherit">
+                    <span
+                      className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[12px] text-[14px] font-bold"
+                      style={{ background: badge.bg, color: badge.fg }}
+                    >
+                      {n}화
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <b className="block text-[15px] text-[#2a2025]">[회차 제목]</b>
+                      <span className="text-[13px]">[회차 소개 한 줄]</span>
+                    </span>
+                    {badge.free ? (
+                      <span className="rounded-full bg-[#1f5a66] px-[10px] py-[3px] text-[12px] text-white">무료</span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[12px] text-[#574a50]">
+                        <LockIcon />
+                        이용권
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
+          <nav aria-label="회차 페이지" className="mt-7 flex flex-wrap items-center justify-center gap-[6px]">
+            <button
+              type="button"
+              aria-label="맨 처음 페이지"
+              onClick={() => setPage(1)}
+              className="min-h-11 cursor-pointer rounded-full border border-[#e8dfe3] bg-white px-[14px] text-[14px] text-[#574a50]"
+            >
+              « 처음
+            </button>
+            {Array.from({ length: EPISODE_PAGE_COUNT }, (_, i) => i + 1).map((n) => {
+              const on = n === page;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  aria-label={`${n}페이지`}
+                  aria-current={on ? "true" : undefined}
+                  onClick={() => setPage(n)}
+                  className={
+                    on
+                      ? "min-h-11 min-w-11 cursor-pointer rounded-full border border-[#574a50] bg-[#574a50] text-[14px] font-bold text-white"
+                      : "min-h-11 min-w-11 cursor-pointer rounded-full border border-[#e8dfe3] bg-white text-[14px] text-[#574a50]"
+                  }
+                >
+                  {n}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              aria-label="맨 마지막 페이지"
+              onClick={() => setPage(EPISODE_PAGE_COUNT)}
+              className="min-h-11 cursor-pointer rounded-full border border-[#e8dfe3] bg-white px-[14px] text-[14px] text-[#574a50]"
+            >
+              마지막 »
+            </button>
+          </nav>
         </section>
 
-        <section className="mt-12 border-t border-[#e8dfe3] pt-5">
-          <h2 className="mb-[6px] text-[18px] font-bold text-[#2a2025]">팬들이 만든 {work.title}</h2>
+        <section className="mt-12 pt-5">
+          <h2 className="mb-[6px] text-[18px] font-bold text-[#2a2025]">작가&apos;s Pick</h2>
           <div role="group" aria-label="종류" className="mt-3 mb-5 flex gap-2">
-            {FAN_KINDS.map((kind) => {
+            {PICK_KINDS.map((kind) => {
               const on = tab === kind;
               return (
                 <button
@@ -241,32 +321,38 @@ export function StoryHome({ work }: { work: StoryWork }) {
               );
             })}
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-6">
-            {fans.map((fan, i) => (
-              <article
-                key={`${tab}-${i}`}
-                className="flex h-full flex-col overflow-hidden rounded-[22px] bg-white text-inherit shadow-[0_18px_40px_-24px_rgba(42,32,37,0.4),0_2px_6px_rgba(42,32,37,0.05)]"
-              >
-                <div className="flex aspect-video items-end p-[14px]" style={{ background: fan.tone }}>
-                  <span className="rounded-full bg-[rgba(42,32,37,0.5)] px-[10px] py-[3px] text-[12px] text-white">{tab}</span>
-                </div>
-                <div className="flex flex-1 flex-col gap-3 px-6 pt-5 pb-[22px]">
-                  <b className="block text-[20px] leading-[1.4] text-[#2a2025]">{fan.title}</b>
-                  <p className="mt-[6px] flex items-center gap-[6px] text-[13px]">
-                    {fan.nickname} <NationChip name={fan.nation} />
+          <div className="grid grid-cols-1 gap-8 min-[900px]:grid-cols-3">
+            {Array.from({ length: PICK_COUNT }, (_, i) => (
+              <article key={`${tab}-${i}`} className="flex gap-[14px] px-1 py-5">
+                <span className="h-11 w-11 shrink-0 rounded-full border-2 border-[#a61e5c] bg-white" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 text-[14px]">
+                    <b className="text-[#2a2025]">[닉네임]</b>
+                    <NationChip name="사로국" />
+                    <span>· [시간]</span>
                   </p>
-                  {fan.price ? (
-                    <p className="mt-[6px] text-[14px] text-[#2a2025]">
-                      <b>{fan.price}</b>
-                    </p>
-                  ) : null}
-                  <p className="mt-[10px] flex items-center gap-[6px] text-[13px]">
-                    <HeartIcon />
-                    {fan.likes}
-                    <button type="button" className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center text-[#1f5a66]" aria-label="공유">
+                  <p className="mt-2 text-[15px] leading-[1.7] text-[#2a2025]">[글 내용]</p>
+                  <div className="mt-3 grid aspect-video place-items-center rounded-[14px] bg-[#f5ecf0] text-[13px] text-[#574a50]">
+                    <span className="inline-flex items-center gap-1">
+                      <MediaIcon /> [이미지·영상]
+                    </span>
+                  </div>
+                  <Link href={`/dev-preview/stories/${work.id}`} className="inline-flex min-h-11 items-center text-[13px] font-bold text-[#1f5a66] no-underline hover:text-[#861349]">
+                    #{work.title}
+                  </Link>
+                  <div className="-ml-3 flex gap-1">
+                    <button type="button" aria-label="좋아요" className="inline-flex min-h-11 items-center gap-[6px] border-0 bg-transparent px-3 text-[13px] text-[#574a50]">
+                      <HeartIcon />
+                      [수]
+                    </button>
+                    <button type="button" aria-label="댓글" className="inline-flex min-h-11 items-center gap-[6px] border-0 bg-transparent px-3 text-[13px] text-[#574a50]">
+                      <CommentIcon />
+                      [수]
+                    </button>
+                    <button type="button" aria-label="공유" className="inline-flex min-h-11 items-center border-0 bg-transparent px-3 text-[#574a50]">
                       <ShareIcon />
                     </button>
-                  </p>
+                  </div>
                 </div>
               </article>
             ))}
@@ -274,25 +360,20 @@ export function StoryHome({ work }: { work: StoryWork }) {
         </section>
 
         {related.length > 0 ? (
-          <section className="mt-12 border-t border-[#e8dfe3] pt-5">
+          <section className="mt-12 pt-5">
             <h2 className="mb-[14px] text-[18px] font-bold text-[#2a2025]">같은 세계의 스토리</h2>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
               {related.map((card) => (
                 <Link
                   key={card.id}
                   href={`/dev-preview/stories/${card.id}`}
-                  className="flex items-center gap-4 rounded-[22px] bg-white p-[14px] text-inherit no-underline shadow-[0_18px_40px_-24px_rgba(42,32,37,0.4),0_2px_6px_rgba(42,32,37,0.05)]"
+                  className="flex h-[96px] flex-col justify-between rounded-[16px] p-3 no-underline"
+                  style={{ background: card.tone }}
                 >
-                  <span className="aspect-video w-[96px] shrink-0 rounded-[10px]" style={{ background: card.tone }} />
-                  <span className="flex min-w-0 flex-col gap-[6px]">
-                    <span className="self-start rounded-full bg-[#d89a24] px-[10px] py-[2px] text-[12px] text-white">{card.reason}</span>
-                    <b className="font-serif text-[16px] font-bold text-[#2a2025]">{card.title}</b>
-                    <span className="flex gap-[6px]">
-                      {card.nations.map((n) => (
-                        <NationChip key={n} name={n} />
-                      ))}
-                    </span>
+                  <span className="self-start rounded-[10px] bg-white px-2 py-[3px] text-[11px] font-bold" style={{ color: card.badge }}>
+                    {card.reason}
                   </span>
+                  <span className="font-serif text-[16px] font-bold text-white">{card.title}</span>
                 </Link>
               ))}
             </div>
