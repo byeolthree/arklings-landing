@@ -35,7 +35,7 @@ export default function WritePage() {
       <main className="k-pad" style={{ maxWidth: 1280, margin: "0 auto", padding: "0 80px 80px", boxSizing: "border-box" }}>
         <Link href="/dev-preview/kingdom" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44, fontSize: 14, color: "#574a50", marginLeft: -12, textDecoration: "none" }}>← 킹덤</Link>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, margin: "6px 0 24px", flexWrap: "wrap" }}>
-          <h1 style={{ margin: 0, fontSize: 32, color: "#2a2025", letterSpacing: "-0.02em", fontWeight: 700 }}>글쓰기</h1>
+          <h1 style={{ margin: 0, position: "relative", top: -3, fontSize: 32, color: "#2a2025", letterSpacing: "-0.02em", fontWeight: 700 }}>글쓰기</h1>
           <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
             <span style={{ fontSize: 13 }}>킹덤 + 2곳에 올라가요</span>
             <Link href="/dev-preview/kingdom" style={btnG}>취소</Link>

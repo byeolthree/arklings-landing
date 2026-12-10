@@ -133,12 +133,12 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
         ) : null}
       </div>
       </div>
-      <main className="k-pad" style={{ maxWidth: 1440, margin: "0 auto", padding: "20px 80px 80px", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: 32, alignItems: "flex-start" }}>
+      <main className="k-pad" style={{ maxWidth: 1440, margin: "0 auto", padding: "24px 80px 80px", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: 32, alignItems: "flex-start" }}>
         <aside style={{ flex: "1 1 280px", maxWidth: 340, display: "flex", flexDirection: "column", gap: 16, position: "sticky", top: 84 }}>
-          <section className="rounded-[22px] bg-[#2a2025] px-5">
-            <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-14 w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent p-0 text-left">
-              <b className="text-[16px] text-white">이번 주 진영전</b>
-              <span className="rounded-[10px] bg-[#a61e5c] px-[9px] py-[3px] text-[11px] font-bold text-white">내 소속 · 사로국</span>
+          <section className="rounded-[22px] bg-[#2a2025]" style={{ padding: "4px 20px" }}>
+            <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent p-0 text-left" style={{ minHeight: 56, font: "inherit" }}>
+              <b className="text-white" style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.6 }}>이번 주 진영전</b>
+              <span className="bg-[#a61e5c] text-white" style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.5, padding: "3px 9px", borderRadius: 10 }}>내 소속 · 사로국</span>
             </button>
             {open ? (
               <div className="flex flex-col gap-3 pt-1 pb-[18px]">
@@ -161,17 +161,17 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
               </div>
             ) : null}
           </section>
-          <section className="rounded-[22px] bg-white px-5 py-[18px] shadow-[0_4px_12px_rgba(0,0,0,0.08)]">
-            <h2 className="mb-2 text-[16px] text-[#2a2025]">많이 이야기하는 스토리</h2>
+          <section className="rounded-[22px] bg-white shadow-[0_4px_12px_rgba(0,0,0,0.08)]" style={{ padding: "18px 20px" }}>
+            <h2 className="text-[#2a2025]" style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 700, lineHeight: 1.6 }}>많이 이야기하는 스토리</h2>
             {[
               ["1", "악의 꽃", "akui-kkot", "#a61e5c"],
               ["2", "사다함의 꿈", "sadaham", "#5f7c99"],
               ["3", "단 하나의 꿈", "one-dream", "#6f8a7a"],
             ].map(([rank, title, id, color]) => (
               <Link key={id} href={`/dev-preview/stories/${id}`} className="flex min-h-[52px] items-center gap-[10px] border-t border-[#e8dfe3] text-inherit no-underline">
-                <b className="w-[18px] text-[#a61e5c]">{rank}</b>
+                <b className="text-[#a61e5c]" style={{ width: 18, fontWeight: 700 }}>{rank}</b>
                 <span className="h-10 w-[30px] shrink-0 rounded-[6px]" style={{ background: color }} />
-                <span className="font-serif text-[15px] text-[#2a2025]">{title}</span>
+                <span className="font-serif text-[#2a2025]" style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.3 }}>{title}</span>
                 <span className="ml-auto text-[12px]">글 [수]</span>
               </Link>
             ))}
@@ -205,8 +205,8 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
                 <article key={`${post.nation}-${index}`} className={`flex gap-[14px] px-1 py-5 ${index ? "border-t border-[#e8dfe3]" : ""}`}>
                   <span className="h-11 w-11 shrink-0 rounded-full border-[2.5px] box-border" style={{ borderColor: post.color, background: post.color === "#a61e5c" ? "#f5ecf0" : "#e3edef" }} />
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2">
-                      <b className="text-[#2a2025]">[닉네임]</b>
+                    <p className="flex items-center gap-2" style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>
+                      <b className="text-[#2a2025]" style={{ fontWeight: 700 }}>[닉네임]</b>
                       <span className="rounded-full border px-[10px] py-[3px] text-[12px] leading-[1.5]" style={{ borderColor: post.color, color: post.color === "#d89a24" ? "#9a6a12" : post.color }}>{post.nation}</span>
                       <span>· [시간]</span>
                     </p>

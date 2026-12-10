@@ -58,7 +58,7 @@ export default function ProducerEditPage() {
           </div>
         </div>
         <div style={{ display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <section style={{ flex: "1 1 360px", maxWidth: 420, minWidth: 0, borderRadius: 28, background: "#2a2025", padding: 32, display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+          <section style={{ flex: "1 1 360px", maxWidth: 420, minWidth: 0, boxSizing: "content-box", borderRadius: 28, background: "#2a2025", padding: 32, display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
             <span style={{ width: 220, height: 220, borderRadius: "50%", border: "6px solid #a61e5c", background: "#fbf1de", boxSizing: "border-box", display: "grid", placeItems: "center", fontSize: 14, color: "#7a5410" }}>[아바타]</span>
             <b style={{ fontSize: 22, color: "#fff" }}>[닉네임]</b>
             <span style={{ padding: "3px 12px", borderRadius: 999, border: "1px solid #f5ecf0", color: "#fff", fontSize: 13, lineHeight: 1.5 }}>사로국 프로듀서</span>

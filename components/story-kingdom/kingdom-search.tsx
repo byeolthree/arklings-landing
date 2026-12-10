@@ -104,9 +104,9 @@ export function KingdomSearch({ empty }: { empty: boolean }) {
       <Finder />
       <main style={{ maxWidth: 1440, margin: "0 auto", padding: "12px 80px 80px", boxSizing: "border-box" }} className="k-pad">
         <div style={{ width: "100%", maxWidth: 1280, margin: "0 auto", display: "flex", flexDirection: "column", gap: 28 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", position: "relative", top: -3 }}>
             <Link href="/dev-preview/kingdom" aria-label="킹덤 전체로" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 44, minHeight: 44, color: "#574a50", textDecoration: "none" }}>←</Link>
-            <h2 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: "#2a2025" }}>
+            <h2 style={{ margin: 0, fontSize: 26, fontWeight: 700, lineHeight: 1.6, letterSpacing: "-0.02em", color: "#2a2025" }}>
               {empty ? "「[검색어]」 결과" : "「[검색어]」 · #[태그] · [고른 조건] 결과"}
             </h2>
             <span style={{ fontSize: 14 }}>{empty ? "0건" : "모두 [수]건"}</span>
@@ -137,7 +137,7 @@ function ResultBody() {
       <div className="k-2" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 24 }}>
         <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <h3 style={{ margin: 0, fontSize: 18, color: "#2a2025" }}>스토리</h3>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, lineHeight: 1.6, color: "#2a2025" }}>스토리</h3>
             <span style={{ fontSize: 13 }}>[수]</span>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
@@ -157,7 +157,7 @@ function ResultBody() {
         </section>
         <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <h3 style={{ margin: 0, fontSize: 18, color: "#2a2025" }}>프로듀서</h3>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, lineHeight: 1.6, color: "#2a2025" }}>프로듀서</h3>
             <span style={{ fontSize: 13 }}>[수]</span>
           </div>
           <div className="k-3" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
@@ -179,7 +179,7 @@ function ResultBody() {
       </div>
       <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-          <h3 style={{ margin: 0, fontSize: 18, color: "#2a2025" }}>글</h3>
+          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, lineHeight: 1.6, color: "#2a2025" }}>글</h3>
           <span style={{ fontSize: 13 }}>[수]</span>
           <span style={{ marginLeft: "auto", fontSize: 13 }}><b style={{ color: "#2a2025" }}>관련순</b> · 최신순 · 인기순</span>
         </div>
@@ -251,7 +251,7 @@ function EmptyBody() {
   return (
     <>
       <div className="k-3" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 20 }}>
-        <section style={{ gridColumn: "span 2", borderRadius: 28, background: "#2a2025", padding: "36px 40px", display: "flex", flexDirection: "column", gap: 14, justifyContent: "center" }}>
+        <section style={{ gridColumn: "span 2", position: "relative", top: -3, borderRadius: 28, background: "#2a2025", padding: "36px 40px", display: "flex", flexDirection: "column", gap: 14, justifyContent: "center" }}>
           <span style={{ fontSize: 13, fontWeight: 700, color: "#d89a24" }}>아직 아무도 꺼내지 않은 이야기</span>
           <h3 style={{ margin: 0, fontSize: 30, fontWeight: 700, lineHeight: 1.35, color: "#fff" }}>고른 조건에 맞는 글이 아직 없어요.<br />첫 글을 남겨 보세요.</h3>
           <p style={{ margin: 0, fontSize: 15, color: "#e8dfe3" }}>처음 남긴 글은 이 조건으로 찾는 사람에게 가장 먼저 보입니다.</p>
@@ -261,7 +261,7 @@ function EmptyBody() {
           </div>
         </section>
         <section style={{ background: "#fff", borderRadius: 22, boxShadow: "0 4px 12px rgba(0,0,0,.08)", padding: 24, display: "flex", flexDirection: "column", gap: 14 }}>
-          <h3 style={{ margin: 0, fontSize: 17, color: "#2a2025" }}>이렇게 찾아볼 수도 있어요</h3>
+          <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, lineHeight: 1.6, color: "#2a2025" }}>이렇게 찾아볼 수도 있어요</h3>
           <span style={{ fontSize: 13 }}>스토리로 찾기</span>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {["#악의 꽃", "#사다함의 꿈", "#단 하나의 꿈"].map((tag) => (
@@ -278,7 +278,7 @@ function EmptyBody() {
       </div>
       <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-          <h3 style={{ margin: 0, fontSize: 18, color: "#2a2025" }}>지금 킹덤에서 많이 본 글</h3>
+          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, lineHeight: 1.6, color: "#2a2025" }}>지금 킹덤에서 많이 본 글</h3>
           <Link href="/dev-preview/kingdom" style={{ marginLeft: "auto", fontSize: 13, fontWeight: 700, color: "#a61e5c", textDecoration: "none" }}>킹덤 전체 보기</Link>
         </div>
         <div className="k-3" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 20, alignItems: "start" }}>
