@@ -157,11 +157,11 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
       </div>
       </div>
       <main className="k-pad" style={{ maxWidth: 1440, margin: "0 auto", padding: "20px 80px 80px", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: 32, alignItems: "flex-start" }}>
-        <aside style={{ flex: "1 1 280px", maxWidth: 340, display: "flex", flexDirection: "column", gap: 16, position: "sticky", top: 84, maxHeight: "calc(100vh - 100px)", overflowY: "auto", padding: 4 }}>
+        <aside style={{ flex: "1 1 280px", maxWidth: 340, display: "flex", flexDirection: "column", gap: 16, position: "sticky", top: 84, maxHeight: "calc(100vh - 100px)", overflowY: "auto", padding: 4, boxSizing: "content-box" }}>
           <section className="rounded-[22px] bg-[#2a2025]" style={{ padding: "4px 20px" }}>
             <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent p-0 text-left" style={{ minHeight: 56, font: "inherit" }}>
               <b className="text-white" style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.6 }}>이번 주 진영전</b>
-              <span className="bg-[#a61e5c] text-white" style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.5, padding: "3px 9px", borderRadius: 10 }}>내 소속 · 사로국</span>
+              <span className="bg-[#a61e5c] text-white" style={{ fontSize: 11, fontWeight: 700, padding: "3px 9px", borderRadius: 10 }}>내 소속 · 사로국</span>
               <span className="ml-auto text-white">
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" {...stroke}>
                   <path d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />

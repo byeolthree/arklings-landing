@@ -251,13 +251,16 @@ function EmptyBody() {
   return (
     <>
       <div className="k-3" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 20 }}>
-        <section style={{ gridColumn: "span 2", position: "relative", top: -3, overflow: "hidden", borderRadius: 28, background: "#2a2025", padding: "36px 40px", display: "flex", flexDirection: "column", gap: 14, justifyContent: "center" }}>
+        <section style={{ gridColumn: "span 2", position: "relative", overflow: "hidden", borderRadius: 28, background: "#2a2025", padding: "36px 40px", display: "flex", flexDirection: "column", gap: 14, justifyContent: "center" }}>
           <span style={{ fontSize: 13, fontWeight: 700, color: "#d89a24" }}>아직 아무도 꺼내지 않은 이야기</span>
           <h3 style={{ margin: 0, fontSize: 30, fontWeight: 700, lineHeight: 1.35, color: "#fff" }}>고른 조건에 맞는 글이 아직 없어요.<br />첫 글을 남겨 보세요.</h3>
           <p style={{ margin: 0, fontSize: 15, color: "#e8dfe3" }}>처음 남긴 글은 이 조건으로 찾는 사람에게 가장 먼저 보입니다.</p>
           <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
-            <Link href="/dev-preview/kingdom/write" style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 52, padding: "0 26px", borderRadius: 999, background: "#a61e5c", color: "#fff", fontSize: 15, fontWeight: 700, textDecoration: "none" }}>첫 글 쓰기</Link>
-            <Link href="/dev-preview/kingdom" style={{ display: "inline-flex", alignItems: "center", minHeight: 52, padding: "0 26px", borderRadius: 999, border: "1.5px solid #fff", color: "#fff", fontSize: 15, fontWeight: 700, textDecoration: "none" }}>조건 지우기</Link>
+            <Link href="/dev-preview/kingdom/write" style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 52, padding: "0 26px", borderRadius: 999, background: "#a61e5c", color: "#fff", fontSize: 15, fontWeight: 700, textDecoration: "none" }}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg>
+              첫 글 쓰기
+            </Link>
+            <Link href="/dev-preview/kingdom" style={{ display: "inline-flex", alignItems: "center", minHeight: 52, padding: "0 26px", borderRadius: 999, border: "1.5px solid #fff", boxSizing: "content-box", color: "#fff", fontSize: 15, fontWeight: 700, textDecoration: "none" }}>조건 지우기</Link>
           </div>
         </section>
         <section style={{ background: "#fff", borderRadius: 22, boxShadow: "0 4px 12px rgba(0,0,0,.08)", padding: 24, display: "flex", flexDirection: "column", gap: 14 }}>

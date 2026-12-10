@@ -62,8 +62,9 @@ export default function WritePage() {
             </section>
             <section style={{ background: "#fff", borderRadius: 22, boxShadow: "0 4px 12px rgba(0,0,0,.08)", padding: "24px 28px", display: "flex", flexDirection: "column", gap: 18 }}>
               <div className="k-4" style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 12 }}>
-                <div style={{ gridColumn: "span 3", aspectRatio: "4 / 3", borderRadius: 18, border: "2px dashed #9fc0c7", background: "#e3edef", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, textAlign: "center", padding: 16 }}>
-                  <b style={{ fontSize: 15, color: "#2a2025" }}>밈 이미지·영상을 끌어다 놓으세요</b>
+                <div style={{ gridColumn: "span 3", aspectRatio: "4 / 3", borderRadius: 18, border: "2px dashed #9fc0c7", boxSizing: "content-box", background: "#e3edef", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, color: "#1f5a66" }}>
+                  <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 15l5-5 4 4 3-3 6 6" /></svg>
+                  <b style={{ fontSize: 15 }}>밈 이미지·영상을 끌어다 놓으세요</b>
                   <span style={{ fontSize: 13, color: "#574a50" }}>세로 영상이면 쇼츠·릴스에 그대로 올라가요</span>
                 </div>
                 <div style={{ gridColumn: "span 2", display: "flex", flexDirection: "column", gap: 12 }}>

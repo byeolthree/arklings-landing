@@ -68,11 +68,11 @@ export default function ProducerEditPage() {
             <section className="e-2" style={{ background: "#fff", borderRadius: 22, boxShadow: "0 4px 12px rgba(0,0,0,.08)", padding: "24px 28px", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
               <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14, fontWeight: 700, color: "#2a2025" }}>
                 닉네임
-                <input id="producer-name" defaultValue="[닉네임]" style={{ height: 48, border: "1px solid #e8dfe3", borderRadius: 14, padding: "0 14px", font: "inherit", fontSize: 15, fontWeight: 400 }} />
+                <input id="producer-name" defaultValue="[닉네임]" style={{ height: 48, border: "1px solid #e8dfe3", borderRadius: 14, padding: "0 14px", boxSizing: "content-box", font: "inherit", fontSize: 15, fontWeight: 400 }} />
               </label>
               <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14, fontWeight: 700, color: "#2a2025" }}>
                 한 줄 소개
-                <input id="producer-line" defaultValue="[한 줄 소개]" style={{ height: 48, border: "1px solid #e8dfe3", borderRadius: 14, padding: "0 14px", font: "inherit", fontSize: 15, fontWeight: 400 }} />
+                <input id="producer-line" defaultValue="[한 줄 소개]" style={{ height: 48, border: "1px solid #e8dfe3", borderRadius: 14, padding: "0 14px", boxSizing: "content-box", font: "inherit", fontSize: 15, fontWeight: 400 }} />
               </label>
             </section>
             <section style={{ background: "#fff", borderRadius: 22, boxShadow: "0 4px 12px rgba(0,0,0,.08)", padding: "24px 28px", display: "flex", flexDirection: "column", gap: 12 }}>
@@ -82,7 +82,7 @@ export default function ProducerEditPage() {
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {NATIONS.map(([name, border, color, on]) => (
-                  <button key={name} type="button" style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, border: `1px solid ${border}`, boxSizing: "content-box", fontSize: 14, background: on ? border : "#fff", color: on ? "#fff" : color, fontWeight: on ? 700 : 400 }}>{name}</button>
+                  <button key={name} type="button" style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, border: `1px solid ${border}`, fontSize: 14, background: on ? border : "#fff", color: on ? "#fff" : color, fontWeight: on ? 700 : 400 }}>{name}</button>
                 ))}
               </div>
             </section>
@@ -92,7 +92,7 @@ export default function ProducerEditPage() {
                 <span style={{ fontSize: 13, fontWeight: 700, color: "#2a2025" }}>따라 하고 싶은 캐릭터</span>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
                   {FACES.map((bg, i) => (
-                    <button key={bg} type="button" aria-label="[캐릭터]" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, border: 0, background: "none", cursor: "pointer" }}>
+                    <button key={bg} type="button" aria-label="[캐릭터]" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, border: 0, background: "none", cursor: "pointer", padding: "1px 6px", font: "inherit" }}>
                       <span style={{ width: 64, height: 64, borderRadius: "50%", border: i === 0 ? "3px solid #a61e5c" : "1px solid #e8dfe3", boxSizing: "content-box", background: bg, display: "block" }} />
                       <span style={{ fontSize: 12, color: "#574a50" }}>[캐릭터]</span>
                     </button>
@@ -102,7 +102,7 @@ export default function ProducerEditPage() {
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <button type="button" style={{ minHeight: 40, padding: "0 18px", borderRadius: 999, fontSize: 14, border: 0, background: "#2a2025", color: "#fff", fontWeight: 700 }}>관모</button>
                 {["옷", "장신구", "배경"].map((name) => (
-                  <button key={name} type="button" style={{ minHeight: 40, padding: "0 18px", borderRadius: 999, fontSize: 14, border: "1px solid #e8dfe3", boxSizing: "content-box", background: "#fff", color: "#574a50" }}>{name}</button>
+                  <button key={name} type="button" style={{ minHeight: 40, padding: "0 18px", borderRadius: 999, fontSize: 14, border: "1px solid #e8dfe3", background: "#fff", color: "#574a50" }}>{name}</button>
                 ))}
               </div>
               <div className="e-6" style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 10 }}>
