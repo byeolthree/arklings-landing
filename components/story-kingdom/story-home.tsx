@@ -235,28 +235,40 @@ export function StoryHome({ work }: { work: StoryWork }) {
           <ul className="mt-2 grid gap-2">
             {numbers.map((n) => {
               const badge = episodeBadge(n);
+              const row = (
+                <>
+                  <span
+                    className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[12px] text-[14px] font-bold"
+                    style={{ background: badge.bg, color: badge.fg }}
+                  >
+                    {n}화
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <b className="block text-[15px] text-[#2a2025]">[회차 제목]</b>
+                    <span className="text-[13px]">[회차 소개 한 줄]</span>
+                  </span>
+                  {badge.free ? (
+                    <span className="rounded-full bg-[#1f5a66] px-[10px] py-[3px] text-[12px] text-white">무료</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[12px] text-[#574a50]">
+                      <LockIcon />
+                      이용권
+                    </span>
+                  )}
+                </>
+              );
+              const rowClass = "flex w-full items-center gap-4 bg-transparent py-[10px] text-left text-inherit";
               return (
                 <li key={n} className="list-none rounded-[16px] bg-white px-4 shadow-[0_4px_12px_rgba(0,0,0,0.08)]">
-                  <button type="button" className="flex w-full cursor-pointer items-center gap-4 bg-transparent py-[10px] text-left text-inherit">
-                    <span
-                      className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[12px] text-[14px] font-bold"
-                      style={{ background: badge.bg, color: badge.fg }}
-                    >
-                      {n}화
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <b className="block text-[15px] text-[#2a2025]">[회차 제목]</b>
-                      <span className="text-[13px]">[회차 소개 한 줄]</span>
-                    </span>
-                    {badge.free ? (
-                      <span className="rounded-full bg-[#1f5a66] px-[10px] py-[3px] text-[12px] text-white">무료</span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[12px] text-[#574a50]">
-                        <LockIcon />
-                        이용권
-                      </span>
-                    )}
-                  </button>
+                  {n === 1 ? (
+                    <Link href={`/dev-preview/stories/${work.id}/read/1?at=start`} className={`${rowClass} no-underline`}>
+                      {row}
+                    </Link>
+                  ) : (
+                    <button type="button" className={`${rowClass} cursor-pointer`}>
+                      {row}
+                    </button>
+                  )}
                 </li>
               );
             })}
