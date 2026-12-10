@@ -18,6 +18,7 @@ import {
   type PickKind,
   type StoryWork,
 } from "@/components/story-kingdom/sample";
+import { NoticeDialog, type NoticeKind } from "@/components/story-kingdom/notice-popup";
 import { StoryFooter } from "@/components/story-kingdom/story-footer";
 import { TopNav } from "@/components/story-kingdom/top-nav";
 
@@ -116,7 +117,7 @@ export function StoryHome({ work }: { work: StoryWork }) {
   const [tab, setTab] = useState<PickKind>("밈");
   const [sort, setSort] = useState<"old" | "new">("old");
   const [page, setPage] = useState(1);
-  const [recommended, setRecommended] = useState(false);
+  const [notice, setNotice] = useState<NoticeKind | null>(null);
   const numbers = episodeNumbers(sort, page);
   const related = relatedStories(work.id).flatMap((card) => {
     const target = findWork(card.id);
@@ -184,7 +185,7 @@ export function StoryHome({ work }: { work: StoryWork }) {
           ))}
         </div>
         <div className="flex gap-3">
-          <button type="button" className={primaryBtn} aria-pressed={recommended} onClick={() => setRecommended((v) => !v)}>
+          <button type="button" className={primaryBtn} onClick={() => setNotice("credit")}>
             <RecommendIcon />
             크레딧으로 추천
           </button>
@@ -265,7 +266,7 @@ export function StoryHome({ work }: { work: StoryWork }) {
                       {row}
                     </Link>
                   ) : (
-                    <button type="button" className={`${rowClass} cursor-pointer`}>
+                    <button type="button" className={`${rowClass} cursor-pointer`} onClick={() => setNotice("login")}>
                       {row}
                     </button>
                   )}
@@ -394,6 +395,7 @@ export function StoryHome({ work }: { work: StoryWork }) {
         ) : null}
       </main>
       <StoryFooter />
+      {notice ? <NoticeDialog kind={notice} onClose={() => setNotice(null)} /> : null}
     </div>
   );
 }

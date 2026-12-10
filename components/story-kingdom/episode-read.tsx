@@ -12,6 +12,7 @@ import {
   type StoryWork,
 } from "@/components/story-kingdom/sample";
 import { FLOWER_INNER } from "@/components/story-kingdom/episode-flower";
+import { NoticeDialog, type NoticeKind } from "@/components/story-kingdom/notice-popup";
 import { StoryFooter } from "@/components/story-kingdom/story-footer";
 import { TopNav } from "@/components/story-kingdom/top-nav";
 
@@ -93,13 +94,25 @@ function Flower({ stage }: { stage: ReadStage }) {
   );
 }
 
-function RailLink({ href, label, children, strong }: { href?: string; label: string; children: ReactNode; strong?: boolean }) {
+function RailLink({
+  href,
+  label,
+  children,
+  strong,
+  onClick,
+}: {
+  href?: string;
+  label: string;
+  children: ReactNode;
+  strong?: boolean;
+  onClick?: () => void;
+}) {
   const className = strong
     ? "mt-1 flex min-h-16 w-16 flex-col items-center justify-center gap-0.5 rounded-[16px] bg-[#a61e5c] text-[11px] font-bold text-white no-underline"
     : "flex min-h-[60px] w-16 flex-col items-center justify-center gap-0.5 rounded-[16px] border-0 bg-transparent text-[11px] text-[#574a50] no-underline";
   if (!href) {
     return (
-      <button type="button" className={`${className} cursor-pointer`} aria-label={label}>
+      <button type="button" onClick={onClick} className={`${className} cursor-pointer`} aria-label={label}>
         {children}
         {label}
       </button>
@@ -124,6 +137,7 @@ export function EpisodeRead({
 }) {
   const [stage, setStage] = useState<ReadStage>(locked ?? "start");
   const [nextPage, setNextPage] = useState(1);
+  const [notice, setNotice] = useState<NoticeKind | null>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -166,7 +180,7 @@ export function EpisodeRead({
       <RailLink href={home} label="스토리 홈">
         <HomeIcon />
       </RailLink>
-      <RailLink label="추천">
+      <RailLink label="추천" onClick={() => setNotice("credit")}>
         <ThumbIcon />
       </RailLink>
       <RailLink label="공유">
@@ -188,7 +202,7 @@ export function EpisodeRead({
           const badge = episodeBadge(n);
           return (
             <li key={n} className="list-none rounded-[16px] bg-white px-4 shadow-[0_4px_12px_rgba(0,0,0,0.08)]">
-              <button type="button" className="flex w-full cursor-pointer items-center gap-4 bg-transparent py-[10px] text-left text-inherit">
+                      <button type="button" onClick={() => setNotice("ticket")} className="flex w-full cursor-pointer items-center gap-4 bg-transparent py-[10px] text-left text-inherit">
                 <span
                   className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[12px] text-[14px] font-bold"
                   style={{ background: badge.bg, color: badge.fg }}
@@ -333,6 +347,7 @@ export function EpisodeRead({
       <div className="mt-auto">
         <StoryFooter />
       </div>
+      {notice ? <NoticeDialog kind={notice} onClose={() => setNotice(null)} /> : null}
     </div>
   );
 }
