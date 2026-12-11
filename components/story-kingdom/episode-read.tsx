@@ -27,7 +27,6 @@ const stroke = {
 };
 
 // 시안 PNG(1440×900)에서 잰 오른쪽 메뉴 흰 판의 위쪽. 세 장 모두 가로 1132–1211.
-const RAIL_TOP: Record<ReadStage, number> = { start: 255, mid: 331, done: 405 };
 // 중간 첫 문단 잉크가 bloom1의 y=298에 오도록 문단 상자 위를 맞춘 뒤 화면에서 다시 잰다.
 const MID_ANCHOR = 289;
 // 끝 화면 「다음 회차」잉크가 bloom2의 y=198에 오도록 구역 위를 맞춘다.
@@ -142,23 +141,13 @@ export function EpisodeRead({
   episode: number;
   at: ReadStage | null;
 }) {
-  const [stage, setStage] = useState<ReadStage>(at ?? "start");
   const [bloom, setBloom] = useState(at === "done" ? 1 : at === "mid" ? 0.5 : 0);
   const [percent, setPercent] = useState(5);
   const [nextPage, setNextPage] = useState(1);
   const [notice, setNotice] = useState<NoticeKind | null>(null);
-  const titleRef = useRef<HTMLDivElement>(null);
   const midRef = useRef<HTMLParagraphElement>(null);
   const nextRef = useRef<HTMLElement>(null);
   const placedY = useRef<number | null>(null);
-
-  const measure = () => {
-    const titleBottom = titleRef.current?.getBoundingClientRect().bottom ?? 0;
-    const nextTop = nextRef.current?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY;
-    if (nextTop < 240) setStage("done");
-    else if (titleBottom < 90) setStage("mid");
-    else setStage("start");
-  };
 
   const place = () => {
     let y = 0;
@@ -206,7 +195,6 @@ export function EpisodeRead({
 
   useEffect(() => {
     const onScroll = () => {
-      measure();
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const next = Math.round(flowerProgress(window.scrollY, max) * 80) / 80;
       setBloom((prev) => (prev === next ? prev : next));
@@ -289,10 +277,10 @@ export function EpisodeRead({
 
   return (
     <div className="relative isolate flex min-h-screen flex-col bg-[#faf7f8] text-[14px] leading-[1.6] break-keep text-[#574a50]">
-      <style>{`.episode-rail{top:84px;right:8px}@media (max-width:899px){.read-safe{padding-right:96px!important}}@media (min-width:900px){.episode-rail{top:var(--rail-top);right:calc((100vw - 1040px) / 2 + 28px)}}`}</style>
+      <style>{`.episode-rail{top:max(68px,min(84px,calc(100vh - 348px)));right:8px;max-height:calc(100vh - 80px);overflow:auto}@media (max-width:899px){.read-safe{padding-right:96px!important}}@media (min-width:900px){.episode-rail{top:max(68px,min(255px,calc(100vh - 348px)));right:calc((100vw - 1040px) / 2 + 28px);max-height:calc(100vh - 80px)}}`}</style>
       <Flower progress={bloom} />
       <TopNav />
-      <div ref={titleRef} className="relative flex min-h-[300px] items-end">
+      <div className="relative flex min-h-[300px] items-end">
         <div className="absolute top-10 right-0 left-0">
           <div className="mx-auto max-w-[1440px] px-4 min-[900px]:px-20">
             <Link href={home} className="inline-flex min-h-11 items-center gap-[6px] text-[13px] text-[#1f5a66] no-underline hover:text-[#861349]">
@@ -358,7 +346,6 @@ export function EpisodeRead({
         aria-label="회차 메뉴"
         data-rail="1"
         className="episode-rail fixed z-20 flex flex-col items-center gap-1 rounded-[22px] bg-white p-2 shadow-[0_18px_40px_-24px_rgba(42,32,37,0.4),0_2px_6px_rgba(42,32,37,0.05)]"
-        style={{ ["--rail-top" as string]: `${RAIL_TOP[stage]}px` }}
       >
         <RailLink href={home} label="스토리 홈">
           <HomeIcon />
