@@ -26,7 +26,7 @@ const btnG = { ...btnP, color: "#574a50", borderColor: "#574a50", background: "t
 export default function WritePage() {
   return (
     <div style={{ background: "#faf7f8", color: "#574a50", fontSize: 14, lineHeight: 1.6, wordBreak: "keep-all", minHeight: 1766 }}>
-      <style>{`@media (max-width:899px){.k-pad{padding-left:16px!important;padding-right:16px!important}.k-4{grid-template-columns:1fr 1fr!important}.k-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(120px,42%);align-items:start}.k-side{max-width:none!important;grid-column:2}}`}</style>
+      <style>{`@media (max-width:899px){.k-pad{padding-left:16px!important;padding-right:16px!important}.k-4{grid-template-columns:1fr 1fr!important}.k-row{display:flex!important;flex-direction:column!important}.k-side{align-self:flex-end!important;width:min(260px,100%)!important;max-width:260px!important;margin-left:auto!important}}`}</style>
       <TopNav />
       <section style={{ position: "relative", minHeight: 211, boxSizing: "border-box", padding: "80px 0 48px", background: "#faf7f8" }}>
         <h1 style={{ margin: "0 auto", position: "relative", top: -3, textAlign: "center", fontSize: 32, lineHeight: 1.3, color: "#2a2025", letterSpacing: "-0.02em", fontWeight: 700 }}>킹덤</h1>

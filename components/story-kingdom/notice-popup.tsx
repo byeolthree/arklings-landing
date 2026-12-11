@@ -121,7 +121,7 @@ export function PopupSheet() {
     <div className="min-h-[670px] bg-[#faf7f8] px-4 py-8 text-[14px] leading-[1.6] break-keep text-[#574a50] min-[900px]:px-16 min-[900px]:py-14">
       <div className="flex flex-col gap-7">
         <div>
-          <h1 className="text-[28px] font-bold text-[#2a2025]">안내 팝업</h1>
+          <h1 className="relative -top-[3px] m-0 text-[28px] font-bold text-[#2a2025]">안내 팝업</h1>
           <p className="mt-2 text-[15px]">
             웹의 다른 안내와 같은 가운데 팝업입니다. 글은 가운데 정렬, 버튼은 아래 가운데에 둡니다. 버튼이 둘이면 닫기는 왼쪽, 주색 버튼은 오른쪽입니다.
           </p>

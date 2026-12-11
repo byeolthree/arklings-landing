@@ -81,7 +81,7 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
 
   return (
     <div className="bg-[#faf7f8] text-[14px] leading-[1.6] break-keep text-[#574a50]">
-      <style>{`@media (max-width:899px){.k-pad{padding-left:16px!important;padding-right:16px!important}.k-main{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(120px,42%);align-items:start}.k-left{grid-column:1 / -1;max-width:none!important;position:static!important}.k-feed{grid-column:1;min-width:0}.k-right{grid-column:2;max-width:none!important;position:static!important}}`}</style>
+      <style>{`@media (max-width:899px){.k-pad{padding-left:16px!important;padding-right:16px!important}.k-main{display:flex!important;flex-direction:column!important}.k-left{max-width:none!important;width:100%!important;position:static!important}.k-feed{width:100%!important;max-width:none!important}.k-right{align-self:flex-end!important;width:min(240px,100%)!important;max-width:240px!important;margin-left:auto!important;position:static!important}}`}</style>
       <TopNav />
       <section style={{ position: "relative", minHeight: 211, boxSizing: "border-box", padding: "80px 0 48px", background: "#faf7f8" }}>
         <h1 style={{ margin: "0 auto", position: "relative", top: -3, textAlign: "center", fontSize: 32, lineHeight: 1.3, color: "#2a2025", letterSpacing: "-0.02em", fontWeight: 700 }}>킹덤</h1>

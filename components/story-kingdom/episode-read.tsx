@@ -288,7 +288,7 @@ export function EpisodeRead({
 
   return (
     <div className="relative isolate flex min-h-screen flex-col bg-[#faf7f8] text-[14px] leading-[1.6] break-keep text-[#574a50]">
-      <style>{`.episode-rail{top:84px;right:8px}@media (min-width:900px){.episode-rail{top:var(--rail-top);right:calc((100vw - 1040px) / 2 + 28px)}}`}</style>
+      <style>{`.episode-rail{top:84px;right:8px}@media (max-width:899px){.read-safe{padding-right:96px!important}}@media (min-width:900px){.episode-rail{top:var(--rail-top);right:calc((100vw - 1040px) / 2 + 28px)}}`}</style>
       <Flower progress={bloom} />
       <TopNav />
       <div ref={titleRef} className="relative flex min-h-[300px] items-end">
@@ -302,7 +302,7 @@ export function EpisodeRead({
         </div>
         <div className="mx-auto w-full max-w-[680px] px-5 pt-12 pb-9">
           <p className="mb-[6px] text-[14px] font-bold text-[#a61e5c]">{episode}화</p>
-          <h1 className="font-serif text-[34px] leading-[1.35] font-bold tracking-[-0.045em] text-[#2a2025]">[회차 제목]</h1>
+          <h1 className="relative -left-px font-serif text-[34px] leading-[1.35] font-bold tracking-[-0.045em] text-[#2a2025]">[회차 제목]</h1>
           <p className="mt-[10px] text-[13px]">[작가 이름] · [공개일]</p>
         </div>
       </div>
@@ -330,7 +330,7 @@ export function EpisodeRead({
         </div>
       </div>
 
-      <div className="relative mx-auto flex w-full max-w-[1040px] justify-center gap-14 px-5 pt-11 pb-20">
+      <div className="read-safe relative mx-auto flex w-full max-w-[1040px] justify-center gap-14 px-5 pt-11 pb-20">
         <div className="hidden w-24 shrink-0 min-[900px]:block" />
         <article className="w-full min-w-0 max-w-[680px] flex-[0_1_680px]">
           <p className="mb-6 text-[12px] text-[#8a7a81]">예시 본문</p>
@@ -340,7 +340,7 @@ export function EpisodeRead({
             </p>
           ))}
           {READ_PARAS_MID.map((text, index) => (
-            <p key={text} ref={index === 0 ? midRef : undefined} className={`mb-7 text-[18px] leading-[2] text-[#2a2025] ${index === 0 ? "mt-11" : ""}`}>
+            <p key={text} ref={index === 0 ? midRef : undefined} className={`mb-7 text-[18px] leading-[2] text-[#2a2025] ${index === 0 ? "mt-[69px]" : ""}`}>
               {text}
             </p>
           ))}
@@ -348,7 +348,7 @@ export function EpisodeRead({
         <div className="hidden w-24 shrink-0 min-[900px]:block" />
       </div>
 
-      <section ref={nextRef} className="mx-auto mt-[47px] w-full max-w-[680px] px-5 pb-24 min-[900px]:px-0">
+      <section ref={nextRef} className="read-safe mx-auto mt-[47px] w-full max-w-[680px] px-5 pb-[81px] min-[900px]:px-0">
         <h2 className="mb-2 text-[18px] font-bold text-[#2a2025]">다음 회차</h2>
         {episodeList}
       </section>

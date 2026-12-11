@@ -70,7 +70,7 @@ export default function ProducerPage() {
         <section style={{ background: "#fff", borderRadius: 22, boxShadow: "0 4px 12px rgba(0,0,0,.08)", padding: "32px 36px", display: "flex", gap: 28, alignItems: "flex-start", flexWrap: "wrap" }}>
           <Link href="/dev-preview/producers/edit" aria-label="프로필 꾸미기" style={{ display: "block", width: 112, height: 112, borderRadius: "50%", border: "4px solid #a61e5c", background: "#f5ecf0", boxSizing: "border-box", flex: "none" }} />
           <div style={{ flex: "1 1 360px", minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", position: "relative", top: -2 }}>
               <h1 style={{ margin: 0, fontSize: 30, color: "#2a2025", fontWeight: 700 }}>[닉네임]</h1>
               <span style={{ padding: "3px 12px", borderRadius: 999, border: "1px solid #a61e5c", color: "#a61e5c", fontSize: 13, lineHeight: 1.5 }}>사로국</span>
               <span style={{ fontSize: 13 }}>프로듀서 · [가입일]부터</span>

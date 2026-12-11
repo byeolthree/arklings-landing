@@ -95,8 +95,9 @@ const narrow = `
 @media (max-width: 899px) {
   .k-pad { padding-left: 16px !important; padding-right: 16px !important; }
   .k-2, .k-3 { grid-template-columns: 1fr !important; }
-  .k-sidegrid { grid-template-columns: minmax(0, 1fr) minmax(120px, 46%) !important; }
-  .k-sidegrid > :first-child { grid-column: auto !important; }
+  .k-sidegrid { display: flex !important; flex-direction: column !important; }
+  .k-sidegrid > :first-child { grid-column: auto !important; width: 100% !important; }
+  .k-sidegrid > :last-child { align-self: flex-end !important; width: min(280px, 100%) !important; }
 }
 `;
 
