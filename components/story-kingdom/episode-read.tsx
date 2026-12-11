@@ -147,7 +147,26 @@ export function EpisodeRead({
   const [notice, setNotice] = useState<NoticeKind | null>(null);
   const midRef = useRef<HTMLParagraphElement>(null);
   const nextRef = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLElement>(null);
   const placedY = useRef<number | null>(null);
+
+  const placeRail = () => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const preferred = window.innerWidth >= 900 ? 255 : 84;
+    const headerBottom = 68;
+    const gap = 16;
+    const footer = document.querySelector("footer");
+    const footerTop = footer ? footer.getBoundingClientRect().top : Number.POSITIVE_INFINITY;
+    const limit = Math.min(window.innerHeight, footerTop - gap);
+    rail.style.maxHeight = "none";
+    const height = rail.offsetHeight;
+    let top = preferred;
+    if (top + height > limit) top = limit - height;
+    if (top < headerBottom) top = headerBottom;
+    rail.style.top = `${Math.round(top)}px`;
+    rail.style.maxHeight = `${Math.max(0, Math.round(limit - top))}px`;
+  };
 
   const place = () => {
     let y = 0;
@@ -201,12 +220,15 @@ export function EpisodeRead({
       const ratio = max <= 0 ? 0 : Math.min(1, Math.max(0, window.scrollY / max));
       const read = 5 + Math.round(ratio * 95);
       setPercent((prev) => (prev === read ? prev : read));
+      placeRail();
     };
     const frame = requestAnimationFrame(onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
     };
   }, []);
 
@@ -277,7 +299,7 @@ export function EpisodeRead({
 
   return (
     <div className="relative isolate flex min-h-screen flex-col bg-[#faf7f8] text-[14px] leading-[1.6] break-keep text-[#574a50]">
-      <style>{`.episode-rail{top:max(68px,min(84px,calc(100vh - 348px)));right:8px;max-height:calc(100vh - 80px);overflow:auto}@media (max-width:899px){.read-safe{padding-right:96px!important}}@media (min-width:900px){.episode-rail{top:max(68px,min(255px,calc(100vh - 348px)));right:calc((100vw - 1040px) / 2 + 28px);max-height:calc(100vh - 80px)}}`}</style>
+      <style>{`.episode-rail{top:84px;right:8px;overflow:auto}@media (max-width:899px){.read-safe{padding-right:96px!important}}@media (min-width:900px){.episode-rail{top:255px;right:calc((100vw - 1040px) / 2 + 28px)}}`}</style>
       <Flower progress={bloom} />
       <TopNav />
       <div className="relative flex min-h-[300px] items-end">
@@ -345,6 +367,7 @@ export function EpisodeRead({
       <nav
         aria-label="회차 메뉴"
         data-rail="1"
+        ref={railRef}
         className="episode-rail fixed z-20 flex flex-col items-center gap-1 rounded-[22px] bg-white p-2 shadow-[0_18px_40px_-24px_rgba(42,32,37,0.4),0_2px_6px_rgba(42,32,37,0.05)]"
       >
         <RailLink href={home} label="스토리 홈">
