@@ -95,6 +95,8 @@ const narrow = `
 @media (max-width: 899px) {
   .k-pad { padding-left: 16px !important; padding-right: 16px !important; }
   .k-2, .k-3 { grid-template-columns: 1fr !important; }
+  .k-sidegrid { grid-template-columns: minmax(0, 1fr) minmax(120px, 46%) !important; }
+  .k-sidegrid > :first-child { grid-column: auto !important; }
 }
 `;
 
@@ -255,7 +257,7 @@ function ResultBody() {
 function EmptyBody() {
   return (
     <>
-      <div className="k-3" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 20 }}>
+      <div className="k-sidegrid" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 20 }}>
         <section style={{ gridColumn: "span 2", position: "relative", overflow: "hidden", borderRadius: 28, background: "#2a2025", padding: "36px 40px", display: "flex", flexDirection: "column", gap: 14, justifyContent: "center" }}>
           <span style={{ fontSize: 13, fontWeight: 700, color: "#d89a24" }}>아직 아무도 꺼내지 않은 이야기</span>
           <h3 style={{ margin: 0, fontSize: 30, fontWeight: 700, lineHeight: 1.35, color: "#fff" }}>고른 조건에 맞는 글이 아직 없어요.<br />첫 글을 남겨 보세요.</h3>

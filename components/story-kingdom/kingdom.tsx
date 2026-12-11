@@ -81,7 +81,7 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
 
   return (
     <div className="bg-[#faf7f8] text-[14px] leading-[1.6] break-keep text-[#574a50]">
-      <style>{`@media (max-width:899px){.k-pad{padding-left:16px!important;padding-right:16px!important}}`}</style>
+      <style>{`@media (max-width:899px){.k-pad{padding-left:16px!important;padding-right:16px!important}.k-main{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(120px,42%);align-items:start}.k-left{grid-column:1 / -1;max-width:none!important;position:static!important}.k-feed{grid-column:1;min-width:0}.k-right{grid-column:2;max-width:none!important;position:static!important}}`}</style>
       <TopNav />
       <section style={{ position: "relative", minHeight: 211, boxSizing: "border-box", padding: "80px 0 48px", background: "#faf7f8" }}>
         <h1 style={{ margin: "0 auto", position: "relative", top: -3, textAlign: "center", fontSize: 32, lineHeight: 1.3, color: "#2a2025", letterSpacing: "-0.02em", fontWeight: 700 }}>킹덤</h1>
@@ -156,8 +156,8 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
         ) : null}
       </div>
       </div>
-      <main className="k-pad" style={{ maxWidth: 1440, margin: "0 auto", padding: "20px 80px 80px", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: 32, alignItems: "flex-start" }}>
-        <aside style={{ flex: "1 1 280px", maxWidth: 340, display: "flex", flexDirection: "column", gap: 16, position: "sticky", top: 84, maxHeight: "calc(100vh - 100px)", overflowY: "auto", padding: 4, boxSizing: "content-box" }}>
+      <main className="k-pad k-main" style={{ maxWidth: 1440, margin: "0 auto", padding: "20px 80px 80px", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: 32, alignItems: "flex-start" }}>
+        <aside className="k-left" style={{ flex: "1 1 280px", maxWidth: 340, display: "flex", flexDirection: "column", gap: 16, position: "sticky", top: 84, maxHeight: "calc(100vh - 100px)", overflowY: "auto", padding: 4, boxSizing: "content-box" }}>
           <section className="rounded-[22px] bg-[#2a2025]" style={{ padding: "4px 20px" }}>
             <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full cursor-pointer items-center gap-[10px] border-0 bg-transparent p-0 text-left" style={{ minHeight: 56, font: "inherit" }}>
               <b className="text-white" style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.6 }}>이번 주 진영전</b>
@@ -205,7 +205,7 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
             ))}
           </section>
         </aside>
-        <div style={{ flex: "3 1 560px", minWidth: 0, maxWidth: 680 }}>
+        <div className="k-feed" style={{ flex: "3 1 560px", minWidth: 0, maxWidth: 680 }}>
           {applied.length > 0 ? (
             <div className="mb-[14px] flex flex-wrap items-center gap-2">
               <span className="mr-1 text-[13px] font-bold text-[#2a2025]">고른 조건</span>
@@ -265,7 +265,7 @@ export function KingdomHome({ initialFilter }: { initialFilter: boolean }) {
             </div>
           )}
         </div>
-        <aside style={{ flex: "1 1 220px", maxWidth: 260, position: "sticky", top: 84 }}>
+        <aside className="k-right" style={{ flex: "1 1 220px", maxWidth: 260, position: "sticky", top: 84 }}>
           <div className="flex flex-col items-start gap-[10px] rounded-[22px] bg-white p-5 shadow-[0_4px_12px_rgba(0,0,0,0.08)]">
             <span className="box-border h-14 w-14 rounded-full border-[2.5px] border-[#a61e5c] bg-[#f5ecf0]" />
             <b className="text-[16px] text-[#2a2025]">[내 닉네임]</b>

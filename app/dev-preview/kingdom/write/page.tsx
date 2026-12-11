@@ -26,7 +26,7 @@ const btnG = { ...btnP, color: "#574a50", borderColor: "#574a50", background: "t
 export default function WritePage() {
   return (
     <div style={{ background: "#faf7f8", color: "#574a50", fontSize: 14, lineHeight: 1.6, wordBreak: "keep-all", minHeight: 1766 }}>
-      <style>{`@media (max-width:899px){.k-pad{padding-left:16px!important;padding-right:16px!important}.k-4{grid-template-columns:1fr 1fr!important}.k-side{max-width:none!important}}`}</style>
+      <style>{`@media (max-width:899px){.k-pad{padding-left:16px!important;padding-right:16px!important}.k-4{grid-template-columns:1fr 1fr!important}.k-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(120px,42%);align-items:start}.k-side{max-width:none!important;grid-column:2}}`}</style>
       <TopNav />
       <section style={{ position: "relative", minHeight: 211, boxSizing: "border-box", padding: "80px 0 48px", background: "#faf7f8" }}>
         <h1 style={{ margin: "0 auto", position: "relative", top: -3, textAlign: "center", fontSize: 32, lineHeight: 1.3, color: "#2a2025", letterSpacing: "-0.02em", fontWeight: 700 }}>킹덤</h1>
@@ -42,7 +42,7 @@ export default function WritePage() {
             <Link href="/dev-preview/kingdom" style={btnP}>올리기</Link>
           </div>
         </div>
-        <div style={{ display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
+        <div className="k-row" style={{ display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
           <div style={{ flex: "1 1 640px", minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
             <section style={{ background: "#fff", borderRadius: 22, boxShadow: "0 4px 12px rgba(0,0,0,.08)", padding: "24px 28px", display: "flex", flexDirection: "column", gap: 12 }}>
               <b style={{ fontSize: 16, color: "#2a2025" }}>무엇을 올리나요?</b>
