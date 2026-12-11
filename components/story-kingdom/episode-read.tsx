@@ -26,8 +26,6 @@ const stroke = {
   strokeLinejoin: "round" as const,
 };
 
-const PROGRESS: Record<ReadStage, number> = { start: 5, mid: 40, done: 100 };
-
 // 시안 PNG(1440×900)에서 잰 오른쪽 메뉴 흰 판의 위쪽. 세 장 모두 가로 1132–1211.
 const RAIL_TOP: Record<ReadStage, number> = { start: 255, mid: 331, done: 405 };
 // 중간 첫 문단 잉크가 bloom1의 y=298에 오도록 문단 상자 위를 맞춘 뒤 화면에서 다시 잰다.
@@ -146,6 +144,7 @@ export function EpisodeRead({
 }) {
   const [stage, setStage] = useState<ReadStage>(at ?? "start");
   const [bloom, setBloom] = useState(at === "done" ? 1 : at === "mid" ? 0.5 : 0);
+  const [percent, setPercent] = useState(5);
   const [nextPage, setNextPage] = useState(1);
   const [notice, setNotice] = useState<NoticeKind | null>(null);
   const titleRef = useRef<HTMLDivElement>(null);
@@ -211,6 +210,9 @@ export function EpisodeRead({
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const next = Math.round(flowerProgress(window.scrollY, max) * 80) / 80;
       setBloom((prev) => (prev === next ? prev : next));
+      const ratio = max <= 0 ? 0 : Math.min(1, Math.max(0, window.scrollY / max));
+      const read = 5 + Math.round(ratio * 95);
+      setPercent((prev) => (prev === read ? prev : read));
     };
     const frame = requestAnimationFrame(onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -220,7 +222,6 @@ export function EpisodeRead({
     };
   }, []);
 
-  const percent = PROGRESS[stage];
   const prev = episode > 1 ? readHref(work.id, episode - 1) : undefined;
   const next = episode < 100 ? readHref(work.id, episode + 1) : undefined;
   const home = `/dev-preview/stories/${work.id}`;
