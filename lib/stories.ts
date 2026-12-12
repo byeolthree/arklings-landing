@@ -3,6 +3,7 @@
 // 읽기만 한다. 로그인한 본인 연결(createAuthClient)로 읽으므로 DB 규칙(RLS)이 그대로 적용된다
 // (공개된 작품만, 무료 회차 본문은 누구나, 유료 회차 본문은 연 사람만). 서버 전용 열쇠는 쓰지 않는다.
 // DB가 안 읽히면 오류를 돌려주고, 샘플로 대신 채우지 않는다.
+import { getCurrentUser } from "@/lib/auth";
 import { createAuthClient } from "@/lib/supabase/server";
 
 export type Loaded<T> = { ok: true; data: T } | { ok: false; message: string };
@@ -169,9 +170,11 @@ export async function loadStoryHome(id: string): Promise<Loaded<StoryHomeData | 
     const rows = must(await sb.from("story_works").select(WORK_COLS).eq("id", id).limit(1)) as WorkRow[];
     if (rows.length === 0) return { ok: true, data: null };
     const [work] = await decorate(rows);
+    // episode_unlocks·reading_progress는 DB가 로그인한 사람에게만 읽기를 열어 두었다(0040). 로그아웃이면 읽지 않고 빈 목록으로 둔다.
+    const user = await getCurrentUser();
     const [relRes, unlockRes, tagRes] = await Promise.all([
       sb.from("story_work_relations").select("related_work_id, kind").eq("work_id", id),
-      sb.from("episode_unlocks").select("episode_id").eq("work_id", id), // 본인 줄만 읽힌다(로그인 없으면 0건)
+      user ? sb.from("episode_unlocks").select("episode_id").eq("work_id", id) : Promise.resolve({ data: [], error: null }), // 본인 줄만 읽힌다
       sb.from("kingdom_post_works").select("post_id").eq("work_id", id).limit(60),
     ]);
     const rels = must(relRes) as { related_work_id: string; kind: RelatedWork["kind"] }[];
@@ -232,10 +235,12 @@ export async function loadReadData(workId: string, no: number): Promise<Loaded<R
     ) as EpisodeRow[];
     const episode = all.find((e) => e.episode_no === no);
     if (!episode) return { ok: true, data: null };
+    const user = await getCurrentUser();
+    const none = Promise.resolve({ data: [], error: null });
     const [parRes, unlockRes, progRes] = await Promise.all([
       sb.from("story_paragraphs").select("paragraph_no, body").eq("episode_id", episode.id).order("paragraph_no", { ascending: true }),
-      sb.from("episode_unlocks").select("episode_id").eq("work_id", workId),
-      sb.from("reading_progress").select("max_paragraph, last_paragraph").eq("episode_id", episode.id).limit(1),
+      user ? sb.from("episode_unlocks").select("episode_id").eq("work_id", workId) : none,
+      user ? sb.from("reading_progress").select("max_paragraph, last_paragraph").eq("episode_id", episode.id).limit(1) : none,
     ]);
     const paragraphs = must(parRes) as { paragraph_no: number; body: string }[];
     const opened = new Set((must(unlockRes) as { episode_id: string }[]).map((r) => r.episode_id));
