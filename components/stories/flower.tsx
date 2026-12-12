@@ -3,15 +3,16 @@
 import { useEffect, useRef } from "react";
 import { FLOWER_KEYS } from "@/components/stories/flower-data";
 
-// 스크롤 비율(0~1)을 시안의 세 장면(bloom0 시작 / bloom1 중간 / bloom2 끝)에 맞춰 이어 붙인다.
-// 시안의 읽은 위치는 5% → 40% → 100%이므로 장면 위치는 비율 0 → (40-5)/95 → 1이다.
-export const KEY_AT = [0, 35 / 95, 1];
+// 꽃의 세 장면: 스크롤 0px은 시작(bloom0), 650px은 중간(bloom1), 맨 아래는 끝(bloom2).
+// 그록 화면(components/story-kingdom/episode-flower.ts의 flowerProgress)과 같은 지점이다.
+export const MID_PX = 650;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export function sample(ratio: number) {
-  const r = Math.min(1, Math.max(0, ratio));
-  const seg = r < KEY_AT[1] ? 0 : 1;
-  const t = (r - KEY_AT[seg]) / (KEY_AT[seg + 1] - KEY_AT[seg]);
+export function sample(scrollY: number, maxScroll: number) {
+  const end = Math.max(MID_PX + 1, maxScroll);
+  const y = Math.min(Math.max(0, scrollY), end);
+  const seg = y <= MID_PX ? 0 : 1;
+  const t = seg === 0 ? y / MID_PX : (y - MID_PX) / (end - MID_PX);
   return { a: FLOWER_KEYS[seg], b: FLOWER_KEYS[seg + 1], t, seg };
 }
 
@@ -27,8 +28,7 @@ export function Flower() {
     const stamens = Array.from(svg.querySelectorAll<SVGGElement>("[data-stamen]"));
     const apply = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = max > 0 ? window.scrollY / max : 0;
-      const { a, b, t } = sample(ratio);
+      const { a, b, t } = sample(window.scrollY, max);
       const halo = q<SVGCircleElement>("[data-halo]");
       halo.setAttribute("r", String(lerp(a.halo[0], b.halo[0], t)));
       halo.setAttribute("opacity", String(lerp(a.halo[1], b.halo[1], t)));
