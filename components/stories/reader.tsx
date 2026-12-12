@@ -41,11 +41,14 @@ export function Reader(p: Props) {
   const [page, setPage] = useState(1);
   const [note, setNote] = useState("");
   const art = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const seen = useRef({ max: 0, last: 0, sent: 0, secs: 0 });
 
   // 읽은 위치 %: 스크롤 비율로 5(맨 위) → 100(맨 아래)을 1% 단위로 정한다(글 길이를 코드에 박지 않는다)
   useEffect(() => {
     const on = () => {
+      // 띠가 헤더(68px) 아래에 붙어 고정됐는지: 고정됐을 때만 바탕을 깐다
+      if (bar.current) bar.current.dataset.stuck = String(bar.current.getBoundingClientRect().top <= 68.5 && window.scrollY > 0);
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const r = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
       setPct(Math.round(5 + 95 * r));
@@ -131,7 +134,7 @@ export function Reader(p: Props) {
           <p className="by">{[p.authorName, p.dateText].filter(Boolean).join(" · ")}</p>
         </div>
       </section>
-      <div className="rd-bar">
+      <div className="rd-bar" ref={bar} data-stuck="false">
         <div className="crumb">
           <Link href={home} className="serif">
             {p.workTitle}

@@ -4,7 +4,7 @@
 .rd .serif{font-family:'Noto Serif KR',serif;font-weight:700}
 .rd-sv{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* 배경 꽃: 화면에 붙어 있는 한 장. 시안 기준 382×700, 가운데에서 38px 오른쪽 */
-.rd-flower{position:fixed;left:calc(50% + 38px);top:110px;width:382px;height:700px;z-index:4;pointer-events:none}
+.rd-flower{position:fixed;left:calc(50% + 38px);top:110px;width:382px;height:700px;z-index:0;pointer-events:none}
 @media (max-width:899px){.rd-flower{left:calc(50% - 191px)}}
 .rd-hero{position:relative;min-height:300px;box-sizing:border-box;display:flex;align-items:flex-end}
 .rd-hero .back{position:absolute;top:40px;left:0;right:0}
@@ -16,8 +16,10 @@
 .rd-hero .by{margin:10px 0 0;font-size:13px}
 /* 읽은 위치 줄: 헤더(68px) 아래에 붙는다. 시안에는 바탕색이 없지만 글이 비쳐 보이지 않게 페이지색을 깔았다 */
 .rd-bar{position:sticky;top:68px;z-index:3;isolation:isolate}
-/* 띠 바탕은 본문 칸 폭만큼만. 꽃(z 4)과 사이드바(z 5)는 띠보다 위층이라 가리지 않는다 */
-.rd-bar::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:min(680px,100%);transform:translateX(-50%);background:#faf7f8;z-index:-1}
+/* 띠 바탕: 띠가 헤더 아래에 붙어 고정됐을 때(data-stuck)만 본문 칸 폭만큼 깐다. 맨 위 원래 자리에서는 투명이라 꽃 봉오리를 덮지 않는다.
+   층 순서: 꽃(0) → 본문 글(1) → 띠 바탕(3) → 사이드바(5) */
+.rd-bar::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:min(680px,100%);transform:translateX(-50%);background:transparent;z-index:-1}
+.rd-bar[data-stuck="true"]::before{background:#faf7f8}
 .rd-bar .crumb{max-width:1040px;margin:0 auto;padding:0 20px;height:48px;display:flex;align-items:center;gap:10px;font-size:14px;box-sizing:border-box}
 .rd-bar .crumb a{color:#2a2025}
 .rd-bar .prog{max-width:680px;margin:0 auto;padding:0 20px 10px;box-sizing:content-box;display:flex;align-items:center;gap:12px}
