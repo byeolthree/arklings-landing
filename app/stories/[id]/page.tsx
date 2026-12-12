@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FanTabs } from "@/components/stories/fan-tabs";
 import { GenreChip, LoadError, LockIcon, NationChip, serialLine, ytThumb } from "@/components/stories/shared";
+import { ShareButton } from "@/components/stories/share-button";
 import { TeaserPlayer } from "@/components/stories/teaser";
 import { loadEpisodePage, loadStoryHome } from "@/lib/stories";
 import "@/components/stories/stories.css";
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 // 시안 StoryHome.dc.html: 회차 번호 칸 색은 짝수 청록 계열·홀수 파랑 계열, 1화(무료)는 연분홍
-const epColor = (n: number, free: boolean) => (free ? { bg: "#f5ecf0", fg: "#a61e5c" } : n % 2 === 0 ? { bg: "#e3edef", fg: "#1f5a66" } : { bg: "#e8edf3", fg: "#4a6582" });
+const epColor = (n: number) => (n === 1 ? { bg: "#f5ecf0", fg: "#a61e5c" } : n % 2 === 0 ? { bg: "#e3edef", fg: "#1f5a66" } : { bg: "#e8edf3", fg: "#4a6582" });
 
 export default async function StoryHomePage({ params, searchParams }: { params: Params; searchParams: SP }) {
   const { id } = await params;
@@ -69,10 +70,11 @@ export default async function StoryHomePage({ params, searchParams }: { params: 
           {work.genres.map((g) => <GenreChip key={g} g={g} />)}
           {work.nations.map((n) => <NationChip key={n.id} n={n} />)}
         </div>
+        <div className="acts"><ShareButton /></div>
       </div>
       <main className="sk-main" style={{ paddingTop: 8 }}>
         <section style={{ marginTop: 32 }}>
-          <h2 style={{ margin: "0 0 12px", fontSize: 18, color: "#2a2025" }}>전체 줄거리</h2>
+          <h2 style={{ margin: "0 0 12px", fontSize: 18, fontWeight: 700, color: "#2a2025" }}>전체 줄거리</h2>
           <p style={{ margin: 0, maxWidth: 860, fontSize: 16, lineHeight: 1.8, color: "#2a2025", whiteSpace: "pre-wrap" }}>{work.synopsis || "아직 줄거리가 없어요."}</p>
         </section>
 
@@ -96,7 +98,7 @@ export default async function StoryHomePage({ params, searchParams }: { params: 
           ) : (
             <ul className="sk-eplist">
               {ep.data.rows.map((e) => {
-                const c = epColor(e.episode_no, e.access === "free");
+                const c = epColor(e.episode_no);
                 const canRead = e.access === "free" || opened.has(e.id);
                 const inner = (
                   <>
@@ -127,13 +129,13 @@ export default async function StoryHomePage({ params, searchParams }: { params: 
         </section>
 
         <section className="sk-sec">
-          <h2 style={{ margin: "0 0 6px" }}>팬들이 만든 {work.title}</h2>
+          <h2 style={{ margin: "0 0 6px", fontWeight: 700 }}>팬들이 만든 {work.title}</h2>
           <p style={{ margin: 0, fontSize: 14 }}>프로듀서들이 올린 밈, 자문, 2차 창작 제품이에요.</p>
           <FanTabs memes={memes} workTitle={work.title} workId={work.id} />
         </section>
 
         <section className="sk-sec">
-          <h2 style={{ margin: "0 0 14px" }}>같은 세계의 스토리</h2>
+          <h2 style={{ margin: "0 0 14px", fontWeight: 700 }}>같은 세계의 스토리</h2>
           {related.length === 0 ? (
             <div className="sk-note" style={{ margin: 0, maxWidth: "none" }}><b>이어 둔 스토리가 아직 없어요</b>같은 인물·같은 나라의 스토리가 이어지면 여기에 보여요.</div>
           ) : (

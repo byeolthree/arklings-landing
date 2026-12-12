@@ -32,14 +32,14 @@
 .sk-genres { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 8px; }
 .sk-genre { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; box-sizing: border-box; border-radius: 999px; font-size: 14px; background: #fff; color: #574a50; border: 1px solid #e8dfe3; }
 .sk-genre.on { background: #574a50; color: #fff; font-weight: 700; border-color: #574a50; }
-.sk h2.sk-h2 { margin: 0 0 14px; font-size: 18px; color: #2a2025; }
+.sk h2.sk-h2 { margin: 0 0 14px; font-size: 18px; font-weight: 700; color: #2a2025; }
 .sk-top { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .sk-top a { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px; border-radius: 14px; background: #fff; color: inherit; box-shadow: 0 4px 12px rgba(0,0,0,.08); }
 .sk-top .rk { font-size: 22px; color: #a61e5c; width: 24px; text-align: center; font-weight: 700; }
 .sk-top .tt { display: block; font-size: 15px; color: #2a2025; }
 .sk-top .mt { font-size: 12px; }
 .sk-sortrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-top: 20px; }
-.sk-sortrow h2 { margin: 0; font-size: 18px; color: #2a2025; }
+.sk-sortrow h2 { margin: 0; font-size: 18px; font-weight: 700; color: #2a2025; }
 .sk-sortrow h2 span { font-size: 13px; font-weight: 400; color: #574a50; }
 .sk-sortrow nav { display: flex; gap: 10px; }
 .sk-sortrow nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; font-size: 14px; color: #574a50; }
@@ -69,8 +69,10 @@
 .sk-media .kv { display: flex; gap: 32px; color: rgba(255,255,255,.88); font-size: 13px; }
 .sk-media .kv b { font-size: 28px; color: #fff; }
 .sk-tagrow { max-width: 1440px; margin: 0 auto; padding: 20px 80px 0; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.sk-tagrow .sk-btng { border-color: #1f5a66; background: transparent; color: #1f5a66; }
+.sk-tagrow .acts { display: flex; gap: 12px; }
 .sk-sec { margin-top: 48px; padding-top: 20px; }
-.sk-sec h2 { margin: 0 0 8px; font-size: 18px; color: #2a2025; }
+.sk-sec h2 { margin: 0 0 8px; font-size: 18px; font-weight: 700; color: #2a2025; }
 .sk-eplist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .sk-eplist li { background: #fff; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.08); padding: 0 16px; list-style: none; }
 .sk-eplist .row { display: flex; align-items: center; gap: 16px; padding: 10px 0; color: inherit; }
