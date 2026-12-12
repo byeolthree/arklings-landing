@@ -4,7 +4,7 @@ import { Reader } from "@/components/stories/reader";
 import { LoadError } from "@/components/stories/shared";
 import { getCurrentUser, isConfirmed } from "@/lib/auth";
 import { loadReadData } from "@/lib/stories";
-import { formatKstShort } from "@/lib/time";
+import { formatKstDate } from "@/lib/time";
 import "@/components/stories/stories.css";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +32,7 @@ export default async function ReadPage({ params }: { params: Params }) {
       no={d.episode.episode_no}
       title={d.episode.title}
       authorName={d.work.authorName}
-      dateText={d.episode.published_at ? formatKstShort(d.episode.published_at).slice(0, 10) : ""}
+      dateText={d.episode.published_at ? formatKstDate(d.episode.published_at) : ""}
       paragraphs={d.paragraphs}
       locked={d.locked}
       prevNo={d.prevNo}

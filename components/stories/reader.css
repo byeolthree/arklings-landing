@@ -15,7 +15,7 @@
 .rd-hero h1{margin:0;font-size:34px;line-height:1.35;color:#2a2025}
 .rd-hero .by{margin:10px 0 0;font-size:13px}
 /* 읽은 위치 줄: 헤더(68px) 아래에 붙는다. 시안에는 바탕색이 없지만 글이 비쳐 보이지 않게 페이지색을 깔았다 */
-.rd-bar{position:sticky;top:68px;z-index:5;background:#faf7f8}
+.rd-bar{position:sticky;top:68px;z-index:3}
 .rd-bar .crumb{max-width:1040px;margin:0 auto;padding:0 20px;height:48px;display:flex;align-items:center;gap:10px;font-size:14px;box-sizing:border-box}
 .rd-bar .crumb a{color:#2a2025}
 .rd-bar .prog{max-width:680px;margin:0 auto;padding:0 20px 10px;box-sizing:content-box;display:flex;align-items:center;gap:12px}
@@ -53,12 +53,10 @@
   .rd-body>.sp{display:none}
   .rd-body>.side{position:static;width:auto;display:block}
   /* 좁은 화면: 오른쪽 메뉴는 폭을 줄여(52px) 오른쪽 가장자리에 붙이고, 글과 다음 회차 카드는 그 폭만큼 비켜 둔다 */
-  .rd-side{top:84px;right:8px;padding:6px;gap:2px;border-radius:18px}
-  .rd-side .it{width:52px;min-height:52px;border-radius:12px}
-  .rd-side .nx{min-height:56px}
+  .rd-side{top:84px;right:8px}
   .rd-article,.rd-next{padding-right:0}
-  .rd-article{margin-right:68px}
-  .rd-next{padding:0 84px 56px 16px;margin-top:8px}
+  .rd-article{margin-right:88px}
+  .rd-next{padding:0 104px 56px 16px;margin-top:8px}
   .rd-next .badge{width:44px;height:44px;font-size:13px}
   .rd-next .row{gap:10px}
   .rd-pager{gap:2px}.rd-pager button{min-width:36px;min-height:44px;padding:0 4px;font-size:13px}

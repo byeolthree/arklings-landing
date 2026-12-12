@@ -291,6 +291,13 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
               )}
             </div>
           )}
+          {/* 「지금 시작하기」: 랜딩 상단 버튼과 같은 모양(명세 2장). 가로 900px 미만에서는 랜딩처럼 숨긴다 */}
+          <Link
+            href="/planner"
+            className="hidden min-h-[36px] items-center rounded-full border-[1.5px] border-[#a61e5c] bg-[#a61e5c] px-4 text-[13px] font-bold whitespace-nowrap text-white no-underline shadow-[0_8px_24px_-10px_rgba(166,30,92,0.55)] min-[900px]:inline-flex"
+          >
+            지금 시작하기
+          </Link>
         </div>
       </div>
       <nav className={`lk-menu${open ? " open" : ""}`} id="lk-menu" aria-label="모바일 메뉴" aria-hidden={!open}>
