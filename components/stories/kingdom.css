@@ -3,7 +3,7 @@
 .kd a{color:#a61e5c;text-decoration:none}
 .kd .serif{font-family:'Noto Serif KR',serif;font-weight:700}
 .kd-hero{min-height:211px;box-sizing:border-box;padding:80px 0 48px;text-align:center}
-.kd-hero h1{margin:0 auto;font-size:32px;line-height:1.3;color:#2a2025;letter-spacing:-0.02em}
+.kd-hero h1{margin:0 auto;font-weight:700;font-size:32px;line-height:1.3;color:#2a2025;letter-spacing:-0.02em}
 .kd-hero p{margin:12px auto 0;font-size:18px}
 .kd-search{max-width:640px;margin:0 auto 20px}
 .kd-search form{display:flex;gap:8px}
@@ -26,7 +26,7 @@
 .kd-war .sc{font-size:13px;font-weight:700;color:#e8dfe3}
 .kd-war .none{margin:0;padding:4px 0 18px;font-size:13px;color:#cfc3c8}
 .kd-hot{padding:18px 20px}
-.kd-hot h2{margin:0 0 8px;font-size:16px;color:#2a2025}
+.kd-hot h2{margin:0 0 8px;font-weight:700;font-size:16px;color:#2a2025}
 .kd-hot a{display:flex;align-items:center;gap:10px;min-height:52px;color:inherit!important;border-top:1px solid #e8dfe3}
 .kd-hot a b{width:18px;color:#a61e5c}
 .kd-hot a .tb{width:30px;height:40px;border-radius:6px;flex:none}
@@ -57,7 +57,7 @@
 .pd-top{padding:32px 36px;display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
 .pd-av{display:block;width:112px;height:112px;border-radius:50%;border:4px solid;box-sizing:border-box;flex:none}
 .pd-info{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:10px}
-.pd-info h1{margin:0;font-size:30px;color:#2a2025}
+.pd-info h1{margin:0;font-weight:700;font-size:30px;color:#2a2025}
 .pd-stats{flex:1 1 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .pd-stat{border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
 .pd-stat span{font-size:12px}.pd-stat b{font-size:24px;color:#2a2025}

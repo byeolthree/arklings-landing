@@ -48,7 +48,7 @@ export default async function ProducersPage({ searchParams }: { searchParams: SP
       <div className="kd">
         <Hero />
         <main className="pd-main">
-          <h2 style={{ margin: 0, fontSize: 18, color: "#2a2025" }}>프로듀서</h2>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#2a2025" }}>프로듀서</h2>
           {!list.ok ? (
             <LoadError message={list.message} />
           ) : list.data.length === 0 ? (
@@ -132,7 +132,7 @@ export default async function ProducersPage({ searchParams }: { searchParams: SP
         </section>
         <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <h2 style={{ margin: 0, fontSize: 18, color: "#2a2025" }}>프로듀싱한 스토리</h2>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#2a2025" }}>프로듀싱한 스토리</h2>
             <span style={{ fontSize: 13 }}>{d.stats.recommendedWorks}편</span>
           </div>
           {d.works.length === 0 ? (
@@ -156,7 +156,7 @@ export default async function ProducersPage({ searchParams }: { searchParams: SP
         </section>
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <h2 style={{ margin: 0, fontSize: 18, color: "#2a2025" }}>올린 글</h2>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#2a2025" }}>올린 글</h2>
             <nav className="pd-tabs" aria-label="글 종류">
               {tab("all", "전체", d.counts.all)}
               {tab("meme", "밈", d.counts.meme)}
