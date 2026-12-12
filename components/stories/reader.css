@@ -48,7 +48,7 @@
 @media (max-width:899px){
   .rd-hero .back>div{padding:0 16px}
   .rd-hero .ttl{padding:48px 16px 28px}.rd-hero h1{font-size:26px}
-  .rd-bar .crumb{padding:0 16px}.rd-bar .prog{padding:0 16px 10px}
+  .rd-bar .crumb{padding:0 16px}.rd-bar .prog{padding:0 104px 10px 16px}
   .rd-body{padding:28px 16px 48px;gap:0;display:block}
   .rd-body>.sp{display:none}
   .rd-body>.side{position:static;width:auto;display:block}
