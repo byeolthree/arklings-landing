@@ -4,7 +4,7 @@
 .rd .serif{font-family:'Noto Serif KR',serif;font-weight:700}
 .rd-sv{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* 배경 꽃: 화면에 붙어 있는 한 장. 시안 기준 382×700, 가운데에서 38px 오른쪽 */
-.rd-flower{position:fixed;left:calc(50% + 38px);top:110px;width:382px;height:700px;z-index:-1;pointer-events:none}
+.rd-flower{position:fixed;left:calc(50% + 38px);top:110px;width:382px;height:700px;z-index:4;pointer-events:none}
 @media (max-width:899px){.rd-flower{left:calc(50% - 191px)}}
 .rd-hero{position:relative;min-height:300px;box-sizing:border-box;display:flex;align-items:flex-end}
 .rd-hero .back{position:absolute;top:40px;left:0;right:0}
@@ -15,7 +15,9 @@
 .rd-hero h1{margin:0;font-size:34px;line-height:1.35;color:#2a2025}
 .rd-hero .by{margin:10px 0 0;font-size:13px}
 /* 읽은 위치 줄: 헤더(68px) 아래에 붙는다. 시안에는 바탕색이 없지만 글이 비쳐 보이지 않게 페이지색을 깔았다 */
-.rd-bar{position:sticky;top:68px;z-index:3}
+.rd-bar{position:sticky;top:68px;z-index:3;isolation:isolate}
+/* 띠 바탕은 본문 칸 폭만큼만. 꽃(z 4)과 사이드바(z 5)는 띠보다 위층이라 가리지 않는다 */
+.rd-bar::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:min(680px,100%);transform:translateX(-50%);background:#faf7f8;z-index:-1}
 .rd-bar .crumb{max-width:1040px;margin:0 auto;padding:0 20px;height:48px;display:flex;align-items:center;gap:10px;font-size:14px;box-sizing:border-box}
 .rd-bar .crumb a{color:#2a2025}
 .rd-bar .prog{max-width:680px;margin:0 auto;padding:0 20px 10px;box-sizing:content-box;display:flex;align-items:center;gap:12px}
@@ -28,7 +30,7 @@
 .rd-article{flex:0 1 680px;min-width:0;position:relative;z-index:1}
 .rd-article p.pg{margin:0 0 28px;font-size:18px;line-height:2;color:#2a2025;white-space:pre-wrap;overflow-wrap:anywhere}
 /* 오른쪽 메뉴: 화면에 붙어 있고 처음 보인 세로 위치에서 움직이지 않는다. 헤더(68px) 아래, 푸터 위 */
-.rd-side{position:fixed;top:clamp(68px,calc(50vh - 195px),255px);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:22px;background:#fff;box-shadow:0 18px 40px -24px rgba(42,32,37,.4),0 2px 6px rgba(42,32,37,.05);z-index:4}
+.rd-side{position:fixed;top:clamp(68px,calc(50vh - 195px),255px);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:22px;background:#fff;box-shadow:0 18px 40px -24px rgba(42,32,37,.4),0 2px 6px rgba(42,32,37,.05);z-index:5}
 .rd-side .it{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;min-height:60px;border-radius:16px;font-size:11px;color:#574a50;font:inherit;font-size:11px;background:none;border:0;padding:0;cursor:pointer;box-sizing:border-box}
 .rd-side .it[aria-disabled="true"]{opacity:.4;cursor:default}
 .rd-side .nx{min-height:64px;margin-top:4px;background:#a61e5c;color:#fff!important;font-weight:700}

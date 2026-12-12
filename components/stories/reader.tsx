@@ -25,7 +25,8 @@ type Props = {
 };
 
 const PER = 5;
-const epColor = (n: number, free: boolean) => (free ? { bg: "#f5ecf0", fg: "#a61e5c" } : n % 2 === 0 ? { bg: "#e3edef", fg: "#1f5a66" } : { bg: "#e8edf3", fg: "#4a6582" });
+// 시안 Episode_bloom2.dc.html: 번호가 짝수면 청록 계열, 홀수면 파랑 계열
+const epColor = (n: number) => (n % 2 === 0 ? { bg: "#e3edef", fg: "#1f5a66" } : { bg: "#e8edf3", fg: "#4a6582" });
 
 const I = ({ d, s = 22 }: { d: string[]; s?: number }) => (
   <svg className="rd-sv" width={s} height={s} viewBox="0 0 24 24" aria-hidden="true">
@@ -214,7 +215,7 @@ export function Reader(p: Props) {
         ) : (
           <ul>
             {rows.map((e) => {
-              const c = epColor(e.episode_no, e.access === "free");
+              const c = epColor(e.episode_no);
               const inner = (
                 <>
                   <span className="badge" style={{ background: c.bg, color: c.fg }}>
