@@ -7,12 +7,14 @@ import { signOut } from "@/app/actions/auth";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 // 랜딩(public/landing.html)의 상단 메뉴와 같은 모양. 가운데 메뉴 글자 중 연결된 화면이 있는 것만 링크(「크리에이터」「라이브러리」), 나머지는 글자로만 둔다.
-const MENU: { label: string; href?: string }[] = [
-  { label: "킹덤" },
+// 순서와 글자는 시안 Main.dc.html(2026-12-09)을 그대로 따른다. 「스튜디오」는 시안에 없어 뺐고, 「킹덤」은 맨 오른쪽이다.
+// ＋ 드롭다운(등록할 곳)에서는 스토리·킹덤을 지금까지 「킹덤」이 그랬듯 글자로만 둔다(plain).
+const MENU: { label: string; href?: string; plain?: boolean }[] = [
+  { label: "스토리", href: "/stories", plain: true },
   { label: "프로젝트", href: "/projects" },
-  { label: "스튜디오" },
   { label: "크리에이터", href: "/creators" },
   { label: "라이브러리", href: "/library" },
+  { label: "킹덤", href: "/kingdom", plain: true },
 ];
 
 // ＋가 가는 곳: 메뉴에서 맨 위에 있는 화면. 지금은 크리에이터(/creators)다.
@@ -90,7 +92,9 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
   const onCreators = pathname.startsWith("/creators") || pathname.startsWith("/portfolio") || pathname.startsWith("/dev-preview/creators") || pathname.startsWith("/dev-preview/portfolio/");
   const onLibrary = pathname.startsWith("/library") || pathname.startsWith("/dev-preview/library");
   const onProjects = pathname.startsWith("/projects");
-  const isOn = (href: string) => (href === "/library" ? onLibrary : href === "/projects" ? onProjects : onCreators);
+  const onStories = pathname.startsWith("/stories");
+  const onKingdom = pathname.startsWith("/kingdom") || pathname.startsWith("/producers");
+  const isOn = (href: string) => (href === "/library" ? onLibrary : href === "/projects" ? onProjects : href === "/stories" ? onStories : href === "/kingdom" ? onKingdom : onCreators);
   const hrefOf = (href: string) => href;
 
   // 랜딩처럼 아래로 내리면 메뉴 아래에 옅은 선이 생긴다.
@@ -190,7 +194,7 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
               {drop === "plus" && (
                 <div className="lk-drop" role="menu" aria-label="등록할 곳">
                   {MENU.filter((m) => m.label !== "프로젝트").map((m) =>
-                    m.href ? (
+                    m.href && !m.plain ? (
                       <Link key={m.label} role="menuitem" href={m.href === "/creators" ? "/portfolio/new" : m.href} onClick={shut} aria-current={isOn(m.href) ? "page" : undefined}>
                         {m.label}
                       </Link>

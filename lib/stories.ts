@@ -290,3 +290,45 @@ export async function readPosts(ids: string[] | null, opt: { kind?: "post" | "me
     media: media.filter((m) => m.post_id === p.id),
   }));
 }
+
+// ---- 운영자 화면용 읽기(공개 여부와 상관없이 운영자에게 RLS가 열어 준 것을 읽는다) ----
+export type AdminWorkRow = WorkRow & { episodeCount: number };
+export async function loadAdminWorks(): Promise<Loaded<AdminWorkRow[]>> {
+  try {
+    const sb = await createAuthClient();
+    const rows = must(await sb.from("story_works").select(WORK_COLS).order("created_at", { ascending: false }).limit(200)) as WorkRow[];
+    const eps = rows.length ? (must(await sb.from("story_episodes").select("work_id").in("work_id", rows.map((r) => r.id))) as { work_id: string }[]) : [];
+    return { ok: true, data: rows.map((r) => ({ ...r, episodeCount: eps.filter((e) => e.work_id === r.id).length })) };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export type AdminEpisode = EpisodeRow & { is_published: boolean; body: string };
+export type AdminWorkDetail = { work: WorkRow; nationIds: number[]; nations: Nation[]; episodes: AdminEpisode[] };
+export async function loadAdminWork(id: string): Promise<Loaded<AdminWorkDetail | null>> {
+  try {
+    if (!isUuid(id)) return { ok: true, data: null };
+    const sb = await createAuthClient();
+    const rows = must(await sb.from("story_works").select(WORK_COLS).eq("id", id).limit(1)) as WorkRow[];
+    if (!rows.length) return { ok: true, data: null };
+    const [linkRes, natRes, epRes] = await Promise.all([
+      sb.from("story_work_nations").select("nation_id").eq("work_id", id),
+      sb.from("nations").select("id, code, name, lineage").eq("is_active", true).order("sort_order"),
+      sb.from("story_episodes").select(`${EP_COLS}, is_published`).eq("work_id", id).order("episode_no"),
+    ]);
+    const eps = must(epRes) as (EpisodeRow & { is_published: boolean })[];
+    const pars = eps.length ? (must(await sb.from("story_paragraphs").select("episode_id, paragraph_no, body").in("episode_id", eps.map((e) => e.id)).order("paragraph_no")) as { episode_id: string; paragraph_no: number; body: string }[]) : [];
+    return {
+      ok: true,
+      data: {
+        work: rows[0],
+        nationIds: (must(linkRes) as { nation_id: number }[]).map((r) => r.nation_id),
+        nations: must(natRes) as Nation[],
+        episodes: eps.map((e) => ({ ...e, body: pars.filter((p) => p.episode_id === e.id).map((p) => p.body).join("\n\n") })),
+      },
+    };
+  } catch (e) {
+    return fail(e);
+  }
+}

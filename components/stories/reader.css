@@ -1,0 +1,66 @@
+/* 읽기 화면(W3). 값은 시안 Episode_bloom0/1/2.dc.html에서 옮겼다. */
+.rd{position:relative;isolation:isolate;font-size:14px;line-height:1.6;color:#574a50;word-break:keep-all}
+.rd a{color:#a61e5c;text-decoration:none}
+.rd .serif{font-family:'Noto Serif KR',serif;font-weight:700}
+.rd-sv{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* 배경 꽃: 화면에 붙어 있는 한 장. 시안 기준 382×700, 가운데에서 38px 오른쪽 */
+.rd-flower{position:fixed;left:calc(50% + 38px);top:110px;width:382px;height:700px;z-index:-1;pointer-events:none}
+@media (max-width:899px){.rd-flower{left:calc(50% - 191px)}}
+.rd-hero{position:relative;min-height:300px;box-sizing:border-box;display:flex;align-items:flex-end}
+.rd-hero .back{position:absolute;top:40px;left:0;right:0}
+.rd-hero .back>div{max-width:1440px;margin:0 auto;padding:0 80px;box-sizing:border-box}
+.rd-hero .back a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:13px;color:#1f5a66}
+.rd-hero .ttl{width:100%;max-width:680px;margin:0 auto;padding:48px 20px 36px;box-sizing:border-box}
+.rd-hero .no{margin:0 0 6px;font-size:14px;font-weight:700;color:#a61e5c}
+.rd-hero h1{margin:0;font-size:34px;line-height:1.35;color:#2a2025}
+.rd-hero .by{margin:10px 0 0;font-size:13px}
+/* 읽은 위치 줄: 헤더(68px) 아래에 붙는다. 시안에는 바탕색이 없지만 글이 비쳐 보이지 않게 페이지색을 깔았다 */
+.rd-bar{position:sticky;top:68px;z-index:5;background:#faf7f8}
+.rd-bar .crumb{max-width:1040px;margin:0 auto;padding:0 20px;height:48px;display:flex;align-items:center;gap:10px;font-size:14px;box-sizing:border-box}
+.rd-bar .crumb a{color:#2a2025}
+.rd-bar .prog{max-width:680px;margin:0 auto;padding:0 20px 10px;box-sizing:content-box;display:flex;align-items:center;gap:12px}
+.rd-bar .track{flex:1;height:4px;border-radius:2px;background:#e8dfe3;overflow:hidden}
+.rd-bar .fill{height:100%;border-radius:2px;background:#a61e5c}
+.rd-bar .pct{font-size:12px;color:#574a50;white-space:nowrap}
+.rd-body{position:relative;max-width:1040px;margin:0 auto;padding:44px 20px 80px;box-sizing:border-box;display:flex;gap:56px;justify-content:center}
+.rd-body>.sp{width:96px;flex:none}
+.rd-body>.side{width:96px;flex:none;display:flex;justify-content:flex-end}
+.rd-article{flex:0 1 680px;min-width:0;position:relative;z-index:1}
+.rd-article p.pg{margin:0 0 28px;font-size:18px;line-height:2;color:#2a2025;white-space:pre-wrap;overflow-wrap:anywhere}
+/* 오른쪽 메뉴: 화면에 붙어 있고 처음 보인 세로 위치에서 움직이지 않는다. 헤더(68px) 아래, 푸터 위 */
+.rd-side{position:fixed;top:clamp(68px,calc(50vh - 195px),255px);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:22px;background:#fff;box-shadow:0 18px 40px -24px rgba(42,32,37,.4),0 2px 6px rgba(42,32,37,.05);z-index:4}
+.rd-side .it{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;min-height:60px;border-radius:16px;font-size:11px;color:#574a50;font:inherit;font-size:11px;background:none;border:0;padding:0;cursor:pointer;box-sizing:border-box}
+.rd-side .it[aria-disabled="true"]{opacity:.4;cursor:default}
+.rd-side .nx{min-height:64px;margin-top:4px;background:#a61e5c;color:#fff!important;font-weight:700}
+.rd-side .nx[aria-disabled="true"]{background:#a61e5c;opacity:.4}
+.rd-next{max-width:680px;width:100%;margin:47px auto 0;padding:0 20px 80px;box-sizing:border-box}
+.rd-next h2{margin:0 0 8px;font-size:18px;color:#2a2025}
+.rd-next ul{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:8px 0 0;padding:0;list-style:none}
+.rd-next li{background:#fff;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,.08);padding:0 16px}
+.rd-next .row{display:flex;align-items:center;gap:16px;padding:10px 0;color:inherit}
+.rd-next .badge{width:52px;height:52px;border-radius:12px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.rd-next .tx{flex:1;min-width:0}.rd-next .tx b{display:block;font-size:15px;color:#2a2025}.rd-next .tx span{font-size:13px}
+.rd-next .st{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#574a50;white-space:nowrap}
+.rd-pager{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:16px;flex-wrap:wrap}
+.rd-pager button{min-width:44px;min-height:44px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer;padding:0 8px;border:1px solid #e8dfe3;background:#fff;color:#574a50}
+.rd-pager button[aria-current="page"]{border-color:#574a50;background:#574a50;color:#fff;font-weight:700}
+.rd-note{max-width:680px;margin:0 auto;padding:24px 20px;color:#574a50}
+@media (max-width:899px){
+  .rd-hero .back>div{padding:0 16px}
+  .rd-hero .ttl{padding:48px 16px 28px}.rd-hero h1{font-size:26px}
+  .rd-bar .crumb{padding:0 16px}.rd-bar .prog{padding:0 16px 10px}
+  .rd-body{padding:28px 16px 48px;gap:0;display:block}
+  .rd-body>.sp{display:none}
+  .rd-body>.side{position:static;width:auto;display:block}
+  /* 좁은 화면: 오른쪽 메뉴는 폭을 줄여(52px) 오른쪽 가장자리에 붙이고, 글과 다음 회차 카드는 그 폭만큼 비켜 둔다 */
+  .rd-side{top:84px;right:8px;padding:6px;gap:2px;border-radius:18px}
+  .rd-side .it{width:52px;min-height:52px;border-radius:12px}
+  .rd-side .nx{min-height:56px}
+  .rd-article,.rd-next{padding-right:0}
+  .rd-article{margin-right:68px}
+  .rd-next{padding:0 84px 56px 16px;margin-top:8px}
+  .rd-next .badge{width:44px;height:44px;font-size:13px}
+  .rd-next .row{gap:10px}
+  .rd-pager{gap:2px}.rd-pager button{min-width:36px;min-height:44px;padding:0 4px;font-size:13px}
+  .rd-note{padding:24px 16px}
+}
