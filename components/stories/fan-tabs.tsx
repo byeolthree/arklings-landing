@@ -2,16 +2,10 @@
 
 import { useState } from "react";
 import type { FanPost } from "@/lib/stories";
-import { NationChip } from "@/components/stories/shared";
+import { ago, NationChip } from "@/components/stories/shared";
 
 const TABS = ["밈", "자문", "2차 창작 제품"] as const;
 
-function ago(iso: string): string {
-  const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))}분 전`;
-  if (s < 86400) return `${Math.floor(s / 3600)}시간 전`;
-  return `${Math.floor(s / 86400)}일 전`;
-}
 
 // 팬들이 만든 글. DB에는 「밈」 글(kingdom_posts.kind='meme')만 있다. 자문·2차 창작 제품은 아직 저장하는 표가 없어 빈 안내만 보인다.
 export function FanTabs({ memes, workTitle, workId }: { memes: FanPost[]; workTitle: string; workId: string }) {

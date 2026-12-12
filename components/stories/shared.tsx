@@ -3,7 +3,7 @@ import type { Nation, WorkCard } from "@/lib/stories";
 const DAY_KO: Record<string, string> = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금", sat: "토", sun: "일" };
 
 // 계열별 나라 칩 색(시안 StoryList.dc.html): 신라 주색 / 고구려 청록 / 백제 금색(글자 #9a6a12) / 그 밖 본문색
-const NATION_STYLE: Record<string, { c: string; t: string }> = {
+export const NATION_STYLE: Record<string, { c: string; t: string }> = {
   silla: { c: "#a61e5c", t: "#a61e5c" },
   goguryeo: { c: "#1f5a66", t: "#1f5a66" },
   baekje: { c: "#d89a24", t: "#9a6a12" },
@@ -49,4 +49,11 @@ export function LoadError({ message }: { message: string }) {
       잠시 뒤 다시 시도해 주세요. ({message})
     </div>
   );
+}
+
+export function ago(iso: string): string {
+  const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))}분 전`;
+  if (s < 86400) return `${Math.floor(s / 3600)}시간 전`;
+  return `${Math.floor(s / 86400)}일 전`;
 }
