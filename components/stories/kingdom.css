@@ -92,7 +92,7 @@
 @media (max-width:899px){
   .kd-hero{padding:56px 16px 32px}.kd-hero h1{font-size:26px}.kd-hero p{font-size:15px}
   .kd-search{padding:0 16px}
-  .kd-search form{flex-wrap:wrap}.kd-search form label{flex-basis:100%!important}.kd-btn,.kd-btnf{flex:1}
+  .kd-search form{flex-wrap:wrap}.kd-search form>label{flex-basis:100%!important}.kd-btn,.kd-btnf{flex:1}
   .kd-fpanel{top:calc(100% + 8px);padding:24px 20px;left:16px;right:16px;width:auto;transform:none;max-width:none}
   .kd-main{padding:16px 16px 56px;gap:20px}
   .kd-left,.kd-right{position:static;max-width:none;flex-basis:100%;padding:0}
