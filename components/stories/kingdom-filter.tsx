@@ -5,19 +5,21 @@ import { useEffect, useRef, useState } from "react";
 type Opt = { value: string; label: string; color?: string };
 
 // 킹덤 찾기 줄(검색 + 필터 큰 창). 시안 Kingdom_filter.dc.html.
-// 값은 보내기(GET 폼)로만 주소에 실린다: ?q=&nation=&genre=&work= (같은 이름을 여러 번 쓴다)
+// 값은 보내기(GET 폼)로만 주소에 실린다: ?q=&nation=&genre=&work= (같은 이름을 여러 번 쓴다). 보내는 곳은 기본이 검색 결과 화면(/kingdom/search)이다.
 export function KingdomSearch({
   q,
   nations,
   genres,
   works,
   picked,
+  action = "/kingdom/search",
 }: {
   q: string;
   nations: Opt[];
   genres: Opt[];
   works: Opt[];
   picked: { nation: string[]; genre: string[]; work: string[] };
+  action?: string;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -52,7 +54,7 @@ export function KingdomSearch({
 
   return (
     <div className="kd-search" ref={box}>
-      <form action="/kingdom" method="get" role="search" key={`${q}|${picked.nation}|${picked.genre}|${picked.work}`}>
+      <form action={action} method="get" role="search" key={`${q}|${picked.nation}|${picked.genre}|${picked.work}`}>
         <label style={{ flex: 1, display: "flex" }}>
           <span style={{ position: "absolute", left: -9999 }}>킹덤 찾기</span>
           <input name="q" defaultValue={q} placeholder="글이나 닉네임으로 찾기" maxLength={40} />
@@ -68,7 +70,7 @@ export function KingdomSearch({
           {group("작품", "work", works, picked.work)}
           {genres.length + nations.length + works.length === 0 && <p style={{ margin: 0, fontSize: 13 }}>고를 수 있는 조건이 아직 없어요.</p>}
           <div className="kf-act">
-            <a href={q ? `/kingdom?q=${encodeURIComponent(q)}` : "/kingdom"} className="kd-btng">초기화</a>
+            <a href={q ? `${action}?q=${encodeURIComponent(q)}` : action} className="kd-btng">초기화</a>
             <button type="submit" className="kd-btn">적용</button>
           </div>
         </section>
