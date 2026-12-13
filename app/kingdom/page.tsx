@@ -3,6 +3,7 @@ import Link from "next/link";
 import { KingdomSearch } from "@/components/stories/kingdom-filter";
 import { LoadError } from "@/components/stories/shared";
 import { Avatar, FeedPost, NatChip, thumbFill } from "@/components/stories/kingdom-ui";
+import { getCurrentUser } from "@/lib/auth";
 import { loadKingdom } from "@/lib/kingdom";
 import "@/components/stories/kingdom.css";
 
@@ -22,6 +23,7 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
   const nations = uniq(all(sp.nation)).map(Number).filter((n) => Number.isInteger(n) && n > 0);
   const genres = uniq(all(sp.genre)).map((g) => g.slice(0, 20));
   const works = uniq(all(sp.work));
+  const viewer = await getCurrentUser();
   const r = await loadKingdom({ q, nations, genres, works });
   const hasCond = Boolean(q) || nations.length + genres.length + works.length > 0;
   // 주소 만들기: 조건 하나를 뺀 주소
@@ -110,12 +112,13 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
                 <div className="kd-panel kd-empty">
                   <b>{hasCond ? "고른 조건에 맞는 글이 아직 없어요." : "아직 올라온 글이 없어요."}</b>
                   <span>{hasCond ? "조건을 하나 빼 보세요." : "프로듀서들이 글을 올리면 여기에 모여요."}</span>
+                  {!hasCond && <Link href="/kingdom/write" className="kd-btnp">첫 글 쓰기</Link>}
                   {hasCond && <Link href="/kingdom" className="kd-btng">조건 지우기</Link>}
                 </div>
               ) : (
                 <div className="kd-panel">
                   {r.data.posts.map((p) => (
-                    <FeedPost key={p.id} p={p} />
+                    <FeedPost key={p.id} p={p} viewerId={viewer?.id ?? null} />
                   ))}
                 </div>
               )}
@@ -127,12 +130,14 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
                     <Avatar n={r.data.mine.nation} />
                     <b>{r.data.mine.nickname}</b>
                     <NatChip n={r.data.mine.nation} />
+                    <Link href="/kingdom/write" className="kd-btnp">글쓰기</Link>
                     <Link href="/producers" className="go">내 프로필 보기</Link>
                   </>
                 ) : (
                   <>
                     <b>프로듀서가 되어 보세요</b>
-                    <span style={{ fontSize: 13 }}>프로듀서 프로필은 아클링스 앱에서 만들 수 있어요. 만들면 여기에 내 정보가 보여요.</span>
+                    <span style={{ fontSize: 13 }}>닉네임과 소속 나라를 정하면 글을 올릴 수 있어요.</span>
+                    <Link href="/producers/edit" className="kd-btnp">프로필 만들기</Link>
                     <Link href="/producers" className="go">프로듀서 둘러보기</Link>
                   </>
                 )}

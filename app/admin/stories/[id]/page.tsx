@@ -5,6 +5,7 @@ import { isAdminUser } from "@/lib/admin-collab";
 import { requireUser } from "@/lib/auth";
 import { loadAdminWork } from "@/lib/stories";
 import { EpisodeForm, WorkForm, WorkPublish } from "@/components/stories/admin-forms";
+import { CoverUpload } from "@/components/stories/cover-upload";
 
 export const metadata: Metadata = { title: "운영자 · 작품 고치기", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export default async function AdminWorkPage({ params }: { params: Promise<{ id: 
           {work.is_published && <Link href={`/stories/${work.id}`} className="text-[13px] font-bold text-jaju">공개 화면 보기</Link>}
         </div>
       </div>
+      <CoverUpload workId={work.id} coverPath={work.cover_path} />
       <WorkForm work={work} nations={nations} nationIds={nationIds} />
       <h2 className="text-[18px] font-bold text-title">회차 ({episodes.length})</h2>
       {episodes.map((e) => (

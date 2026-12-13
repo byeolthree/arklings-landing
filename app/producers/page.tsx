@@ -54,7 +54,8 @@ export default async function ProducersPage({ searchParams }: { searchParams: SP
           ) : list.data.length === 0 ? (
             <div className="kd-card kd-empty">
               <b>아직 프로듀서가 없어요</b>
-              <span>프로듀서 프로필은 아클링스 앱에서 만들 수 있어요.</span>
+              <span>닉네임과 소속 나라를 정하면 프로듀서가 돼요.</span>
+              <Link href="/producers/edit" className="kd-btnp">프로필 만들기</Link>
             </div>
           ) : (
             <div className="pd-list">
@@ -121,7 +122,12 @@ export default async function ProducersPage({ searchParams }: { searchParams: SP
               <NatChip n={d.nation} />
               <span style={{ fontSize: 13 }}>프로듀서 · {formatKstShort(d.since).slice(0, 10)}부터</span>
             </div>
-            {own && <span style={{ fontSize: 13 }}>내 프로필이에요. 프로필 꾸미기는 아클링스 앱에서 할 수 있어요.</span>}
+            {own && (
+              <span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                <Link href="/kingdom/write" className="kd-btnp">글쓰기</Link>
+                <Link href="/producers/edit" className="kd-btng">프로필 꾸미기</Link>
+              </span>
+            )}
           </div>
           <div className="pd-stats">
             {stat("#f5ecf0", "#861349", "올린 글", d.stats.posts)}

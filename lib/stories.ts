@@ -23,6 +23,7 @@ export type WorkRow = {
   serial_day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun" | null;
   genres: string[];
   teaser_youtube_id: string | null;
+  cover_path: string | null;
   is_published: boolean;
   first_published_at: string | null;
   created_at: string;
@@ -50,7 +51,7 @@ export type EpisodeRow = {
 
 export const DAY_KO: Record<string, string> = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금", sat: "토", sun: "일" };
 
-const WORK_COLS = "id, author_id, title, synopsis, status, serial_day, genres, teaser_youtube_id, is_published, first_published_at, created_at";
+const WORK_COLS = "id, author_id, title, synopsis, status, serial_day, genres, teaser_youtube_id, cover_path, is_published, first_published_at, created_at";
 const EP_COLS = "id, work_id, episode_no, title, intro, access, published_at, paragraph_count";
 
 export const fail = (e: unknown): { ok: false; message: string } => ({
@@ -148,6 +149,8 @@ export async function loadStoryList(q: StoryListQuery): Promise<Loaded<StoryList
 export type RelatedWork = { id: string; title: string; kind: "same_character" | "same_nation" };
 export type FanPost = {
   id: string;
+  authorId: string;
+  liked: boolean; // 로그인한 사람이 이미 좋아요를 눌렀는지(비로그인이면 false)
   body: string;
   created_at: string;
   like_count: number;
@@ -281,11 +284,18 @@ export async function readPosts(ids: string[] | null, opt: { kind?: "post" | "me
     sb.from("nations").select("id, code, name, lineage"),
     sb.from("kingdom_post_media").select("post_id, position, kind, file_path, youtube_id").in("post_id", pid).order("position"),
   ]);
+  const viewer = await getCurrentUser();
+  // kingdom_likes는 로그인한 사람에게만 열려 있다(0041)
+  const likedIds = new Set<string>(
+    viewer ? ((must(await sb.from("kingdom_likes").select("post_id").eq("user_id", viewer.id).in("post_id", pid)) as { post_id: string }[]).map((l) => l.post_id)) : [],
+  );
   const nick = new Map((must(profRes) as { user_id: string; nickname: string }[]).map((p) => [p.user_id, p.nickname]));
   const nat = new Map((must(nationRes) as Nation[]).map((n) => [n.id, n]));
   const media = must(mediaRes) as { post_id: string; kind: "image" | "video"; file_path: string | null; youtube_id: string | null }[];
   return posts.map((p) => ({
     id: p.id,
+    authorId: p.author_id,
+    liked: likedIds.has(p.id),
     body: p.body,
     created_at: p.created_at,
     like_count: p.like_count,

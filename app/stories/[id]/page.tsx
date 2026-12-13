@@ -1,3 +1,4 @@
+import { storyCoverUrl } from "@/lib/story-files";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,7 +41,7 @@ export default async function StoryHomePage({ params, searchParams }: { params: 
   const win = Array.from({ length: Math.min(10, pages) }, (_, i) => Math.min(Math.max(1, page - 4), Math.max(1, pages - 9)) + i);
   return (
     <div className="sk">
-      <section className="sk-media" style={work.teaser_youtube_id ? { background: `linear-gradient(rgba(42,32,37,.55), rgba(42,32,37,.55)), #2a2025 url(${ytThumb(work.teaser_youtube_id)}) center/cover` } : undefined}>
+      <section className="sk-media" style={work.cover_path ? { background: `linear-gradient(rgba(42,32,37,.55), rgba(42,32,37,.55)), #2a2025 url(${storyCoverUrl(work.cover_path, "full")}) center/cover` } : work.teaser_youtube_id ? { background: `linear-gradient(rgba(42,32,37,.55), rgba(42,32,37,.55)), #2a2025 url(${ytThumb(work.teaser_youtube_id)}) center/cover` } : undefined}>
         <div className="wrap" style={{ top: 24 }}>
           <div className="sk-inner" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <Link href="/stories" className="back">

@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Nation } from "@/lib/stories";
 import type { PostView } from "@/lib/kingdom";
 import { ago, NATION_FILL, NATION_STYLE, ytThumb } from "@/components/stories/shared";
+import { PostActions } from "@/components/stories/post-actions";
+import { kingdomMediaUrl } from "@/lib/story-files";
 
 export const natColor = (n: Nation | null) => NATION_STYLE[n?.lineage ?? "etc"] ?? NATION_STYLE.etc;
 const AVATAR_BG: Record<string, string> = { silla: "#f5ecf0", goguryeo: "#e3edef", baekje: "#fbf1de", etc: "#efe9ec" };
@@ -25,14 +27,19 @@ export function PostMedia({ p, ratio }: { p: PostView; ratio?: string }) {
   const m = p.media[0];
   if (!m) return null;
   const yt = m.kind === "video" && m.youtube_id ? ytThumb(m.youtube_id) : null;
+  const img = m.kind === "image" && m.file_path ? kingdomMediaUrl(m.file_path, "thumb") : null;
+  const more = p.media.length - 1;
+  const inner = yt || img ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={(yt ?? img)!} alt={m.kind === "video" ? "영상 미리보기" : "올린 그림"} loading="lazy" />
+  ) : (
+    <span>{m.kind === "video" ? "영상" : "이미지"}</span>
+  );
+  const href = m.kind === "video" && m.youtube_id ? `https://www.youtube.com/watch?v=${m.youtube_id}` : img ? kingdomMediaUrl(m.file_path!, "full") : null;
   return (
-    <div className="kd-media" role="img" aria-label={m.kind === "video" ? "영상" : "이미지"} style={ratio ? { aspectRatio: ratio } : undefined}>
-      {yt ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={yt} alt="" loading="lazy" />
-      ) : (
-        <span>{m.kind === "video" ? "영상" : "이미지"}</span>
-      )}
+    <div className="kd-media" style={ratio ? { aspectRatio: ratio } : undefined}>
+      {href ? <a href={href} target="_blank" rel="noopener noreferrer" aria-label={m.kind === "video" ? "유튜브에서 영상 보기" : "큰 그림 보기"}>{inner}</a> : inner}
+      {more > 0 && <em className="kd-more">+{more}</em>}
     </div>
   );
 }
@@ -49,7 +56,7 @@ export function Tags({ p }: { p: PostView }) {
   );
 }
 
-export function FeedPost({ p }: { p: PostView }) {
+export function FeedPost({ p, viewerId }: { p: PostView; viewerId?: string | null }) {
   return (
     <article className="kd-post">
       <Avatar n={p.nation} />
@@ -64,10 +71,7 @@ export function FeedPost({ p }: { p: PostView }) {
         <div style={{ marginTop: 4 }}>
           <Tags p={p} />
         </div>
-        <div className="kd-meta">
-          <span>좋아요 {p.like_count}</span>
-          <span>댓글 {p.comment_count}</span>
-        </div>
+        <PostActions postId={p.id} liked={p.liked} likes={p.like_count} comments={p.comment_count} mine={Boolean(viewerId) && viewerId === p.authorId} loggedIn={Boolean(viewerId)} />
       </div>
     </article>
   );

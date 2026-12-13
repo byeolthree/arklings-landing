@@ -1,3 +1,4 @@
+import { storyCoverUrl } from "@/lib/story-files";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LoadError, NationChip, GenreChip, NATION_FILL, PlayIcon, serialLine, ytThumb } from "@/components/stories/shared";
@@ -28,7 +29,7 @@ function Card({ w, i }: { w: WorkCard; i: number }) {
   return (
     <li>
       <Link href={`/stories/${w.id}`} className="sk-panel sk-card">
-        <div className="sk-thumb" style={{ background: w.teaser_youtube_id ? `${fill} url(${ytThumb(w.teaser_youtube_id)}) center/cover` : fill }}>
+        <div className="sk-thumb" style={{ background: w.cover_path ? `${fill} url(${storyCoverUrl(w.cover_path, "thumb")}) center/cover` : w.teaser_youtube_id ? `${fill} url(${ytThumb(w.teaser_youtube_id)}) center/cover` : fill }}>
           {w.teaser_youtube_id && (
             <>
               <span className="sk-play" style={{ color: fill }}><PlayIcon /></span>
