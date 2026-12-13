@@ -53,7 +53,7 @@ const BellIcon = () => (
 );
 
 // 로그인하면 아이콘 셋(＋ · 사람 · 종), 아니면 ＋와 사람 둘. 종의 개수와 목록은 서버가 읽은 새 협업 신청(SiteHeader)이다.
-export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, notices, isAdmin = false, plusHref }: { loggedIn: boolean; userId?: string; newCount: number | null; unreadNotifications?: number; notices: NavNotice[]; isAdmin?: boolean; plusHref?: string }) {
+export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, notices, isAdmin = false, plusHref, projectsClosed = false }: { loggedIn: boolean; userId?: string; newCount: number | null; unreadNotifications?: number; notices: NavNotice[]; isAdmin?: boolean; plusHref?: string; projectsClosed?: boolean }) {
   const [open, setOpen] = useState(false);
   const [drop, setDrop] = useState<Drop>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -202,7 +202,7 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
               </Link>
               {drop === "plus" && (
                 <div className="lk-drop" role="menu" aria-label="등록할 곳">
-                  {PLUS_ITEMS.filter((m) => !m.adminOnly || isAdmin).map((m) => {
+                  {PLUS_ITEMS.filter((m) => (!m.adminOnly || isAdmin) && !(projectsClosed && m.label === "프로젝트")).map((m) => {
                     const href = m.adminHref && isAdmin ? m.adminHref : m.href;
                     return href ? (
                       <Link key={m.label} role="menuitem" href={href} onClick={shut} aria-current={isOn(href) ? "page" : undefined}>

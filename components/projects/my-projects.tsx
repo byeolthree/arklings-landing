@@ -38,9 +38,6 @@ export function MyProjects({ projects }: { projects: Project[] | null }) {
           <h1 className="pj-form-title">내 프로젝트</h1>
           <div className="pj-manage-head">
             <span className="pj-form-sub">내가 올린 공고 {projects?.length ?? 0}건</span>
-            <Link href="/projects/new" className="btn btn-primary pj-manage-close">
-              공고 올리기 <span aria-hidden="true">＋</span>
-            </Link>
           </div>
 
           {result?.message && (
