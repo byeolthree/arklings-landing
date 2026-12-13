@@ -168,7 +168,7 @@
 .ks-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .ks-two[data-tab=story],.ks-two[data-tab=producer]{grid-template-columns:1fr}
 .ks-h3{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
-.ks-h3 h3{margin:0;font-size:18px;color:#2a2025}
+.ks-h3 h3{margin:0;font-size:18px;font-weight:700;color:#2a2025}
 .ks-h3>span{font-size:13px}
 .ks-h3 .sort{margin-left:auto}
 .ks-h3 .sort a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:#574a50!important}
