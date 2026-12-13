@@ -5,11 +5,23 @@
 .kd-hero{min-height:211px;box-sizing:border-box;padding:80px 0 48px;text-align:center}
 .kd-hero h1{margin:0 auto;font-weight:700;font-size:32px;line-height:1.3;color:#2a2025;letter-spacing:-0.02em}
 .kd-hero p{margin:12px auto 0;font-size:18px}
-.kd-search{max-width:640px;margin:0 auto 20px}
+.kd-search{max-width:640px;margin:0 auto 20px;position:relative}
 .kd-search form{display:flex;gap:8px}
 .kd-search input[type=search],.kd-search input[name=q]{flex:1;min-width:0;height:44px;padding:0 18px;border:1px solid #e8dfe3;border-radius:999px;background:#fff;font:inherit;font-size:14px;box-sizing:border-box}
 .kd-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #a61e5c;background:#a61e5c;color:#fff!important;font:inherit;font-weight:700;font-size:14px;box-shadow:0 8px 24px -10px rgba(166,30,92,.55);cursor:pointer;box-sizing:border-box}
 .kd-btng{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #1f5a66;background:transparent;color:#1f5a66!important;font:inherit;font-weight:700;font-size:14px;box-sizing:border-box}
+.kd-btnf{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #a61e5c;background:#fff;color:#a61e5c;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-sizing:border-box;white-space:nowrap}
+.kd-fpanel{position:absolute;z-index:20;top:56px;left:50%;transform:translateX(-50%);width:880px;max-width:calc(100vw - 32px);max-height:calc(100vh - 140px);overflow-y:auto;margin:0;border-radius:22px;padding:32px 40px;background:#fff;box-shadow:0 20px 48px rgba(42,32,37,.22);display:flex;flex-direction:column;gap:24px;box-sizing:border-box}
+.kd-fpanel[hidden]{display:none}
+.kf-t{margin:0 0 8px;font-size:12px;font-weight:700;color:#1f5a66}
+.kf-row{display:flex;flex-wrap:wrap;gap:10px}
+.kf-chip{position:relative;cursor:pointer}
+.kf-chip input{position:absolute;opacity:0;pointer-events:none}
+.kf-chip span{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;font-size:13px;border:1px solid var(--c);background:#fff;color:var(--c)}
+.kf-chip input:checked+span{background:var(--c);color:#fff;font-weight:700}
+.kf-chip input:focus-visible+span{outline:3px solid #d89a24;outline-offset:2px}
+.kf-act{display:flex;gap:8px;width:260px;max-width:100%;align-self:center}
+.kf-act>*{flex:1}
 .kd-filters{max-width:880px;margin:0 auto 4px;padding:0 16px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .kd-main{max-width:1440px;margin:0 auto;padding:20px 80px 80px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
 .kd-left{flex:1 1 280px;max-width:340px;display:flex;flex-direction:column;gap:16px;position:sticky;top:84px;padding:4px}
@@ -51,6 +63,7 @@
 .kd-right .me{padding:20px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .kd-right .me b{font-size:16px;color:#2a2025}
 .kd-right .me a.go{display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:700;color:#1f5a66}
+.kd-x{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;background:#574a50;color:#fff!important;font-size:13px;font-weight:700}
 .kd-chipb{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;font-size:13px;border:1px solid}
 /* 프로듀서 */
 .pd-main{max-width:1280px;margin:0 auto;padding:0 80px 80px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px}
@@ -79,6 +92,8 @@
 @media (max-width:899px){
   .kd-hero{padding:56px 16px 32px}.kd-hero h1{font-size:26px}.kd-hero p{font-size:15px}
   .kd-search{padding:0 16px}
+  .kd-search form{flex-wrap:wrap}.kd-search form label{flex-basis:100%!important}.kd-btn,.kd-btnf{flex:1}
+  .kd-fpanel{top:calc(100% + 8px);padding:24px 20px;left:16px;right:16px;width:auto;transform:none;max-width:none}
   .kd-main{padding:16px 16px 56px;gap:20px}
   .kd-left,.kd-right{position:static;max-width:none;flex-basis:100%;padding:0}
   .kd-panel{padding:4px 16px}

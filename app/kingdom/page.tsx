@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { KingdomSearch } from "@/components/stories/kingdom-filter";
 import { LoadError } from "@/components/stories/shared";
 import { Avatar, FeedPost, NatChip, thumbFill } from "@/components/stories/kingdom-ui";
 import { loadKingdom } from "@/lib/kingdom";
@@ -11,12 +12,28 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 const LINEAGE_COLOR: Record<string, string> = { silla: "#a61e5c", goguryeo: "#1f5a66", baekje: "#d89a24", etc: "#574a50" };
 
+const all = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []);
+// 같은 이름 여러 개 → 중복 없이 앞에서 최대 20개
+const uniq = (a: string[]) => Array.from(new Set(a.map((x) => x.trim()).filter(Boolean))).slice(0, 20);
+
 export default async function KingdomPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const q = first(sp.q).slice(0, 40);
-  const nationRaw = Number(first(sp.nation));
-  const nation = Number.isInteger(nationRaw) && nationRaw > 0 ? nationRaw : undefined;
-  const r = await loadKingdom({ q, nation });
+  const nations = uniq(all(sp.nation)).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  const genres = uniq(all(sp.genre)).map((g) => g.slice(0, 20));
+  const works = uniq(all(sp.work));
+  const r = await loadKingdom({ q, nations, genres, works });
+  const hasCond = Boolean(q) || nations.length + genres.length + works.length > 0;
+  // 주소 만들기: 조건 하나를 뺀 주소
+  const hrefWithout = (drop: { nation?: number; genre?: string; work?: string }) => {
+    const u = new URLSearchParams();
+    if (q) u.set("q", q);
+    for (const n of nations) if (n !== drop.nation) u.append("nation", String(n));
+    for (const g of genres) if (g !== drop.genre) u.append("genre", g);
+    for (const w of works) if (w !== drop.work) u.append("work", w);
+    const t = u.toString();
+    return t ? `/kingdom?${t}` : "/kingdom";
+  };
   return (
     <div className="kd">
       <section className="kd-hero">
@@ -29,28 +46,13 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
         </div>
       ) : (
         <>
-          <div className="kd-search">
-            <form action="/kingdom" method="get" role="search">
-              <label style={{ flex: 1, display: "flex" }}>
-                <span style={{ position: "absolute", left: -9999 }}>킹덤 찾기</span>
-                <input name="q" defaultValue={q} placeholder="글이나 닉네임으로 찾기" maxLength={40} />
-              </label>
-              {nation && <input type="hidden" name="nation" value={nation} />}
-              <button type="submit" className="kd-btn">검색</button>
-            </form>
-          </div>
-          <nav className="kd-filters" aria-label="나라로 거르기">
-            <Link href={q ? `/kingdom?q=${encodeURIComponent(q)}` : "/kingdom"} className="kd-chipb" aria-current={!nation} style={{ borderColor: "#574a50", background: !nation ? "#574a50" : "#fff", color: !nation ? "#fff" : "#574a50", fontWeight: !nation ? 700 : 400 }}>전체</Link>
-            {r.data.nations.map((n) => {
-              const on = nation === n.id;
-              const col = LINEAGE_COLOR[n.lineage] ?? "#574a50";
-              return (
-                <Link key={n.id} href={`/kingdom?${new URLSearchParams({ ...(q ? { q } : {}), nation: String(n.id) }).toString()}`} className="kd-chipb" aria-current={on} style={{ borderColor: col, background: on ? col : "#fff", color: on ? "#fff" : col === "#d89a24" ? "#9a6a12" : col, fontWeight: on ? 700 : 400 }}>
-                  {n.name}
-                </Link>
-              );
-            })}
-          </nav>
+          <KingdomSearch
+            q={q}
+            nations={r.data.nations.map((n) => ({ value: String(n.id), label: n.name, color: LINEAGE_COLOR[n.lineage] ?? "#574a50" }))}
+            genres={r.data.filterGenres.map((g) => ({ value: g, label: g }))}
+            works={r.data.filterWorks.map((w) => ({ value: w.id, label: w.title, color: "#1f5a66" }))}
+            picked={{ nation: nations.map(String), genre: genres, work: works }}
+          />
           <main className="kd-main">
             <aside className="kd-left" aria-label="진영전과 이야기">
               <section className="kd-card kd-war">
@@ -93,20 +95,22 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
               </section>
             </aside>
             <div className="kd-feed">
-              {(q || nation) && (
+              {hasCond && (
                 <p style={{ margin: "0 0 14px", fontSize: 13, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
                   <b style={{ color: "#2a2025" }}>고른 조건</b>
-                  {q && <span>「{q}」</span>}
-                  {nation && <span>{r.data.nations.find((n) => n.id === nation)?.name}</span>}
+                  {q && <Link href={hrefWithout({}).replace(/([?&])q=[^&]*&?/, "$1").replace(/[?&]$/, "")} className="kd-x">「{q}」 ×</Link>}
+                  {nations.map((id) => <Link key={`n${id}`} href={hrefWithout({ nation: id })} className="kd-x" aria-label={`${r.data.nations.find((n) => n.id === id)?.name ?? id} 빼기`}>{r.data.nations.find((n) => n.id === id)?.name ?? id} ×</Link>)}
+                  {genres.map((g) => <Link key={`g${g}`} href={hrefWithout({ genre: g })} className="kd-x" aria-label={`${g} 빼기`}>{g} ×</Link>)}
+                  {works.map((w) => <Link key={`w${w}`} href={hrefWithout({ work: w })} className="kd-x" aria-label="작품 빼기">{r.data.filterWorks.find((x) => x.id === w)?.title ?? "작품"} ×</Link>)}
                   <Link href="/kingdom" style={{ color: "#574a50", textDecoration: "underline" }}>모두 지우기</Link>
                   <span style={{ marginLeft: "auto" }}>글 {r.data.posts.length}개</span>
                 </p>
               )}
               {r.data.posts.length === 0 ? (
                 <div className="kd-panel kd-empty">
-                  <b>{q || nation ? "고른 조건에 맞는 글이 아직 없어요." : "아직 올라온 글이 없어요."}</b>
-                  <span>{q || nation ? "조건을 하나 빼 보세요." : "프로듀서들이 글을 올리면 여기에 모여요."}</span>
-                  {(q || nation) && <Link href="/kingdom" className="kd-btng">조건 지우기</Link>}
+                  <b>{hasCond ? "고른 조건에 맞는 글이 아직 없어요." : "아직 올라온 글이 없어요."}</b>
+                  <span>{hasCond ? "조건을 하나 빼 보세요." : "프로듀서들이 글을 올리면 여기에 모여요."}</span>
+                  {hasCond && <Link href="/kingdom" className="kd-btng">조건 지우기</Link>}
                 </div>
               ) : (
                 <div className="kd-panel">

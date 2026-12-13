@@ -24,7 +24,7 @@ async function withWorks(posts: FanPost[], kinds: Map<string, "post" | "meme">):
 }
 
 // 글 id를 먼저 골라(조건에 맞는 것만) 같은 방식으로 읽는다
-async function pickIds(opt: { nation?: number; author?: string; kind?: "post" | "meme"; q?: string; limit: number }): Promise<{ ids: string[]; kinds: Map<string, "post" | "meme"> }> {
+async function pickIds(opt: { nations?: number[]; idIn?: string[]; author?: string; kind?: "post" | "meme"; q?: string; limit: number }): Promise<{ ids: string[]; kinds: Map<string, "post" | "meme"> }> {
   const sb = await createAuthClient();
   let authorIds: string[] | null = null;
   const q = (opt.q ?? "").trim().slice(0, 40);
@@ -34,14 +34,16 @@ async function pickIds(opt: { nation?: number; author?: string; kind?: "post" | 
       const profs = must(await sb.from("producer_profiles").select("user_id").ilike("nickname", `%${esc}%`).limit(200)) as { user_id: string }[];
       authorIds = profs.map((p) => p.user_id);
       let b = sb.from("kingdom_posts").select("id, kind").is("hidden_at", null);
-      if (opt.nation) b = b.eq("nation_id", opt.nation);
+      if (opt.nations?.length) b = b.in("nation_id", opt.nations);
+      if (opt.idIn) b = b.in("id", opt.idIn);
       if (opt.author) b = b.eq("author_id", opt.author);
       if (opt.kind) b = b.eq("kind", opt.kind);
       const byBody = must(await b.ilike("body", `%${esc}%`).order("created_at", { ascending: false }).limit(opt.limit)) as { id: string; kind: "post" | "meme" }[];
       let byNick: { id: string; kind: "post" | "meme" }[] = [];
       if (authorIds.length) {
         let c = sb.from("kingdom_posts").select("id, kind").is("hidden_at", null).in("author_id", authorIds);
-        if (opt.nation) c = c.eq("nation_id", opt.nation);
+        if (opt.nations?.length) c = c.in("nation_id", opt.nations);
+        if (opt.idIn) c = c.in("id", opt.idIn);
         if (opt.author) c = c.eq("author_id", opt.author);
         if (opt.kind) c = c.eq("kind", opt.kind);
         byNick = must(await c.order("created_at", { ascending: false }).limit(opt.limit)) as { id: string; kind: "post" | "meme" }[];
@@ -52,7 +54,8 @@ async function pickIds(opt: { nation?: number; author?: string; kind?: "post" | 
     }
   }
   let b = sb.from("kingdom_posts").select("id, kind").is("hidden_at", null).order("created_at", { ascending: false }).limit(opt.limit);
-  if (opt.nation) b = b.eq("nation_id", opt.nation);
+  if (opt.nations?.length) b = b.in("nation_id", opt.nations);
+  if (opt.idIn) b = b.in("id", opt.idIn);
   if (opt.author) b = b.eq("author_id", opt.author);
   if (opt.kind) b = b.eq("kind", opt.kind);
   const rows = must(await b) as { id: string; kind: "post" | "meme" }[];
@@ -66,9 +69,11 @@ export type KingdomData = {
   mine: { nickname: string; nation: Nation | null } | null; // 로그인한 사람의 프로듀서 프로필(없으면 null)
   hot: { id: string; title: string; count: number }[]; // 글에 많이 붙은 스토리
   posts: PostView[];
+  filterGenres: string[]; // 공개된 작품에 실제로 달린 장르 이름
+  filterWorks: { id: string; title: string }[]; // 공개된 작품
 };
 
-export async function loadKingdom(opt: { q?: string; nation?: number }): Promise<Loaded<KingdomData>> {
+export async function loadKingdom(opt: { q?: string; nations?: number[]; genres?: string[]; works?: string[] }): Promise<Loaded<KingdomData>> {
   try {
     const sb = await createAuthClient();
     const user = await getCurrentUser();
@@ -103,9 +108,26 @@ export async function loadKingdom(opt: { q?: string; nation?: number }): Promise
       hot = top.filter((t) => tt.has(t[0])).slice(0, 3).map((t) => ({ id: t[0], title: tt.get(t[0])!, count: t[1] }));
     }
 
-    const { ids, kinds } = await pickIds({ nation: opt.nation, q: opt.q, limit: 30 });
+    // 필터 창에 보일 장르·작품: 공개된 작품에서만 읽는다
+    const pub = must(await sb.from("story_works").select("id, title, genres").eq("is_published", true).order("title").limit(200)) as { id: string; title: string; genres: string[] }[];
+    const filterGenres = Array.from(new Set(pub.flatMap((w) => w.genres ?? []))).sort((a, b) => a.localeCompare(b, "ko"));
+    const filterWorks = pub.map((w) => ({ id: w.id, title: w.title }));
+
+    // 작품·장르 거름: (고른 작품) ∩ (고른 장르가 달린 작품) 에 붙은 글 번호만 통과
+    const genres = opt.genres ?? [];
+    const works = (opt.works ?? []).filter(isUuid);
+    let idIn: string[] | undefined;
+    if (genres.length || works.length) {
+      let workIds = pub.map((w) => w.id);
+      if (genres.length) workIds = pub.filter((w) => (w.genres ?? []).some((g) => genres.includes(g))).map((w) => w.id);
+      if (works.length) workIds = workIds.filter((id) => works.includes(id));
+      if (workIds.length === 0) idIn = [];
+      else idIn = Array.from(new Set((must(await sb.from("kingdom_post_works").select("post_id").in("work_id", workIds).limit(3000)) as { post_id: string }[]).map((l) => l.post_id)));
+    }
+    if (idIn && idIn.length === 0) return { ok: true, data: { nations, weekly, mine, hot, posts: [], filterGenres, filterWorks } };
+    const { ids, kinds } = await pickIds({ nations: opt.nations, idIn, q: opt.q, limit: 30 });
     const posts = ids.length ? await withWorks(await readPosts(ids, { limit: 30 }), kinds) : [];
-    return { ok: true, data: { nations, weekly, mine, hot, posts } };
+    return { ok: true, data: { nations, weekly, mine, hot, posts, filterGenres, filterWorks } };
   } catch (e) {
     return fail(e);
   }
