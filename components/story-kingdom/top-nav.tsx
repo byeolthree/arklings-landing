@@ -5,12 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 // W0 「바뀐 뒤」와 스토리 목록 시안의 상단. 스크롤해도 붙어 있고, 메뉴 아래 선은 없다.
-// 오른쪽 아이콘 셋은 시안 그대로이고, 그 오른쪽 끝의 「지금 시작하기」는 랜딩 상단 버튼이다.
+// 오른쪽 아이콘 셋은 시안 그대로다. 「지금 시작하기」는 홈(랜딩)에만 있고 여기에는 없다.
 // 로그인·알림은 이번 범위 밖이라 아이콘은 모양만 두고, 뱃지 숫자 2는 시안에 적힌 그대로다.
-// 「지금 시작하기」 모양: public/landing.html 의 .btn + .btn-primary + .nav .btn
-// (배경 #a61e5c, 흰 글자, 13px, 굵게, 최소 높이 36px, 좌우 여백 16px, 모서리 999px,
-//  테두리 1.5px #a61e5c, 그림자 0 8px 24px -10px rgba(166,30,92,.55)).
-// 가로 900px 미만에서는 랜딩이 .nav-cta 를 숨기므로 이 버튼도 숨긴다.
 
 const stroke = {
   fill: "none",
@@ -116,12 +112,6 @@ export function TopNav() {
               </span>
             </button>
           </div>
-          <Link
-            href="/planner"
-            className="hidden min-h-[36px] items-center rounded-full border-[1.5px] border-[#a61e5c] bg-[#a61e5c] px-4 text-[13px] font-bold whitespace-nowrap text-white no-underline shadow-[0_8px_24px_-10px_rgba(166,30,92,0.55)] min-[900px]:inline-flex"
-          >
-            지금 시작하기
-          </Link>
         </div>
       </div>
       {open ? (

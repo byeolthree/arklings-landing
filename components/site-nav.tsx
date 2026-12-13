@@ -8,13 +8,22 @@ import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 // 랜딩(public/landing.html)의 상단 메뉴와 같은 모양. 가운데 메뉴 글자 중 연결된 화면이 있는 것만 링크(「크리에이터」「라이브러리」), 나머지는 글자로만 둔다.
 // 순서와 글자는 시안 Main.dc.html(2026-12-09)을 그대로 따른다. 「스튜디오」는 시안에 없어 뺐고, 「킹덤」은 맨 오른쪽이다.
-// ＋ 드롭다운(등록할 곳)에서는 스토리·킹덤을 지금까지 「킹덤」이 그랬듯 글자로만 둔다(plain).
+// ＋ 드롭다운(등록할 곳)은 아래 PLUS_ITEMS를 쓴다(운영자 여부에 따라 줄과 링크가 달라진다).
 const MENU: { label: string; href?: string; plain?: boolean }[] = [
   { label: "스토리", href: "/stories", plain: true },
   { label: "프로젝트", href: "/projects" },
   { label: "크리에이터", href: "/creators" },
   { label: "라이브러리", href: "/library" },
   { label: "킹덤", href: "/kingdom", plain: true },
+];
+
+// ＋ 드롭다운 줄. 스토리는 운영자만 링크(작가 쓰기 화면이 아직 없어 일반 사용자는 글자만), 프로젝트(공고 올리기)는 운영자만 보인다.
+const PLUS_ITEMS: { label: string; href?: string; adminHref?: string; adminOnly?: boolean }[] = [
+  { label: "스토리", adminHref: "/admin/stories" },
+  { label: "프로젝트", href: "/projects/new", adminOnly: true },
+  { label: "크리에이터", href: "/portfolio/new" },
+  { label: "라이브러리", href: "/library#ai-q" },
+  { label: "킹덤", href: "/kingdom/write" },
 ];
 
 // ＋가 가는 곳: 메뉴에서 맨 위에 있는 화면. 지금은 크리에이터(/creators)다.
@@ -193,17 +202,18 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
               </Link>
               {drop === "plus" && (
                 <div className="lk-drop" role="menu" aria-label="등록할 곳">
-                  {MENU.filter((m) => m.label !== "프로젝트").map((m) =>
-                    m.href && !m.plain ? (
-                      <Link key={m.label} role="menuitem" href={m.href === "/creators" ? "/portfolio/new" : m.href} onClick={shut} aria-current={isOn(m.href) ? "page" : undefined}>
+                  {PLUS_ITEMS.filter((m) => !m.adminOnly || isAdmin).map((m) => {
+                    const href = m.adminHref && isAdmin ? m.adminHref : m.href;
+                    return href ? (
+                      <Link key={m.label} role="menuitem" href={href} onClick={shut} aria-current={isOn(href) ? "page" : undefined}>
                         {m.label}
                       </Link>
                     ) : (
                       <span key={m.label} role="presentation">
                         {m.label}
                       </span>
-                    ),
-                  )}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -291,13 +301,6 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
               )}
             </div>
           )}
-          {/* 「지금 시작하기」: 랜딩 상단 버튼과 같은 모양(명세 2장). 가로 900px 미만에서는 랜딩처럼 숨긴다 */}
-          <Link
-            href="/planner"
-            className="hidden min-h-[36px] items-center rounded-full border-[1.5px] border-[#a61e5c] bg-[#a61e5c] px-4 text-[13px] font-bold whitespace-nowrap text-white no-underline shadow-[0_8px_24px_-10px_rgba(166,30,92,0.55)] min-[900px]:inline-flex"
-          >
-            지금 시작하기
-          </Link>
         </div>
       </div>
       <nav className={`lk-menu${open ? " open" : ""}`} id="lk-menu" aria-label="모바일 메뉴" aria-hidden={!open}>

@@ -110,12 +110,6 @@ export function ProjectList({
                   </div>
                 </div>
               </details>
-              {/* 운영자에게만 보인다(isAdminUser). 예시 공고 올리기 화면으로 간다 */}
-              {isAdmin && (
-                <Link href="/projects/new" className="btn btn-primary pj-post">
-                  공고 올리기 <span aria-hidden="true">＋</span>
-                </Link>
-              )}
               {isAdmin && (
                 <Link href="/projects/mine" className="btn btn-ghost pj-post">
                   내 프로젝트
