@@ -126,7 +126,7 @@ Figma 시안은 초안이다. 시안과 랜딩이 다르면 랜딩을 따른다.
 
 기능마다 모바일과 데스크톱에서 확인한다.
 이미지 alt, 링크와 버튼의 역할, 깨진 링크, 누락 이미지, Console 오류를 확인한다.
-커밋·배포 전에 `npm run build`와 `npm run lint`를 실행한다. (테스트 도구는 아직 없다.)
+커밋·배포 전에 `npm run build`, `npm run lint`, `npm run test`를 실행한다. `npm run test`는 Vitest 단위 테스트(`tests/unit/`)로, 화면 없이 돌릴 수 있는 함수(`lib/`의 검사 규칙·주소 만들기 등)만 시험하며 서울 DB는 쓰지 않는다. `dev`에 올리거나 PR을 열면 GitHub Actions(`.github/workflows/ci.yml`)가 `npm ci → lint → build → test`를 자동으로 돈다(비밀값 없이). 화면(브라우저) 자동 테스트는 아직 없다.
 시험에는 가짜 이메일·가짜 값만 쓴다. 실제 운영 전에는 전문가 확인을 한 번 받는다.
 
 ## Git 작업 흐름

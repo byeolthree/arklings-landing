@@ -1,0 +1,25 @@
+name: CI
+
+# dev에 올릴 때와 PR을 열 때 자동으로 검사한다. 비밀값이 필요한 단계는 없다.
+on:
+  push:
+    branches: [dev]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        env:
+          # 빌드가 읽기만 하는 공개 형태의 가짜 값(진짜 값이 아님)
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.test
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+      - run: npm run test

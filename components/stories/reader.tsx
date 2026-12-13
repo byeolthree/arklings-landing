@@ -1,5 +1,6 @@
 "use client";
 
+import { readingPercent } from "@/lib/reading-progress";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { saveReadingProgress } from "@/app/actions/story-read";
@@ -49,9 +50,7 @@ export function Reader(p: Props) {
     const on = () => {
       // 띠가 헤더(68px) 아래에 붙어 고정됐는지: 고정됐을 때만 바탕을 깐다
       if (bar.current) bar.current.dataset.stuck = String(bar.current.getBoundingClientRect().top <= 68.5 && window.scrollY > 0);
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const r = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      setPct(Math.round(5 + 95 * r));
+      setPct(readingPercent(window.scrollY, document.documentElement.scrollHeight, window.innerHeight));
       if (art.current) {
         const bottom = window.scrollY + window.innerHeight;
         const nodes = art.current.querySelectorAll<HTMLElement>("[data-pg]");
