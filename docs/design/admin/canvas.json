@@ -1,0 +1,98 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-14T00:00:00Z"
+ },
+ "title": "아클링스 운영자 화면 시안",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 200,
+   "w": 1440,
+   "h": 980,
+   "title": "운영자 · 대시보드",
+   "expand": "fill"
+  },
+  "Home.dc.html": {
+   "x": 1520,
+   "y": 200,
+   "w": 1440,
+   "h": 1180,
+   "title": "운영자 · 홈 화면 관리",
+   "expand": "fill"
+  },
+  "Story.dc.html": {
+   "x": 0,
+   "y": 1560,
+   "w": 1440,
+   "h": 1240,
+   "title": "운영자 · 스토리 관리",
+   "expand": "fill"
+  },
+  "Kingdom.dc.html": {
+   "x": 1520,
+   "y": 1560,
+   "w": 1440,
+   "h": 1060,
+   "title": "운영자 · 킹덤 관리",
+   "expand": "fill"
+  },
+  "Members.dc.html": {
+   "x": 0,
+   "y": 2920,
+   "w": 1440,
+   "h": 1180,
+   "title": "운영자 · 회원·크레딧",
+   "expand": "fill"
+  },
+  "Notify.dc.html": {
+   "x": 1520,
+   "y": 2920,
+   "w": 1440,
+   "h": 1000,
+   "title": "운영자 · 알림 보내기",
+   "expand": "fill"
+  },
+  "Settings.dc.html": {
+   "x": 0,
+   "y": 4280,
+   "w": 1440,
+   "h": 1260,
+   "title": "운영자 · 앱 설정·고객센터",
+   "expand": "fill"
+  },
+  "Filters.dc.html": {
+   "x": 1520,
+   "y": 4280,
+   "w": 1440,
+   "h": 980,
+   "title": "운영자 · 필터 항목 관리",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Home.dc.html",
+  "Story.dc.html",
+  "Kingdom.dc.html",
+  "Members.dc.html",
+  "Notify.dc.html",
+  "Settings.dc.html",
+  "Filters.dc.html"
+ ],
+ "notes": {
+  "t": {
+   "x": 0,
+   "y": 0,
+   "text": "운영자 화면 시안 (앱·웹 콘텐츠와 설정)",
+   "kind": "title1",
+   "maxW": 2960
+  }
+ },
+ "designSystems": []
+}
