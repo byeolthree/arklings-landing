@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isAdminUser } from "@/lib/admin-collab";
 import { requireUser } from "@/lib/auth";
-import { loadAdminWork } from "@/lib/stories";
+import { loadAdminWork, loadTaxonomyOptions } from "@/lib/stories";
 import { EpisodeForm, WorkForm, WorkPublish } from "@/components/stories/admin-forms";
 import { CoverUpload } from "@/components/stories/cover-upload";
 
@@ -14,7 +14,7 @@ export default async function AdminWorkPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   await requireUser(`/admin/stories/${id}`);
   if (!(await isAdminUser())) notFound();
-  const r = await loadAdminWork(id);
+  const [r, tax] = await Promise.all([loadAdminWork(id), loadTaxonomyOptions()]);
   if (r.ok && !r.data) notFound();
   if (!r.ok) {
     return (
@@ -37,7 +37,7 @@ export default async function AdminWorkPage({ params }: { params: Promise<{ id: 
         </div>
       </div>
       <CoverUpload workId={work.id} coverPath={work.cover_path} />
-      <WorkForm work={work} nations={nations} nationIds={nationIds} />
+      <WorkForm work={work} nations={nations} nationIds={nationIds} genreOptions={tax.genres} eraOptions={tax.eras} />
       <h2 className="text-[18px] font-bold text-title">회차 ({episodes.length})</h2>
       {episodes.map((e) => (
         <div key={e.id}>

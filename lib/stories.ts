@@ -27,6 +27,12 @@ export type WorkRow = {
   is_published: boolean;
   first_published_at: string | null;
   created_at: string;
+  // 0046이 더한 칸(운영자 화면 A3). 앱이 읽는 값이라 비어 있을 수 있다.
+  era?: string | null;
+  protagonist?: "queen" | "king" | null;
+  teaser_video_path?: string | null;
+  teaser_thumb_x?: number | string | null;
+  teaser_thumb_y?: number | string | null;
 };
 
 export type WorkCard = WorkRow & {
@@ -51,7 +57,7 @@ export type EpisodeRow = {
 
 export const DAY_KO: Record<string, string> = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금", sat: "토", sun: "일" };
 
-const WORK_COLS = "id, author_id, title, synopsis, status, serial_day, genres, teaser_youtube_id, cover_path, is_published, first_published_at, created_at";
+const WORK_COLS = "id, author_id, title, synopsis, status, serial_day, genres, teaser_youtube_id, cover_path, is_published, first_published_at, created_at, era, protagonist, teaser_video_path, teaser_thumb_x, teaser_thumb_y";
 const EP_COLS = "id, work_id, episode_no, title, intro, access, published_at, paragraph_count";
 
 export const fail = (e: unknown): { ok: false; message: string } => ({
@@ -307,13 +313,15 @@ export async function readPosts(ids: string[] | null, opt: { kind?: "post" | "me
 }
 
 // ---- 운영자 화면용 읽기(공개 여부와 상관없이 운영자에게 RLS가 열어 준 것을 읽는다) ----
-export type AdminWorkRow = WorkRow & { episodeCount: number };
+export type AdminWorkRow = WorkRow & { episodeCount: number; creditTotal: number };
 export async function loadAdminWorks(): Promise<Loaded<AdminWorkRow[]>> {
   try {
     const sb = await createAuthClient();
     const rows = must(await sb.from("story_works").select(WORK_COLS).order("created_at", { ascending: false }).limit(200)) as WorkRow[];
     const eps = rows.length ? (must(await sb.from("story_episodes").select("work_id").in("work_id", rows.map((r) => r.id))) as { work_id: string }[]) : [];
-    return { ok: true, data: rows.map((r) => ({ ...r, episodeCount: eps.filter((e) => e.work_id === r.id).length })) };
+    const pops = rows.length ? (must(await sb.from("work_popularity").select("work_id, credit_total").in("work_id", rows.map((r) => r.id))) as { work_id: string; credit_total: number | string }[]) : [];
+    const credit = new Map(pops.map((p) => [p.work_id, Number(p.credit_total) || 0]));
+    return { ok: true, data: rows.map((r) => ({ ...r, episodeCount: eps.filter((e) => e.work_id === r.id).length, creditTotal: credit.get(r.id) ?? 0 })) };
   } catch (e) {
     return fail(e);
   }
@@ -345,5 +353,17 @@ export async function loadAdminWork(id: string): Promise<Loaded<AdminWorkDetail 
     };
   } catch (e) {
     return fail(e);
+  }
+}
+
+// 작품 폼에서 고를 장르·시대 목록(A8이 관리하는 taxonomy_items의 켜진 항목). 표가 비어 있으면 빈 목록이라 폼이 글자 입력으로 대신한다.
+export async function loadTaxonomyOptions(): Promise<{ genres: string[]; eras: string[] }> {
+  try {
+    const sb = await createAuthClient();
+    const r = await sb.from("taxonomy_items").select("kind, name").eq("is_active", true).order("sort_order").order("id");
+    const rows = (r.error ? [] : (r.data ?? [])) as { kind: string; name: string }[];
+    return { genres: rows.filter((x) => x.kind === "genre").map((x) => x.name), eras: rows.filter((x) => x.kind === "era").map((x) => x.name) };
+  } catch {
+    return { genres: [], eras: [] };
   }
 }

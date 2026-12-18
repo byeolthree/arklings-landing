@@ -6,12 +6,13 @@ import { getCurrentUser, isConfirmed, CONFIRM_FIRST_MESSAGE } from "@/lib/auth";
 import { createAuthClient } from "@/lib/supabase/server";
 import { checkParagraphs, koreanDbError, parseEpisode, parseWork, splitParagraphs, type Errors } from "@/lib/stories-admin";
 import { isUuid } from "@/lib/stories";
+import { audit } from "@/lib/admin/gate";
 
 // 운영자 「작품·회차 올리기」 서버 동작. 모든 동작이 맨 위에서 로그인·이메일 확인·운영자 여부를 다시 확인하고,
 // 로그인한 본인 연결(createAuthClient)로 실행해 DB 규칙(RLS: 운영자만 쓰기)이 한 번 더 막는다. 서버 전용 열쇠는 쓰지 않는다.
 export type AdminState = { ok?: boolean; message?: string; errors?: Errors; values?: Record<string, string> };
 
-type Gate = { sb: Awaited<ReturnType<typeof createAuthClient>> } | { error: string };
+type Gate = { sb: Awaited<ReturnType<typeof createAuthClient>>; userId: string } | { error: string };
 async function gate(): Promise<Gate> {
   const user = await getCurrentUser();
   if (!user) return { error: "로그인이 필요해요." };
@@ -19,7 +20,7 @@ async function gate(): Promise<Gate> {
   const sb = await createAuthClient();
   const { data, error } = await sb.rpc("app_is_admin");
   if (error || data !== true) return { error: "운영자만 쓸 수 있어요." };
-  return { sb };
+  return { sb, userId: user.id };
 }
 const str = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? (fd.get(k) as string) : "");
 const raw = (fd: FormData) => Object.fromEntries(Array.from(fd.entries()).filter(([, v]) => typeof v === "string")) as Record<string, string>;
@@ -51,6 +52,7 @@ export async function createWork(_p: AdminState, fd: FormData): Promise<AdminSta
   const ins = await g.sb.from("story_works").insert({ ...parsed.value, author_id: (await getCurrentUser())!.id }).select("id").single();
   if (ins.error || !ins.data) return { message: koreanDbError(ins.error?.message ?? ""), values: raw(fd) };
   const nErr = await saveNations(g.sb, ins.data.id, fd);
+  await audit(g, "story_works", ins.data.id, "create", { title: parsed.value.title });
   revalidatePath("/admin/stories");
   if (nErr) return { message: `작품은 저장됐지만 소속 나라 저장에 실패했어요. ${koreanDbError(nErr)}`, values: raw(fd) };
   redirect(`/admin/stories/${ins.data.id}`);
@@ -68,6 +70,7 @@ export async function updateWork(_p: AdminState, fd: FormData): Promise<AdminSta
   if (!up.data?.length) return { message: "고칠 작품을 찾지 못했어요.", values: raw(fd) };
   const nErr = await saveNations(g.sb, id, fd);
   if (nErr) return { message: koreanDbError(nErr), values: raw(fd) };
+  await audit(g, "story_works", id, "update", { title: parsed.value.title });
   revalidatePath("/admin/stories");
   revalidatePath(`/admin/stories/${id}`);
   return { ok: true, message: "작품을 저장했어요." };
@@ -82,6 +85,7 @@ export async function setWorkPublished(_p: AdminState, fd: FormData): Promise<Ad
   const up = await g.sb.from("story_works").update({ is_published: on }).eq("id", id).select("id");
   if (up.error) return { message: koreanDbError(up.error.message) };
   if (!up.data?.length) return { message: "작품을 찾지 못했어요." };
+  await audit(g, "story_works", id, "publish", { is_published: on });
   revalidatePath("/admin/stories");
   revalidatePath(`/admin/stories/${id}`);
   revalidatePath("/stories");

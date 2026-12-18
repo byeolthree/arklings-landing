@@ -13,6 +13,11 @@ export type WorkInput = {
   serial_day: string | null;
   genres: string[];
   teaser_youtube_id: string | null;
+  era: string | null;
+  protagonist: "queen" | "king" | null;
+  teaser_video_path: string | null;
+  teaser_thumb_x: number | null;
+  teaser_thumb_y: number | null;
 };
 export type EpisodeInput = { episode_no: number; title: string; intro: string; access: "free" | "pass" };
 export type Errors = Record<string, string>;
@@ -25,7 +30,14 @@ export function parseWork(fd: FormData): { value?: WorkInput; errors?: Errors } 
   const synopsis = s(fd.get("synopsis")).replace(/\r\n/g, "\n").trim();
   const status = s(fd.get("status")) === "completed" ? "completed" : "serializing";
   const day = s(fd.get("serial_day"));
-  const genres = Array.from(new Set(s(fd.get("genres")).split(/[,，\n]/).map((g) => g.trim()).filter(Boolean)));
+  // 목록에서 고른 장르(체크 칸 genre)와 글자로 적은 장르(genres)를 합친다
+  const picked = fd.getAll("genre").map((v) => (typeof v === "string" ? v.trim() : "")).filter(Boolean);
+  const genres = Array.from(new Set([...picked, ...s(fd.get("genres")).split(/[,，\n]/).map((g) => g.trim()).filter(Boolean)]));
+  const era = s(fd.get("era")).trim();
+  const protagonist = s(fd.get("protagonist"));
+  const video = s(fd.get("teaser_video_path")).trim();
+  const tx = s(fd.get("teaser_thumb_x")).trim();
+  const ty = s(fd.get("teaser_thumb_y")).trim();
   const teaser = s(fd.get("teaser_youtube_id")).trim();
   if (title.length < 1 || title.length > 60) errors.title = "제목은 1~60자로 적어 주세요.";
   else if (BAD_CHARS.test(title)) errors.title = "제목에 쓸 수 없는 글자(< > 또는 제어 문자)가 있어요.";
@@ -34,8 +46,15 @@ export function parseWork(fd: FormData): { value?: WorkInput; errors?: Errors } 
   if (genres.length > 13) errors.genres = "장르는 13개까지 적을 수 있어요.";
   else if (genres.some((g) => g.length > 20 || BAD_CHARS.test(g))) errors.genres = "장르 이름은 20자 이하로, < > 없이 적어 주세요.";
   if (teaser && !/^[A-Za-z0-9_-]{11}$/.test(teaser)) errors.teaser_youtube_id = "유튜브 영상 아이디는 영문·숫자·-·_ 11자예요.";
+  if (era && (era.length > 20 || BAD_CHARS.test(era))) errors.era = "시대 이름은 20자 이하로, < > 없이 적어 주세요.";
+  if (protagonist && protagonist !== "queen" && protagonist !== "king") errors.protagonist = "주인공 종류를 다시 골라 주세요.";
+  if (video && (video.length > 200 || BAD_CHARS.test(video))) errors.teaser_video_path = "영상 경로는 200자 이하로, < > 없이 적어 주세요.";
+  const unit = (v: string) => (v === "" ? null : Number(v));
+  const nx = unit(tx), ny = unit(ty);
+  if (nx !== null && !(Number.isFinite(nx) && nx >= 0 && nx <= 1)) errors.teaser_thumb_x = "가로 위치는 0~1 사이 숫자예요. (0=왼쪽, 1=오른쪽)";
+  if (ny !== null && !(Number.isFinite(ny) && ny >= 0 && ny <= 1)) errors.teaser_thumb_y = "세로 위치는 0~1 사이 숫자예요. (0=위, 1=아래)";
   if (Object.keys(errors).length) return { errors };
-  return { value: { title, synopsis, status, serial_day: status === "completed" ? null : day || null, genres, teaser_youtube_id: teaser || null } };
+  return { value: { title, synopsis, status, serial_day: status === "completed" ? null : day || null, genres, teaser_youtube_id: teaser || null, era: era || null, protagonist: (protagonist || null) as "queen" | "king" | null, teaser_video_path: video || null, teaser_thumb_x: nx, teaser_thumb_y: ny } };
 }
 
 export function parseEpisode(fd: FormData): { value?: EpisodeInput; errors?: Errors } {

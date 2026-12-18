@@ -22,7 +22,7 @@ function Msg({ s }: { s: AdminState }) {
 }
 const Err = ({ s, k }: { s: AdminState; k: string }) => (s.errors?.[k] ? <p className="mt-1 text-[12px] text-[#c83a3a]">{s.errors[k]}</p> : null);
 
-export function WorkForm({ work, nations, nationIds }: { work?: WorkRow; nations: Nation[]; nationIds?: number[] }) {
+export function WorkForm({ work, nations, nationIds, genreOptions = [], eraOptions = [] }: { work?: WorkRow; nations: Nation[]; nationIds?: number[]; genreOptions?: string[]; eraOptions?: string[] }) {
   const [s, act, pending] = useActionState(work ? updateWork : createWork, {} as AdminState);
   const v = (k: string, d: string) => s.values?.[k] ?? d;
   return (
@@ -57,15 +57,67 @@ export function WorkForm({ work, nations, nationIds }: { work?: WorkRow; nations
           <Err s={s} k="serial_day" />
         </div>
       </div>
-      <div>
-        <label className={label} htmlFor="w-genres">장르 (쉼표로 구분, 13개까지)</label>
-        <input id="w-genres" name="genres" className={input} defaultValue={v("genres", work?.genres.join(", ") ?? "")} />
+      <fieldset>
+        <legend className={label}>장르 (필터 항목 관리 목록에서 고르기, 13개까지)</legend>
+        {genreOptions.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-2">
+            {genreOptions.map((g) => (
+              <label key={g} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#e8dfe3] bg-white px-3 text-[13px]">
+                <input type="checkbox" name="genre" value={g} defaultChecked={(work?.genres ?? []).includes(g)} />
+                {g}
+              </label>
+            ))}
+          </div>
+        )}
+        <label className={label} htmlFor="w-genres">{genreOptions.length > 0 ? "목록에 없는 장르 (쉼표로 구분)" : "장르 (쉼표로 구분, 필터 항목 관리에 장르를 더하면 여기서 고를 수 있어요)"}</label>
+        <input id="w-genres" name="genres" className={input} defaultValue={v("genres", work ? work.genres.filter((g) => !genreOptions.includes(g)).join(", ") : "")} />
         <Err s={s} k="genres" />
+      </fieldset>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className={label} htmlFor="w-era">시대 배경</label>
+          {eraOptions.length > 0 ? (
+            <select id="w-era" name="era" className={input} defaultValue={v("era", work?.era ?? "")}>
+              <option value="">없음</option>
+              {work?.era && !eraOptions.includes(work.era) && <option value={work.era}>{work.era} (목록에 없음)</option>}
+              {eraOptions.map((e) => <option key={e} value={e}>{e}</option>)}
+            </select>
+          ) : (
+            <input id="w-era" name="era" className={input} defaultValue={v("era", work?.era ?? "")} />
+          )}
+          <Err s={s} k="era" />
+        </div>
+        <div>
+          <label className={label} htmlFor="w-prot">주인공 (퀸 앤 프린세스 / 킹 앤 프린스 필터)</label>
+          <select id="w-prot" name="protagonist" className={input} defaultValue={v("protagonist", work?.protagonist ?? "")}>
+            <option value="">정하지 않음</option>
+            <option value="queen">퀸 앤 프린세스</option>
+            <option value="king">킹 앤 프린스</option>
+          </select>
+          <Err s={s} k="protagonist" />
+        </div>
       </div>
       <div>
         <label className={label} htmlFor="w-teaser">티저 유튜브 영상 아이디 (11자, 비워도 됩니다)</label>
         <input id="w-teaser" name="teaser_youtube_id" className={input} defaultValue={v("teaser_youtube_id", work?.teaser_youtube_id ?? "")} />
         <Err s={s} k="teaser_youtube_id" />
+      </div>
+      <div>
+        <label className={label} htmlFor="w-tvid">티저 영상 파일 경로 (비워도 됩니다)</label>
+        <input id="w-tvid" name="teaser_video_path" className={input} defaultValue={v("teaser_video_path", work?.teaser_video_path ?? "")} />
+        <Err s={s} k="teaser_video_path" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className={label} htmlFor="w-tx">세로 썸네일 가로 위치 (0~1, 0=왼쪽)</label>
+          <input id="w-tx" name="teaser_thumb_x" inputMode="decimal" className={input} defaultValue={v("teaser_thumb_x", work?.teaser_thumb_x == null ? "" : String(work.teaser_thumb_x))} />
+          <Err s={s} k="teaser_thumb_x" />
+        </div>
+        <div>
+          <label className={label} htmlFor="w-ty">세로 썸네일 세로 위치 (0~1, 0=위)</label>
+          <input id="w-ty" name="teaser_thumb_y" inputMode="decimal" className={input} defaultValue={v("teaser_thumb_y", work?.teaser_thumb_y == null ? "" : String(work.teaser_thumb_y))} />
+          <Err s={s} k="teaser_thumb_y" />
+        </div>
       </div>
       <fieldset>
         <legend className={label}>소속 나라</legend>
