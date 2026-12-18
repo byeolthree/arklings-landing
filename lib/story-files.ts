@@ -30,3 +30,16 @@ export function isWebp(bytes: Uint8Array): boolean {
   const s = (a: number, b: number) => String.fromCharCode(...bytes.slice(a, b));
   return s(0, 4) === "RIFF" && s(8, 12) === "WEBP";
 }
+
+// 홈 배너 그림(0051): home_banners.image_path = "<uuid>.(webp|jpg|png)". 올리기는 운영자만, 읽기는 공개.
+export const HOME_BANNER_BUCKET = "home-banners";
+export const BANNER_PATH_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg|png)$/;
+export const homeBannerUrl = (imagePath: string) => publicFileUrl(HOME_BANNER_BUCKET, imagePath);
+export const MAX_BANNER_BYTES = 2 * 1024 * 1024;
+// 그림 머리글자로 종류를 알아낸다(webp·jpg·png). 아니면 null.
+export function bannerImageExt(bytes: Uint8Array): "webp" | "jpg" | "png" | null {
+  if (isWebp(bytes)) return "webp";
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpg";
+  if (bytes.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((b, i) => bytes[i] === b)) return "png";
+  return null;
+}
