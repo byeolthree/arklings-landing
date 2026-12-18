@@ -244,3 +244,11 @@
 | 운영자: 작품·회차·문단 고치기 | `/admin/stories/<작품 id>` | 예(운영자만) | **`updateWork`**, **`setWorkPublished(workId, publish)`**, **`saveEpisode(prev, formData)`**, **`setEpisodePublished(episodeId, publish)`**, **`saveParagraphs(prev, formData)`**(모두 `app/actions/admin-stories.ts`) | 작품: 위 칸 + `work_id`. 회차: `work_id`, `episode_id`(고칠 때), `episode_no`(1 이상), `title`(1~80), `intro`(300 이하), `access`(free·pass). 문단: `episode_id`, `body`(빈 줄로 문단을 나눔, 문단 하나 5000자 이하) | `story_works`·`story_work_nations`·`story_episodes`·`story_paragraphs` | 처리 뒤 같은 화면. 표지(`cover_path`) 올리기는 파일 저장소가 정해진 뒤 따로 만든다(칸 비움). 문단은 늘리거나 고치기만 되고 줄이는 것(삭제)은 이번 범위 밖 |
 
 운영자 동작은 모두 맨 위에서 로그인 → 이메일 확인 → `app_is_admin()`을 다시 확인한다. 회차 번호가 이미 있으면 DB의 「작품 안에서 번호 하나씩」 규칙이 막고 한국어 안내로 바꿔 보인다. `paragraph_count`·`published_at`·`first_published_at`은 DB 트리거가 채우므로 앱이 보내지 않는다.
+
+## 운영자 화면 A1~A8 (2026-12-18, 기준 `docs/admin-spec.md`, 인계 `docs/handoff-web-admin-2026-12-18.md`)
+
+모든 운영자 서버 동작은 `lib/admin/gate.ts`의 `gate()`로 맨 위에서 로그인 → 이메일 확인 → `app_is_admin()`을 다시 확인하고, 로그인한 본인 연결(RLS)로 실행한다. 서버 전용 열쇠는 쓰지 않는다. 표를 직접 고치는 동작은 `audit()`로 `admin_audit`에 한 줄 남긴다(SQL 함수 `admin_*`는 스스로 남긴다).
+
+| 화면 | 주소 | 로그인 필요 | 지금 DB | 부르는 처리 함수 | 입력 칸 이름 | 화면에 받는 데이터 | 이동 |
+|---|---|---|---|---|---|---|---|
+| 운영자 공통 틀 | `/admin/*` 전체 (`app/admin/layout.tsx`) | 운영자 계정에만 왼쪽 메뉴가 붙는다(아니면 틀 없이 각 화면이 404·로그인으로 처리) | `is_admin()` | 없음(공통 부품 `AdminForm`·`ActionButton`은 각 화면의 서버 동작을 부른다) | 없음 | 표 정렬·필터·쪽은 처리 함수 없이 주소 값(GET): `sort`, `dir`, `page`, `q` + 화면별 필터 칸(`lib/admin/table.ts`) | 대시보드 `/admin/dashboard`, 홈 화면 `/admin/home`, 스토리 `/admin/stories`, 킹덤 `/admin/kingdom`, 회원·크레딧 `/admin/members`, 알림 `/admin/notify`, 앱 설정 `/admin/settings`, 필터 `/admin/filters`, 협업 신청 `/admin`, 사용 기록 `/admin/usage` |
