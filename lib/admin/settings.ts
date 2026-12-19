@@ -6,6 +6,7 @@ export const STABS = [
   { id: "tickets", label: "고객 문의" },
   { id: "faq", label: "자주 묻는 질문" },
   { id: "flags", label: "앱 동작 스위치" },
+  { id: "reward", label: "공유 보상" },
 ] as const;
 export type STabId = (typeof STABS)[number]["id"];
 
@@ -82,6 +83,27 @@ export function parseAnswer(get: Get): { value?: string; error?: string } {
   const a = get("answer").trim();
   if (a.length < 1 || a.length > 3000 || BAD_BODY.test(a)) return { error: "답변은 1~3000자이고 < > 를 쓸 수 없어요." };
   return { value: a };
+}
+
+// 공유 보상 두 값(app_settings). 보상 크레딧: 0 이상 정수(0이면 지급 안 함). 하루 상한: 1 이상 정수, 비우면 제한 없음(null).
+export const SHARE_REWARD_MAX = 1000000;
+export type ShareRewardValue = { credits: number; daily_cap: number | null };
+export function parseShareReward(get: Get): { value?: ShareRewardValue; errors?: { credits?: string; daily_cap?: string } } {
+  const errors: { credits?: string; daily_cap?: string } = {};
+  const cRaw = get("credits").trim();
+  const dRaw = get("daily_cap").trim();
+  let credits = 0;
+  let cap: number | null = null;
+  if (cRaw === "") errors.credits = "금액을 적어 주세요. 지급하지 않으려면 0을 적어요.";
+  else if (!/^\d+$/.test(cRaw)) errors.credits = "0 이상의 정수(소수·음수 없이)로 적어 주세요.";
+  else if ((credits = Number(cRaw)) > SHARE_REWARD_MAX) errors.credits = `${SHARE_REWARD_MAX.toLocaleString("ko-KR")} 이하로 적어 주세요.`;
+  if (dRaw !== "") {
+    if (!/^\d+$/.test(dRaw)) errors.daily_cap = "1 이상의 정수(소수·음수 없이)로 적거나, 제한이 없으면 비워 두세요.";
+    else if ((cap = Number(dRaw)) < 1) errors.daily_cap = "1 이상으로 적거나, 제한이 없으면 비워 두세요.";
+    else if (cap > SHARE_REWARD_MAX) errors.daily_cap = `${SHARE_REWARD_MAX.toLocaleString("ko-KR")} 이하로 적어 주세요.`;
+  }
+  if (errors.credits || errors.daily_cap) return { errors };
+  return { value: { credits, daily_cap: cap } };
 }
 
 // 3일 넘게 답하지 않은 문의인지(대시보드·목록 표시용)

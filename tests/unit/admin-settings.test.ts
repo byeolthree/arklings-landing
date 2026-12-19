@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isStale, parseAnswer, parseFaq, parseLegal, parseProduct, parseText } from "@/lib/admin/settings";
+import { isStale, parseAnswer, parseFaq, parseLegal, parseProduct, parseShareReward, parseText } from "@/lib/admin/settings";
 
 const mk = (o: Record<string, string>) => (k: string) => o[k] ?? "";
 
@@ -45,5 +45,23 @@ describe("오래된 문의", () => {
     const now = new Date("2026-12-20T00:00:00Z");
     expect(isStale("2026-12-16T00:00:00Z", now)).toBe(true);
     expect(isStale("2026-12-18T00:00:00Z", now)).toBe(false);
+  });
+});
+
+describe("공유 보상 두 칸", () => {
+  it("정상 값 통과, 0은 지급 안 함, 상한 비우면 제한 없음(null)", () => {
+    expect(parseShareReward(mk({ credits: "5", daily_cap: "3" })).value).toEqual({ credits: 5, daily_cap: 3 });
+    expect(parseShareReward(mk({ credits: "0", daily_cap: "" })).value).toEqual({ credits: 0, daily_cap: null });
+  });
+  it("음수·소수·빈칸·글자를 칸별로 거른다", () => {
+    expect(parseShareReward(mk({ credits: "-1" })).errors?.credits).toBeTruthy();
+    expect(parseShareReward(mk({ credits: "1.5" })).errors?.credits).toBeTruthy();
+    expect(parseShareReward(mk({ credits: "" })).errors?.credits).toBeTruthy();
+    expect(parseShareReward(mk({ credits: "abc" })).errors?.credits).toBeTruthy();
+    expect(parseShareReward(mk({ credits: "1", daily_cap: "0" })).errors?.daily_cap).toBeTruthy();
+    expect(parseShareReward(mk({ credits: "1", daily_cap: "-2" })).errors?.daily_cap).toBeTruthy();
+    expect(parseShareReward(mk({ credits: "1", daily_cap: "2.5" })).errors?.daily_cap).toBeTruthy();
+    expect(parseShareReward(mk({ credits: "1000001" })).errors?.credits).toBeTruthy();
+    expect(parseShareReward(mk({ credits: "-1", daily_cap: "0" })).errors).toHaveProperty("daily_cap");
   });
 });

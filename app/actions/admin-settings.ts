@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { audit, dbError, gate, kstToIso, str, UUID, type AdminState } from "@/lib/admin/gate";
-import { FLAG_KEYS, parseAnswer, parseFaq, parseLegal, parseProduct, parseText } from "@/lib/admin/settings";
+import { FLAG_KEYS, parseAnswer, parseFaq, parseLegal, parseProduct, parseShareReward, parseText } from "@/lib/admin/settings";
 
 // A7 앱 설정·고객센터. 모든 동작이 맨 위에서 gate()로 로그인·이메일 확인·운영자 여부를 다시 확인한다.
 // 서버 전용 열쇠는 쓰지 않는다(로그인한 운영자 본인 연결 + RLS).
@@ -172,4 +172,21 @@ export async function setFlag(_p: AdminState, fd: FormData): Promise<AdminState>
   if (up.error) return { message: dbError(up.error.message) };
   await audit(g, "app_flags", key, "update", { enabled: on });
   return done(on ? "켰어요." : "껐어요.");
+}
+
+// 공유 보상 두 값(share_reward_credits, share_reward_daily_cap). DB 함수 admin_set_share_reward(0053)가 이 두 키만 한 번에 고친다.
+// 금액은 코드에 정해 두지 않고 운영자가 화면에서 적는다.
+export async function saveShareReward(_p: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await gate();
+  if ("error" in g) return { message: g.error };
+  const r = parseShareReward((k) => str(fd, k));
+  if (!r.value) return { message: "입력을 확인해 주세요.", errors: r.errors as Record<string, string> };
+  const rpc = await g.sb.rpc("admin_set_share_reward", { p_credits: r.value.credits, p_daily_cap: r.value.daily_cap });
+  if (rpc.error) {
+    const m = rpc.error.message.toLowerCase();
+    if (m.includes("could not find the function") || m.includes("schema cache")) return { message: "공유 보상 저장 기능이 아직 없어요. 0053 SQL이 서울 DB에 실행됐는지 확인해 주세요." };
+    return { message: dbError(rpc.error.message) };
+  }
+  await audit(g, "app_settings", "share_reward", "update", { share_reward_credits: r.value.credits, share_reward_daily_cap: r.value.daily_cap });
+  return done("저장했어요.");
 }

@@ -11,7 +11,7 @@ import { CONSENT_VERSION } from "@/lib/consent";
 import { formatKstShort } from "@/lib/time";
 import { addLegalVersion, answerTicket, deleteFaq, deleteProduct, saveFaq, saveProduct, saveText, setFaqPublished, setFlag, setProductPublished } from "@/app/actions/admin-settings";
 import { ActionButton, AdminForm } from "@/components/admin/controls";
-import { FaqFields, ProductFields, type FaqRow, type ProductRow } from "@/components/admin/settings-forms";
+import { FaqFields, ProductFields, ShareRewardForm, type FaqRow, type ProductRow } from "@/components/admin/settings-forms";
 import { area, btn2, card, input, label, Notice, Page, PageHead, Pager } from "@/components/admin/ui";
 
 export const metadata: Metadata = { title: "운영자 · 앱 설정·고객센터", robots: { index: false, follow: false } };
@@ -194,6 +194,27 @@ export default async function AdminSettingsPage({ searchParams }: { searchParams
               ))}
             </ul>
           )}
+        </section>
+      </Page>
+    );
+  }
+
+  if (tab.id === "reward") {
+    const r = await sb.from("app_settings").select("key, value, updated_at").in("key", ["share_reward_credits", "share_reward_daily_cap"]);
+    if (r.error) return fail(r.error.message);
+    const rows = new Map(((r.data ?? []) as { key: string; value: unknown; updated_at: string }[]).map((x) => [x.key, x]));
+    const num = (k: string) => { const v = rows.get(k)?.value; return typeof v === "number" ? v : null; };
+    const credits = num("share_reward_credits");
+    const cap = num("share_reward_daily_cap");
+    const last = [...rows.values()].map((x) => x.updated_at).sort().pop();
+    return (
+      <Page wide>
+        {head}{tabs}
+        <Notice>공유 링크로 가입한 사람이 생기면 링크를 만든 회원이 받는 크레딧을 정합니다. 금액은 코드에 정해 두지 않았고 여기서 적은 값을 앱이 읽습니다. 0이면 가입 경로만 기록하고 크레딧은 주지 않습니다. 하루 상한을 비우면 제한이 없습니다.</Notice>
+        <section className={card}>
+          <h2 className="mb-1 text-[16px] font-bold text-title">공유 보상 설정</h2>
+          <p className="mb-3 text-[12px]">지금 값: 보상 {credits === null ? "값 없음(0으로 봅니다)" : `${credits.toLocaleString("ko-KR")} 크레딧`} · 하루 상한 {cap === null ? "제한 없음" : `${cap.toLocaleString("ko-KR")}명`}{last ? ` · ${formatKstShort(last)} 고침` : ""}</p>
+          <ShareRewardForm key={`${credits}-${cap}-${last ?? ""}`} credits={credits} dailyCap={cap} />
         </section>
       </Page>
     );
