@@ -147,7 +147,7 @@ export default async function AdminSettingsPage({ searchParams }: { searchParams
           <button type="submit" className="inline-flex min-h-11 items-center rounded-lg bg-jaju px-5 text-[13px] font-bold text-white">조건 적용</button>
           <Link href={`${base}?tab=tickets`} className={btn2}>처음으로</Link>
         </form>
-        <Notice>답변을 저장하면 문의한 회원에게 앱 알림이 갑니다. 회원이 남긴 답변받을 이메일은 이 화면에 열지 않고, 메일 발송은 아직 연결하지 않았습니다.</Notice>
+        <Notice>답변을 저장하면 문의한 회원에게 앱 알림이 갑니다. 회원이 남긴 답변받을 이메일은 이 화면에 열지 않고, 답변을 저장하면 서버가 그 이메일로 답변 메일도 보냅니다.</Notice>
         <section className={card}>
           {rows.length === 0 ? <p className="text-[13px]">문의가 없어요.</p> : (
             <ul className="divide-y divide-[#e8dfe3]">
