@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { sendTicketReply } from "@/lib/admin/ticket-reply-mail";
 import { audit, dbError, gate, kstToIso, str, UUID, type AdminState } from "@/lib/admin/gate";
 import { FLAG_KEYS, parseAnswer, parseFaq, parseLegal, parseProduct, parseShareReward, parseText } from "@/lib/admin/settings";
 
@@ -106,7 +108,13 @@ export async function answerTicket(_p: AdminState, fd: FormData): Promise<AdminS
   if (up.error) return { message: dbError(up.error.message) };
   if (!up.data?.length) return { message: "문의를 찾지 못했어요." };
   await audit(g, "support_tickets", id, "reply", {});
-  return done("답변을 저장했어요. 회원에게는 앱 알림이 가요.");
+  // 답변 받을 이메일은 서버에서만 읽는다(화면으로 보내지 않는다). 메일은 응답 뒤에 보내며 실패해도 저장은 그대로다.
+  const answer = r.value;
+  const t = await g.sb.from("support_tickets").select("title, reply_email").eq("id", id).maybeSingle();
+  const row = t.data as { title: string; reply_email: string | null } | null;
+  const hasMail = !!row?.reply_email;
+  if (row && hasMail) after(() => sendTicketReply(row.reply_email, row.title, answer).then(() => undefined));
+  return done(hasMail ? "답변을 저장했어요. 회원에게는 앱 알림이 가고, 남긴 이메일로도 메일을 보냅니다." : "답변을 저장했어요. 회원에게는 앱 알림이 가요.");
 }
 
 // 자주 묻는 질문 --------------------------------------------------------------------------------

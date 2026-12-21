@@ -9,6 +9,7 @@ import { parseTable } from "@/lib/admin/table";
 import { formatKstShort } from "@/lib/time";
 import { deleteNotification, saveNotification, sendNotification, sendTestToMe } from "@/app/actions/admin-notify";
 import { ActionButton, AdminForm } from "@/components/admin/controls";
+import { NotifyPreview } from "@/components/admin/notify-preview";
 import { area, card, input, label, Notice, Page, PageHead, Pager } from "@/components/admin/ui";
 
 export const metadata: Metadata = { title: "운영자 · 알림 보내기", robots: { index: false, follow: false } };
@@ -60,7 +61,7 @@ export default async function AdminNotifyPage({ searchParams }: { searchParams: 
       <Notice>예약 시각이 지나도 자동으로 나가지 않습니다. 목록에서 「보내기」를 눌러야 나갑니다. 보낸 알림은 고치거나 지울 수 없고, 보내기 전 줄만 고치고 지울 수 있어요. 기기 푸시는 아직 연결하지 않았고 앱 안 알림 목록만 채웁니다.</Notice>
       <section className={card} aria-labelledby="nn-h">
         <h2 id="nn-h" className="mb-3 text-[16px] font-bold text-title">새 알림</h2>
-        <NewForm works={wk} />
+        <div id="nw-wrap" className="grid gap-6"><NewForm works={wk} /><NotifyPreview formId="nw-wrap" /></div>
       </section>
       <section className={card} aria-labelledby="hl-h">
         <h2 id="hl-h" className="mb-3 text-[16px] font-bold text-title">알림 이력 ({list.count ?? 0})</h2>
