@@ -228,7 +228,7 @@ create trigger kingdom_comments_notify
   after insert on public.kingdom_comments
   for each row execute function public.notify_comment();
 
--- 5-3) 내 글에 좋아요가 눌리면(같은 사람이 취소·다시 누르기를 되풀이해도 한 글에 하루 한 번만) --------------------
+-- 5-3) 내 글에 좋아요가 눌리면 글 주인에게 알림(글 주인 한 사람에게 하루 한 번만. 어느 글·누가 눌렀는지와 상관없이 하루 안에 이미 받았으면 새로 만들지 않는다) --------------------
 create or replace function public.notify_like() returns trigger
 language plpgsql
 security definer

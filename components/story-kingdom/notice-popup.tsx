@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import type { PassProductView } from "@/lib/passes";
 
 export type NoticeKind = "login" | "ticket" | "credit";
 
@@ -22,8 +23,11 @@ const btnG =
 const btnP =
   "inline-flex min-h-11 min-w-[120px] cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[#a61e5c] bg-[#a61e5c] px-5 text-[14px] font-bold text-white no-underline shadow-[0_8px_24px_-10px_rgba(166,30,92,0.55)]";
 
-export function NoticeCard({ kind, onDismiss }: { kind: NoticeKind; onDismiss?: () => void }) {
+// products: 이용권 안내에서만 쓴다. undefined면 상품 줄을 그리지 않고(시안 배치), 빈 배열·null이면 「준비 중」.
+export function NoticeCard({ kind, onDismiss, products }: { kind: NoticeKind; onDismiss?: () => void; products?: PassProductView[] | null }) {
   const dismiss = onDismiss ?? (() => undefined);
+  const showProducts = kind === "ticket" && products !== undefined;
+  const none = !products || products.length === 0;
   return (
     <div
       role="dialog"
@@ -31,7 +35,22 @@ export function NoticeCard({ kind, onDismiss }: { kind: NoticeKind; onDismiss?: 
       aria-label={LABEL[kind]}
       className="box-border w-[320px] rounded-[18px] bg-white px-6 pt-8 pb-6 text-center shadow-[0_30px_60px_-30px_rgba(42,32,37,0.5)]"
     >
-      <p className="mb-6 text-[15px] leading-[1.7] whitespace-pre-line text-[#2a2025]">{COPY[kind]}</p>
+      <p className={`${showProducts ? "mb-4" : "mb-6"} text-[15px] leading-[1.7] whitespace-pre-line text-[#2a2025]`}>{COPY[kind]}</p>
+      {showProducts && (
+        <div className="mb-6 text-[13px] leading-[1.6] text-[#574a50]">
+          {none ? (
+            <p>이용권 준비 중이에요.</p>
+          ) : (
+            <ul className="m-0 grid list-none gap-1 p-0">
+              {products!.map((p) => (
+                <li key={p.id}>
+                  <b className="text-[#2a2025]">{p.name}</b> · {p.priceText} · {p.periodText}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <div className="flex justify-center gap-2">
         {kind === "credit" ? (
           <button type="button" onClick={dismiss} className={btnP}>
@@ -47,7 +66,7 @@ export function NoticeCard({ kind, onDismiss }: { kind: NoticeKind; onDismiss?: 
                 로그인
               </Link>
             ) : (
-              <button type="button" className={btnP}>
+              <button type="button" className={`${btnP} disabled:cursor-not-allowed disabled:opacity-50`} disabled={showProducts && none}>
                 이용권 사기
               </button>
             )}
@@ -58,7 +77,7 @@ export function NoticeCard({ kind, onDismiss }: { kind: NoticeKind; onDismiss?: 
   );
 }
 
-export function NoticeDialog({ kind, onClose }: { kind: NoticeKind; onClose: () => void }) {
+export function NoticeDialog({ kind, onClose, products }: { kind: NoticeKind; onClose: () => void; products?: PassProductView[] | null }) {
   const closeRef = useRef(onClose);
   const returnTo = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -99,7 +118,7 @@ export function NoticeDialog({ kind, onClose }: { kind: NoticeKind; onClose: () 
       }}
     >
       <div id="notice-dialog">
-        <NoticeCard kind={kind} onDismiss={() => closeRef.current()} />
+        <NoticeCard kind={kind} products={products} onDismiss={() => closeRef.current()} />
       </div>
     </div>
   );

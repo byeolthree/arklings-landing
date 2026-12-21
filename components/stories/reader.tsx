@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { saveReadingProgress } from "@/app/actions/story-read";
 import { Flower } from "@/components/stories/flower";
 import { LockIcon } from "@/components/stories/shared";
+import { NoticeDialog, type NoticeKind } from "@/components/story-kingdom/notice-popup";
+import type { PassProductView } from "@/lib/passes";
 import type { NextEpisode } from "@/lib/stories";
 import "@/components/stories/reader.css";
 
@@ -19,6 +21,8 @@ type Props = {
   dateText: string;
   paragraphs: { paragraph_no: number; body: string }[];
   locked: boolean;
+  noticeKind: NoticeKind | null; // 잠긴 회차에 들어오면 열리는 안내 팝업(W4)의 종류
+  products: PassProductView[] | null;
   prevNo: number | null;
   nextNo: number | null;
   nextEpisodes: NextEpisode[];
@@ -41,6 +45,7 @@ export function Reader(p: Props) {
   const [pct, setPct] = useState(5);
   const [page, setPage] = useState(1);
   const [note, setNote] = useState("");
+  const [notice, setNotice] = useState(p.locked && p.noticeKind !== null);
   const art = useRef<HTMLElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const seen = useRef({ max: 0, last: 0, sent: 0, secs: 0 });
@@ -115,6 +120,7 @@ export function Reader(p: Props) {
   return (
     <div className="rd">
       <Flower />
+      {notice && p.noticeKind && <NoticeDialog kind={p.noticeKind} products={p.products} onClose={() => setNotice(false)} />}
       <section className="rd-hero">
         <div className="back">
           <div>

@@ -6,6 +6,9 @@ import { FanTabs } from "@/components/stories/fan-tabs";
 import { GenreChip, LoadError, LockIcon, NationChip, serialLine, ytThumb } from "@/components/stories/shared";
 import { ShareButton } from "@/components/stories/share-button";
 import { TeaserPlayer } from "@/components/stories/teaser";
+import { LockedRow } from "@/components/stories/locked-gate";
+import { getCurrentUser } from "@/lib/auth";
+import { loadPassProducts } from "@/lib/passes";
 import { loadEpisodePage, loadStoryHome } from "@/lib/stories";
 import "@/components/stories/stories.css";
 
@@ -32,6 +35,7 @@ export default async function StoryHomePage({ params, searchParams }: { params: 
   if (!r.ok) return <div className="sk"><div className="sk-main" style={{ paddingTop: 80 }}><LoadError message={r.message} /></div></div>;
   if (!r.data) notFound();
   const { work, related, memes, unlockedEpisodeIds } = r.data;
+  const [user, products] = await Promise.all([getCurrentUser(), loadPassProducts()]);
   const total = work.publishedEpisodeCount;
   const pages = Math.max(1, Math.ceil(total / PER));
   const page = Number.isInteger(pageRaw) && pageRaw >= 1 ? Math.min(pageRaw, pages) : 1;
@@ -113,7 +117,7 @@ export default async function StoryHomePage({ params, searchParams }: { params: 
                     {canRead ? (
                       <Link href={`/stories/${id}/read/${e.episode_no}`} className="row">{inner}</Link>
                     ) : (
-                      <div className="row" aria-disabled="true" title="잠긴 회차">{inner}</div>
+                      <LockedRow kind={user ? "ticket" : "login"} products={products}>{inner}</LockedRow>
                     )}
                   </li>
                 );

@@ -317,9 +317,22 @@ export type AdminWorkRow = WorkRow & { episodeCount: number; creditTotal: number
 export async function loadAdminWorks(): Promise<Loaded<AdminWorkRow[]>> {
   try {
     const sb = await createAuthClient();
-    const rows = must(await sb.from("story_works").select(WORK_COLS).order("created_at", { ascending: false }).limit(200)) as WorkRow[];
-    const eps = rows.length ? (must(await sb.from("story_episodes").select("work_id").in("work_id", rows.map((r) => r.id))) as { work_id: string }[]) : [];
-    const pops = rows.length ? (must(await sb.from("work_popularity").select("work_id, credit_total").in("work_id", rows.map((r) => r.id))) as { work_id: string; credit_total: number | string }[]) : [];
+    // 작품 수 제한 없이 전부 읽는다(500개씩 이어서). 쪽 나누기는 화면(20개씩)이 한다.
+    const rows: WorkRow[] = [];
+    for (let from = 0; ; from += 500) {
+      const part = must(await sb.from("story_works").select(WORK_COLS).order("created_at", { ascending: false }).order("id").range(from, from + 499)) as WorkRow[];
+      rows.push(...part);
+      if (part.length < 500) break;
+    }
+    // 회차·인기 표는 작품 번호를 주소에 싣고 읽으므로 100개씩 나눠 읽는다.
+    const ids = rows.map((r) => r.id);
+    const eps: { work_id: string }[] = [];
+    const pops: { work_id: string; credit_total: number | string }[] = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      const part = ids.slice(i, i + 100);
+      eps.push(...(must(await sb.from("story_episodes").select("work_id").in("work_id", part).limit(20000)) as { work_id: string }[]));
+      pops.push(...(must(await sb.from("work_popularity").select("work_id, credit_total").in("work_id", part)) as { work_id: string; credit_total: number | string }[]));
+    }
     const credit = new Map(pops.map((p) => [p.work_id, Number(p.credit_total) || 0]));
     return { ok: true, data: rows.map((r) => ({ ...r, episodeCount: eps.filter((e) => e.work_id === r.id).length, creditTotal: credit.get(r.id) ?? 0 })) };
   } catch (e) {

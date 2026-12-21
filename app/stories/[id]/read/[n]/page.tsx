@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Reader } from "@/components/stories/reader";
 import { LoadError } from "@/components/stories/shared";
 import { getCurrentUser, isConfirmed } from "@/lib/auth";
+import { loadPassProducts } from "@/lib/passes";
 import { loadReadData } from "@/lib/stories";
 import { formatKstDate } from "@/lib/time";
 import "@/components/stories/stories.css";
@@ -23,7 +24,7 @@ export default async function ReadPage({ params }: { params: Params }) {
   if (!r.ok) return <div className="sk"><div className="sk-main" style={{ paddingTop: 80 }}><LoadError message={r.message} /></div></div>;
   if (!r.data) notFound();
   const d = r.data;
-  const user = await getCurrentUser();
+  const [user, products] = await Promise.all([getCurrentUser(), d.locked ? loadPassProducts() : Promise.resolve(null)]);
   return (
     <Reader
       workId={d.work.id}
@@ -35,6 +36,8 @@ export default async function ReadPage({ params }: { params: Params }) {
       dateText={d.episode.published_at ? formatKstDate(d.episode.published_at) : ""}
       paragraphs={d.paragraphs}
       locked={d.locked}
+      noticeKind={d.locked ? (user ? "ticket" : "login") : null}
+      products={products}
       prevNo={d.prevNo}
       nextNo={d.nextNo}
       nextEpisodes={d.nextEpisodes}

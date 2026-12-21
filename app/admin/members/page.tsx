@@ -33,14 +33,15 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
   const base = "/admin/members";
   const sel = UUID.test(q.f.user) ? q.f.user : "";
 
-  const [mem, today, refunds, failed] = await Promise.all([
+  const [mem, today, refunds, failed, total] = await Promise.all([
     sb.rpc("admin_list_members", { p_search: safeLike(q.q) || null, p_limit: SIZE + 1, p_offset: (q.page - 1) * SIZE }),
     sb.rpc("admin_count_signups_today"),
     sb.from("refund_requests").select("id, reason, detail, status, created_at, order_id").order("created_at", { ascending: false }).limit(30),
     sb.from("pass_orders").select("id, amount_won, pass_count, created_at").eq("status", "failed").order("created_at", { ascending: false }).limit(20),
+    sb.from("profiles").select("id", { count: "exact", head: true }),
   ]);
   const head = <PageHead title="운영자 · 회원·크레딧" desc="회원의 크레딧·이용권을 지급·회수하고, 환불 요청과 결제 실패를 봅니다." />;
-  const err = mem.error ?? today.error ?? refunds.error ?? failed.error;
+  const err = mem.error ?? today.error ?? refunds.error ?? failed.error ?? total.error;
   if (err) return <Page wide>{head}<Notice tone="error">{dbError(err.message)}</Notice></Page>;
   const all = (mem.data ?? []) as Member[];
   const rows = all.slice(0, SIZE);
@@ -65,6 +66,7 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
     <Page wide>
       {head}
       <section className={`${card} flex flex-wrap gap-6`} aria-label="오늘 가입">
+        <div><p className="text-[12px]">전체 회원</p><p className="text-[22px] font-bold text-title">{total.count ?? 0}</p><p className="text-[11px]">프로필이 만들어진 회원 수</p></div>
         <div><p className="text-[12px]">오늘 가입</p><p className="text-[22px] font-bold text-title">{t.total}</p></div>
         <div><p className="text-[12px]">이메일</p><p className="text-[22px] font-bold text-title">{t.via_email}</p></div>
         <div><p className="text-[12px]">소셜</p><p className="text-[22px] font-bold text-title">{t.via_social}</p></div>
