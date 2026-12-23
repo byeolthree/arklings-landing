@@ -43,3 +43,15 @@ export function bannerImageExt(bytes: Uint8Array): "webp" | "jpg" | "png" | null
   if (bytes.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((b, i) => bytes[i] === b)) return "png";
   return null;
 }
+
+// 하이라이트 영상(0057): home_banners.video_path에 이 보관함의 공개 주소(또는 다른 https 주소)를 적는다. 올리기·지우기는 운영자만.
+export const HOME_VIDEO_BUCKET = "home-videos";
+export const MAX_HOME_VIDEO_BYTES = 50 * 1024 * 1024;
+export const homeVideoUrl = (name: string) => publicFileUrl(HOME_VIDEO_BUCKET, name);
+// 주소가 우리 영상 보관함의 파일이면 파일 이름을, 아니면 null
+export function homeVideoName(url: string | null | undefined): string | null {
+  const head = publicFileUrl(HOME_VIDEO_BUCKET, "");
+  if (!url || !url.startsWith(head)) return null;
+  const name = url.slice(head.length);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.mp4$/.test(name) ? name : null;
+}

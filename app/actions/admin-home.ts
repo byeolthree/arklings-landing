@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { audit, dbError, gate, str, type AdminState } from "@/lib/admin/gate";
 import { BANNER_KINDS, parseBanner, parseOrder, RESUME_TEXT_KEY, type BannerKind } from "@/lib/admin/home";
-import { bannerImageExt, HOME_BANNER_BUCKET, MAX_BANNER_BYTES } from "@/lib/story-files";
+import { bannerImageExt, HOME_BANNER_BUCKET, HOME_VIDEO_BUCKET, homeVideoName, homeVideoUrl, MAX_BANNER_BYTES } from "@/lib/story-files";
 
 // A2 홈 화면 관리. 모든 동작이 맨 위에서 gate()로 로그인·이메일 확인·운영자 여부를 다시 확인한다.
 // 서버 전용 열쇠는 쓰지 않는다(로그인한 운영자 본인 연결 + RLS + 보관함 규칙 0051).
@@ -25,6 +25,16 @@ async function readImage(fd: FormData): Promise<{ none: true } | { bytes: Uint8A
 }
 const MIME = { webp: "image/webp", jpg: "image/jpeg", png: "image/png" } as const;
 
+// 영상은 4.5MB 요청 한도 때문에 브라우저가 보관함에 직접 올린다. 여기서는 운영자 확인 뒤 1회용 올리기 자리만 만든다.
+export async function prepareHomeVideo(): Promise<{ path: string; token: string; url: string } | { error: string }> {
+  const g = await gate();
+  if ("error" in g) return { error: g.error };
+  const path = `${crypto.randomUUID()}.mp4`;
+  const r = await g.sb.storage.from(HOME_VIDEO_BUCKET).createSignedUploadUrl(path);
+  if (r.error || !r.data) return { error: "영상을 올릴 자리를 만들지 못했어요. 보관함(0057 SQL)이 실행됐는지 확인해 주세요." };
+  return { path, token: r.data.token, url: homeVideoUrl(path) };
+}
+
 export async function saveBanner(_p: AdminState, fd: FormData): Promise<AdminState> {
   const g = await gate();
   if ("error" in g) return { message: g.error };
@@ -37,12 +47,14 @@ export async function saveBanner(_p: AdminState, fd: FormData): Promise<AdminSta
   if ("error" in img) return { message: img.error };
 
   let oldImage: string | null = null;
+  let oldVideo: string | null = null;
   let kindSame = true;
   if (id) {
-    const cur = await g.sb.from("home_banners").select("image_path, kind").eq("id", id).limit(1);
-    const row = cur.data?.[0] as { image_path: string | null; kind: BannerKind } | undefined;
+    const cur = await g.sb.from("home_banners").select("image_path, video_path, kind").eq("id", id).limit(1);
+    const row = cur.data?.[0] as { image_path: string | null; video_path: string | null; kind: BannerKind } | undefined;
     if (cur.error || !row) return { message: "배너를 찾지 못했어요." };
     oldImage = row.image_path;
+    oldVideo = homeVideoName(row.video_path);
     // 종류를 바꿀 수 있는 것은 공지↔이벤트뿐이다(칸 구성이 다른 종류로는 못 바꾼다)
     const bannerKinds = ["notice", "event"];
     kindSame = row.kind === v.kind || (bannerKinds.includes(row.kind) && bannerKinds.includes(v.kind));
@@ -77,6 +89,7 @@ export async function saveBanner(_p: AdminState, fd: FormData): Promise<AdminSta
     savedId = String(ins.data.id);
   }
   if (oldImage && oldImage !== imagePath) await g.sb.storage.from(HOME_BANNER_BUCKET).remove([oldImage]);
+  if (oldVideo && oldVideo !== homeVideoName(v.video_path)) await g.sb.storage.from(HOME_VIDEO_BUCKET).remove([oldVideo]);
   await audit(g, "home_banners", savedId, id ? "update" : "create", { kind: v.kind, title: v.title });
   return done(id ? "저장했어요." : "배너를 더했어요. 처음에는 숨김 상태예요. 목록에서 「게시」를 눌러야 앱에 나와요.");
 }
@@ -100,13 +113,15 @@ export async function deleteBanner(_p: AdminState, fd: FormData): Promise<AdminS
   if ("error" in g) return { message: g.error };
   const id = str(fd, "id");
   if (!UUID.test(id)) return { message: "배너 번호가 올바르지 않아요." };
-  const cur = await g.sb.from("home_banners").select("is_published, image_path, title, kind").eq("id", id).limit(1);
-  const row = cur.data?.[0] as { is_published: boolean; image_path: string | null; title: string; kind: string } | undefined;
+  const cur = await g.sb.from("home_banners").select("is_published, image_path, video_path, title, kind").eq("id", id).limit(1);
+  const row = cur.data?.[0] as { is_published: boolean; image_path: string | null; video_path: string | null; title: string; kind: string } | undefined;
   if (cur.error || !row) return { message: "배너를 찾지 못했어요." };
   if (row.is_published) return { message: "먼저 숨기고 나서 지울 수 있어요." };
   const del = await g.sb.from("home_banners").delete().eq("id", id).select("id");
   if (del.error) return { message: dbError(del.error.message) };
   if (row.image_path) await g.sb.storage.from(HOME_BANNER_BUCKET).remove([row.image_path]);
+  const video = homeVideoName(row.video_path);
+  if (video) await g.sb.storage.from(HOME_VIDEO_BUCKET).remove([video]);
   await audit(g, "home_banners", id, "delete", { kind: row.kind, title: row.title });
   return done("지웠어요.");
 }

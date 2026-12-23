@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { deleteBanner, reorderBanners, saveBanner, saveResumeText, setBannerPublished } from "@/app/actions/admin-home";
+import { createClient } from "@supabase/supabase-js";
+import { deleteBanner, prepareHomeVideo, reorderBanners, saveBanner, saveResumeText, setBannerPublished } from "@/app/actions/admin-home";
+import { HOME_VIDEO_BUCKET, MAX_HOME_VIDEO_BYTES } from "@/lib/story-files";
 import { QA_MAX, type BannerKind, type BannerStatus } from "@/lib/admin/home";
 import { ActionButton, AdminForm } from "./controls";
 import { area, btnSmall, input, label } from "./ui";
@@ -86,6 +88,40 @@ const dt = (id: string, name: string, text: string, v: string) => (
   </div>
 );
 
+// 영상: 파일(mp4)을 고르면 보관함에 올리고 주소 칸을 채운다. 주소를 직접 적어도 된다.
+function VideoField({ initial }: { initial: string }) {
+  const [url, setUrl] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const upload = async (f: File) => {
+    if (f.type !== "video/mp4") return setMsg({ ok: false, text: "mp4 영상만 올릴 수 있어요." });
+    if (f.size > MAX_HOME_VIDEO_BYTES) return setMsg({ ok: false, text: "영상은 50MB 이하로 올려 주세요." });
+    setBusy(true);
+    setMsg({ ok: true, text: "영상을 올리는 중…" });
+    try {
+      const slot = await prepareHomeVideo();
+      if ("error" in slot) return setMsg({ ok: false, text: slot.error });
+      const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+      const up = await sb.storage.from(HOME_VIDEO_BUCKET).uploadToSignedUrl(slot.path, slot.token, f, { contentType: f.type });
+      if (up.error) return setMsg({ ok: false, text: "영상을 올리지 못했어요. 잠시 뒤에 다시 시도해 주세요." });
+      setUrl(slot.url);
+      setMsg({ ok: true, text: "영상을 올렸어요. 아래 버튼을 눌러야 저장돼요." });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="grid gap-2">
+      <div>
+        <label className={label} htmlFor="bf-vf">영상 파일 (mp4, 50MB 이하)</label>
+        <input id="bf-vf" type="file" accept="video/mp4" disabled={busy} className="text-[13px]" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
+        {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-1 text-[12px] ${msg.ok ? "text-[#16794b]" : "text-[#c83a3a]"}`}>{msg.text}</p>}
+      </div>
+      <div><label className={label} htmlFor="bf-v">가로 영상 주소 (파일을 올리면 자동으로 채워져요)</label><input id="bf-v" name="video_path" maxLength={200} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" className={input} /></div>
+    </div>
+  );
+}
+
 // 칸 + 오른쪽 앱 모양 미리보기. edit가 있으면 고치기, 없으면 새로 만들기.
 export function BannerForm({ tab, kind, edit, works }: { tab: string; kind: BannerKind; edit: BannerRow | null; works: WorkOpt[] }) {
   const [k, setK] = useState<BannerKind>(edit?.kind ?? kind);
@@ -117,7 +153,7 @@ export function BannerForm({ tab, kind, edit, works }: { tab: string; kind: Bann
         {isBanner && <div className="grid gap-4 sm:grid-cols-2">{dt("bf-s", "starts_at", "노출 시작 (한국 시간, 비우면 바로)", edit?.starts_at ?? "")}{dt("bf-e", "ends_at", "노출 끝 (비우면 계속)", edit?.ends_at ?? "")}</div>}
         {k === "highlight" && (
           <>
-            <div><label className={label} htmlFor="bf-v">가로 영상 주소 (https://…, 파일은 올리지 않아요)</label><input id="bf-v" name="video_path" maxLength={200} defaultValue={edit?.video_path ?? ""} placeholder="https://youtu.be/…" className={input} /></div>
+            <VideoField initial={edit?.video_path ?? ""} />
             <div className="grid gap-4 sm:grid-cols-2">
               <div><label className={label} htmlFor="bf-tx">세로 썸네일 위치 가로 (0~1, 0.5 = 가운데)</label><input id="bf-tx" name="thumb_x" inputMode="decimal" defaultValue={edit?.thumb_x ?? ""} className={input} /></div>
               <div><label className={label} htmlFor="bf-ty">세로 썸네일 위치 세로 (0~1)</label><input id="bf-ty" name="thumb_y" inputMode="decimal" defaultValue={edit?.thumb_y ?? ""} className={input} /></div>

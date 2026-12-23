@@ -81,11 +81,11 @@ export default async function AdminHomePage({ searchParams }: { searchParams: SP
       <Notice>순서는 줄을 끌어서 바꿉니다(↑↓ 버튼도 됩니다). 처음 더한 줄은 숨김 상태이고, 「게시」를 눌러야 앱에 나옵니다. 숨긴 줄만 지울 수 있어요.</Notice>
       <section className={card} aria-labelledby="l-h">
         <h2 id="l-h" className="mb-3 text-[16px] font-bold text-title">{tab.label} 목록</h2>
-        <BannerList rows={rows} kinds={kinds} tab={tab.id as TabId} />
+        <BannerList key={tab.id} rows={rows} kinds={kinds} tab={tab.id as TabId} />
       </section>
       <section className={card} aria-labelledby="f-h">
         <h2 id="f-h" className="mb-3 text-[16px] font-bold text-title">{edit ? `고치기 · ${edit.title}` : "새로 더하기"}</h2>
-        {editId && !edit ? <Notice tone="error">고칠 줄을 찾지 못했어요.</Notice> : <BannerForm tab={tab.id} kind={kinds[0]} edit={edit} works={works} />}
+        {editId && !edit ? <Notice tone="error">고칠 줄을 찾지 못했어요.</Notice> : <BannerForm key={`${tab.id}:${edit?.id ?? "new"}`} tab={tab.id} kind={kinds[0]} edit={edit} works={works} />}
       </section>
     </Page>
   );

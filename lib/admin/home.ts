@@ -60,7 +60,7 @@ export function parseBanner(get: Get): { value?: BannerValue; error?: string } {
   let ty: number | null = null;
   if (kind === "highlight") {
     video = get("video_path").trim() || null;
-    if (video && !isHttps(video)) return { error: "영상은 파일을 올리지 않고 https:// 로 시작하는 주소만 받아요." };
+    if (video && !isHttps(video)) return { error: "영상 주소는 https:// 로 시작해야 해요." };
     const nx = get("thumb_x").trim();
     const ny = get("thumb_y").trim();
     if (nx || ny) {
