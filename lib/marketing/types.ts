@@ -1,12 +1,13 @@
-// 마케팅(운영자 「마케팅」 메뉴)에서 화면과 서버가 함께 쓰는 이름과 모양. DB(0058)의 허용 값과 같은 이름이어야 한다.
-export const CHANNELS = ["instagram", "threads", "youtube", "naver", "tistory"] as const;
+// 창작자 「내 작품」의 배포함·성적판·조정 기록·수요 알아보기에서 화면과 서버가 함께 쓰는 이름과 모양. DB(0058·0060)의 허용 값과 같은 이름이어야 한다.
+// 채널은 2026-12-25 사용자 결정: 네이버 블로그·티스토리는 빼고 X를 넣었다(예전 자료는 DB에 남아 있고 화면에서만 뺀다).
+export const CHANNELS = ["instagram", "threads", "x", "youtube"] as const;
 export type Channel = (typeof CHANNELS)[number];
-export const CHANNEL_LABEL: Record<Channel, string> = { instagram: "인스타그램", threads: "스레드(Threads)", youtube: "유튜브", naver: "네이버 블로그", tistory: "티스토리" };
+export const CHANNEL_LABEL: Record<Channel, string> = { instagram: "인스타그램", threads: "스레드(Threads)", x: "X", youtube: "유튜브" };
 export const isChannel = (v: unknown): v is Channel => typeof v === "string" && (CHANNELS as readonly string[]).includes(v);
 
 export const METRICS = ["inflow", "complete", "next", "fan", "revisit"] as const;
 export type Metric = (typeof METRICS)[number];
-export const METRIC_LABEL: Record<Metric, string> = { inflow: "유입률", complete: "감상 완료율", next: "이어보기율", fan: "팬 전환율", revisit: "재방문율" };
+export const METRIC_LABEL: Record<Metric, string> = { inflow: "채널에서 온 비율", complete: "끝까지 본 비율", next: "다음 회차로 간 비율", fan: "가입한 비율", revisit: "다시 온 비율" };
 // 숫자가 무엇을 무엇으로 나눈 것인지. 화면에 그대로 보인다
 export const METRIC_MEANING: Record<Metric, string> = {
   inflow: "채널에서 본 횟수 중 링크를 눌러 온 방문",

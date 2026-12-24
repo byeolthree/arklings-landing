@@ -10,6 +10,7 @@ import { TeaserPlayer } from "@/components/stories/teaser";
 import { LockedRow } from "@/components/stories/locked-gate";
 import { getCurrentUser } from "@/lib/auth";
 import { loadPassProducts } from "@/lib/passes";
+import { loadTagline } from "@/lib/marketing/load";
 import { loadEpisodePage, loadStoryHome } from "@/lib/stories";
 import { sharePreview } from "@/lib/share-preview";
 import "@/components/stories/stories.css";
@@ -38,7 +39,7 @@ export default async function StoryHomePage({ params, searchParams }: { params: 
   if (!r.ok) return <div className="sk"><div className="sk-main" style={{ paddingTop: 80 }}><LoadError message={r.message} /></div></div>;
   if (!r.data) notFound();
   const { work, related, memes, unlockedEpisodeIds } = r.data;
-  const [user, products] = await Promise.all([getCurrentUser(), loadPassProducts()]);
+  const [user, products, tagline] = await Promise.all([getCurrentUser(), loadPassProducts(), loadTagline(id)]);
   const total = work.publishedEpisodeCount;
   const pages = Math.max(1, Math.ceil(total / PER));
   const page = Number.isInteger(pageRaw) && pageRaw >= 1 ? Math.min(pageRaw, pages) : 1;
@@ -65,6 +66,7 @@ export default async function StoryHomePage({ params, searchParams }: { params: 
             <div style={{ minWidth: 0 }}>
               <p style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 700, color: "#fff" }}>{serialLine(work, true)}</p>
               <h1 className="serif">{work.title}</h1>
+              {tagline && <p style={{ margin: "8px 0 0", fontSize: 16, color: "#fff" }}>{tagline}</p>}
               {work.authorName && <p style={{ margin: "8px 0 0", fontSize: 14, color: "rgba(255,255,255,.88)" }}>{work.authorName}</p>}
             </div>
             <div className="kv">

@@ -1,85 +1,52 @@
 "use server";
 
-import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { audit, dbError, gate, intOr, kstToIso, str, UUID, type AdminState, type Gate } from "@/lib/admin/gate";
-import { defaultHashtags, makeEdition } from "@/lib/marketing/editions";
-import { loadSource, needsSql, POST_COLS } from "@/lib/marketing/load";
+import { intOr, kstToIso, str, UUID, type AdminState } from "@/lib/admin/gate";
+import { distribute } from "@/lib/marketing/distribute";
+import { defaultHashtags, POST_LIMIT, threadPosts } from "@/lib/marketing/editions";
+import { loadSource, POST_COLS } from "@/lib/marketing/load";
 import { startMail } from "@/lib/marketing/mail";
 import { isQuietHour } from "@/lib/marketing/numbers";
 import { signupToken, tokenHash } from "@/lib/marketing/token";
-import { CHANNEL_LABEL, CHANNELS, DECISIONS, isChannel, isMetric, METRICS, type Channel, type ChannelRule, type DecisionKind, type Post } from "@/lib/marketing/types";
+import { CHANNEL_LABEL, CHANNELS, DECISIONS, isChannel, isMetric, METRICS, type Channel, type DecisionKind, type Post } from "@/lib/marketing/types";
 import { isMailConfigured, sendMail } from "@/lib/mail";
 import { getOrigin } from "@/lib/origin";
-import { bannerImageExt, HOME_BANNER_BUCKET, MAX_BANNER_BYTES } from "@/lib/story-files";
+import { bannerImageExt, DEMAND_IMAGE_BUCKET, MAX_BANNER_BYTES } from "@/lib/story-files";
+import { studioDbError, studioGate, type StudioGate } from "@/lib/studio";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// 운영자 「마케팅」 메뉴의 서버 동작. 모든 동작이 맨 위에서 gate()로 로그인·이메일 확인·운영자 여부를 다시 확인하고,
+// 창작자 「내 작품」의 배포함·성적판·조정 기록·수요 알아보기·프로필 링크 서버 동작. 모든 동작이 맨 위에서 studioGate()로 로그인·이메일 확인을 다시 보고,
+// 「내 작품인지·내가 만든 소개인지」는 DB 규칙(0060)이 막는다.
 // 로그인한 본인 연결(RLS)로 저장한다. 서버 전용 열쇠는 시작 소식을 보낼 때(신청한 사람의 이메일 읽기)만 쓴다.
-type G = Exclude<Gate, { error: string }>;
-const BASE = "/admin/marketing";
+type G = StudioGate;
+const BASE = "/studio";
 const done = (message: string): AdminState => {
   revalidatePath(BASE, "layout");
   return { ok: true, message };
 };
 const bad = (message: string): AdminState => ({ message });
-const db = (m: string) => bad(needsSql(m) ? "저장할 표가 아직 없어요. 0058 SQL을 먼저 실행해 주세요." : dbError(m));
+const db = (m: string) => bad(studioDbError(m));
 const text = (fd: FormData, k: string) => str(fd, k).replace(/\r\n/g, "\n").trim();
 const len = (s: string) => Array.from(s).length;
 
-const newCode = () => Array.from({ length: 7 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[randomInt(31)]).join("");
-
-async function readRules(g: G): Promise<Map<Channel, ChannelRule>> {
-  const r = await g.sb.from("mkt_channel_rules").select("channel, link_text, hashtags");
-  return new Map(((r.data ?? []) as ChannelRule[]).map((x) => [x.channel, x]));
-}
-
-// 배포함: 고른 회차(또는 작품 소개·수요 소개)를 채널마다 맞게 나눠 저장한다.
-// 아직 안 올린 판이 있으면 새로 나눠 고치고, 이미 올린 판은 건드리지 않는다. channel을 주면 그 채널만 한 번 더 만든다.
+// 배포함: 고른 회차(또는 작품 소개·수요 소개)를 채널마다 맞게 나눠 저장한다. channel을 주면 그 채널만 한 번 더 만든다.
 export async function makePosts(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await gate();
+  const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const [episode, work, demand] = ["episode", "work", "demand"].map((k) => str(fd, k));
-  const id = episode || work || demand;
-  if (!UUID.test(id)) return bad("올릴 것을 먼저 골라 주세요.");
+  if (!UUID.test(episode || work || demand)) return bad("올릴 것을 먼저 골라 주세요.");
   const only = str(fd, "channel");
   if (only && !isChannel(only)) return bad("채널을 찾지 못했어요.");
-  let s;
-  try {
-    s = await loadSource(g.sb, episode ? { episode } : work ? { work } : { demand });
-  } catch (e) {
-    return db(e instanceof Error ? e.message : "");
-  }
-  if (!s) return bad("원본을 찾지 못했어요.");
-  if (!s.src.paragraphs.length && !s.src.intro.trim()) return bad("실을 글이 없어요. 본문이나 소개를 먼저 올려 주세요.");
-  const upto = Math.min(60, Math.max(1, intOr(fd, "upto", s.src.paragraphs.length || 1)));
-  const key = episode ? "episode_id" : work ? "work_id" : "demand_id";
-  let q = g.sb.from("mkt_posts").select("id, channel, status, created_at").eq(key, id).eq("kind", s.row.kind);
-  if (only) q = q.eq("channel", only);
-  const [old, rules] = await Promise.all([q, readRules(g)]);
-  if (old.error) return db(old.error.message);
-  const rows = (old.data ?? []) as Pick<Post, "id" | "channel" | "status">[];
-  let made = 0;
-  for (const ch of only ? [only as Channel] : CHANNELS) {
-    const mine = rows.filter((r) => r.channel === ch);
-    const ready = mine.find((r) => r.status === "ready");
-    if (!only && mine.length && !ready) continue; // 이미 올린 채널은 그대로 둔다
-    const e = makeEdition(ch, s.src, upto, rules.get(ch));
-    const body = { ...s.row, channel: ch, title: e.title, parts: e.parts, caption: e.caption, hashtags: e.hashtags, updated_at: new Date().toISOString() };
-    const r = ready
-      ? await g.sb.from("mkt_posts").update(body).eq("id", ready.id).eq("status", "ready")
-      : await g.sb.from("mkt_posts").insert({ ...body, code: newCode() });
-    if (r.error) return db(r.error.message);
-    made += 1;
-  }
-  await audit(g, "mkt_posts", id, "create", { kind: s.row.kind, count: made });
-  return done(made ? "채널마다 맞게 나눴어요. 보고 고친 뒤 올려 주세요." : "모든 채널에 이미 올렸어요.");
+  const r = await distribute(g, episode ? { episode } : work ? { work } : { demand }, only ? [only as Channel] : CHANNELS, { upto: intOr(fd, "upto", 0) || undefined, again: !!only });
+  if ("db" in r) return db(r.db);
+  if ("missing" in r) return bad(r.missing === "source" ? "원본을 찾지 못했어요." : "실을 글이 없어요. 본문이나 소개를 먼저 올려 주세요.");
+  return done(r.made ? "채널마다 맞게 나눴어요. 보고 고친 뒤 올려 주세요." : "모든 채널에 이미 올렸어요.");
 }
 
 // 배포함의 카드 하나: 저장 / 올렸다고 적기 / 다음에도 이렇게 / 올리기 전으로
 export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await gate();
+  const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const id = str(fd, "id");
   if (!UUID.test(id)) return bad("게시물을 찾지 못했어요.");
@@ -111,8 +78,9 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
   if (len(title) > 120) return bad("제목은 120자까지 쓸 수 있어요.");
   if (post.channel === "youtube" && len(title) > 100) return bad("유튜브 제목은 100자까지 쓸 수 있어요.");
   if (len(caption) > 5000 || len(hashtags) > 500) return bad("소개 문구나 해시태그가 너무 길어요.");
-  const long = post.channel === "threads" ? parts.findIndex((p) => len(p) > 500) : -1;
-  if (long >= 0) return bad(`${long + 1}번째 글이 500자를 넘어요. 스레드는 글 하나에 500자까지 올릴 수 있어요.`);
+  const limit = POST_LIMIT[post.channel];
+  const long = limit ? threadPosts({ parts, caption }, "https://arklings.example/go/0000000").findIndex((p) => limit.count(p) > limit.max) : -1;
+  if (long >= 0) return bad(post.channel === "x" ? `${long + 1}번째 글이 너무 길어요. X는 글 하나에 한글 140자까지 올릴 수 있어요.` : `${long + 1}번째 글이 500자를 넘어요. 스레드는 글 하나에 500자까지 올릴 수 있어요.`);
 
   const edit = { title, parts, caption, hashtags, planned_at: planned, updated_at: new Date().toISOString() };
   const extra = act === "posted" ? { status: "posted", posted_at: new Date().toISOString(), external_url: url || null } : {};
@@ -120,32 +88,30 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
   if (r.error) return db(r.error.message);
 
   if (act === "rule") {
-    const src = await loadSource(g.sb, post.episode_id ? { episode: post.episode_id } : post.work_id ? { work: post.work_id } : { demand: post.demand_id ?? "" }).catch(() => null);
+    const src = await loadSource(g.sb, post.episode_id ? { episode: post.episode_id } : post.work_id ? { work: post.work_id } : { demand: post.demand_id ?? "" }, g.userId).catch(() => null);
     const own = new Set(src ? defaultHashtags(src.src).split(" ") : []);
-    const rule = { channel: post.channel, link_text: (caption.split("\n").filter((x) => x.trim()).pop() ?? "").slice(0, 200), hashtags: hashtags.split(" ").filter((t) => t && !own.has(t)).join(" "), updated_at: new Date().toISOString() };
+    const rule = { owner_id: g.userId, channel: post.channel, link_text: (caption.split("\n").filter((x) => x.trim()).pop() ?? "").slice(0, 200), hashtags: hashtags.split(" ").filter((t) => t && !own.has(t)).join(" "), updated_at: new Date().toISOString() };
     const up = await g.sb.from("mkt_channel_rules").upsert(rule);
     if (up.error) return db(up.error.message);
     return done(`${CHANNEL_LABEL[post.channel]} 규칙에 저장했어요. 다음에 만드는 판부터 적용돼요.`);
   }
-  if (act === "posted") await audit(g, "mkt_posts", id, "publish", { channel: post.channel });
   return done(act === "posted" ? `${CHANNEL_LABEL[post.channel]}에 올린 것으로 적었어요. 이제 이 링크로 온 방문이 성적판에 모여요.` : "저장했어요.");
 }
 
 export async function deletePost(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await gate();
+  const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const id = str(fd, "id");
   if (!UUID.test(id)) return bad("게시물을 찾지 못했어요.");
   const r = await g.sb.from("mkt_posts").delete().eq("id", id).eq("status", "ready").select("id");
   if (r.error) return db(r.error.message);
   if (!r.data?.length) return bad("이미 올린 게시물은 지울 수 없어요. 성적이 이 게시물에 모여 있어요.");
-  await audit(g, "mkt_posts", id, "delete", {});
   return done("지웠어요.");
 }
 
 // 채널이 보여 주는 조회수를 직접 적는다. 적을 때마다 한 줄씩 쌓아 기간별로 견준다.
 export async function saveViews(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await gate();
+  const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const id = str(fd, "post_id");
   const v = str(fd, "views").replace(/[,\s]/g, "");
@@ -156,7 +122,7 @@ export async function saveViews(_p: AdminState, fd: FormData): Promise<AdminStat
 }
 
 export async function saveGoals(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await gate();
+  const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const work = str(fd, "work_id");
   if (!UUID.test(work)) return bad("작품을 먼저 골라 주세요.");
@@ -181,7 +147,7 @@ export async function saveGoals(_p: AdminState, fd: FormData): Promise<AdminStat
 }
 
 export async function addChange(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await gate();
+  const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const work = str(fd, "work_id");
   const item = text(fd, "item");
@@ -196,13 +162,12 @@ export async function addChange(_p: AdminState, fd: FormData): Promise<AdminStat
   const prev = str(fd, "prev_id");
   const r = await g.sb.from("mkt_changes").insert({ work_id: work, item, metric, channel: channel || null, days, before_text: before, after_text: after, expect, prev_id: UUID.test(prev) ? prev : null }).select("id").single();
   if (r.error) return db(r.error.message);
-  await audit(g, "mkt_changes", String(r.data.id), "create", { item, metric });
   revalidatePath(BASE, "layout");
   redirect(`${BASE}/changes?work=${work}`);
 }
 
 export async function decideChange(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await gate();
+  const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const id = str(fd, "id");
   const d = str(fd, "do");
@@ -211,29 +176,28 @@ export async function decideChange(_p: AdminState, fd: FormData): Promise<AdminS
   if (r.error) return db(r.error.message);
   const c = r.data?.[0] as { work_id: string; item: string; channel: Channel | null; metric: string; before_text: string; after_text: string } | undefined;
   if (!c) return bad("이미 결정한 기록이에요.");
-  await audit(g, "mkt_changes", id, "update", { decision: d });
   if (d === "again") {
     revalidatePath(BASE, "layout");
     redirect(`${BASE}/changes?${new URLSearchParams({ work: c.work_id, new: "1", item: c.item, metric: c.metric, before: c.after_text, prev: id, ...(c.channel ? { channel: c.channel } : {}) })}`);
   }
   // 링크 문구를 바꾼 기록이면 채널 규칙도 바꾸기 전으로 돌려놓는다
   if (d === "revert" && c.channel && c.before_text && c.item === "링크 문구") {
-    const up = await g.sb.from("mkt_channel_rules").update({ link_text: c.before_text.slice(0, 200), updated_at: new Date().toISOString() }).eq("channel", c.channel);
+    const up = await g.sb.from("mkt_channel_rules").update({ link_text: c.before_text.slice(0, 200), updated_at: new Date().toISOString() }).eq("owner_id", g.userId).eq("channel", c.channel);
     if (!up.error) return done("되돌렸어요. 다음에 만드는 판부터 전의 문구를 써요. 이미 올린 게시물은 바뀌지 않아요.");
   }
   return done(d === "keep" ? "유지하기로 적었어요." : "되돌리기로 적었어요. 바꾼 것은 직접 되돌려 주세요. 이미 올린 게시물은 바뀌지 않아요.");
 }
 
 // ---- 수요 알아보기 ----
-async function uploadImage(g: G, fd: FormData): Promise<{ path: string | null } | { error: string }> {
+async function uploadImage(g: G, demand: string, fd: FormData): Promise<{ path: string | null } | { error: string }> {
   const f = fd.get("image");
   if (!(f instanceof File) || f.size === 0) return { path: null };
   if (f.size > MAX_BANNER_BYTES) return { error: "그림은 2MB까지 올릴 수 있어요. 크기를 줄여 다시 올려 주세요." };
   const bytes = new Uint8Array(await f.arrayBuffer());
   const ext = bannerImageExt(bytes);
   if (!ext) return { error: "이 파일은 올릴 수 없어요. JPG, PNG, WebP로 바꿔 주세요." };
-  const path = `${crypto.randomUUID()}.${ext}`;
-  const up = await g.sb.storage.from(HOME_BANNER_BUCKET).upload(path, bytes, { contentType: ext === "jpg" ? "image/jpeg" : `image/${ext}`, upsert: false });
+  const path = `${demand}/${crypto.randomUUID()}.${ext}`;
+  const up = await g.sb.storage.from(DEMAND_IMAGE_BUCKET).upload(path, bytes, { contentType: ext === "jpg" ? "image/jpeg" : `image/${ext}`, upsert: false });
   return up.error ? { error: "그림을 올리지 못했어요. 잠시 뒤 다시 시도해 주세요." } : { path };
 }
 
@@ -253,17 +217,20 @@ function demandFields(fd: FormData): { value: Record<string, unknown> } | { erro
 }
 
 export async function createDemand(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await gate();
+  const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const f = demandFields(fd);
   if ("error" in f) return bad(f.error);
   const intro = text(fd, "intro");
   if (!intro || len(intro) > 1000) return bad("소개 문구를 1000자 안으로 적어 주세요.");
-  const img = await uploadImage(g, fd);
-  if ("error" in img) return bad(img.error);
   const ins = await g.sb.from("mkt_demands").insert(f.value).select("id").single();
   if (ins.error) return db(ins.error.message);
   const id = String(ins.data.id);
+  const img = await uploadImage(g, id, fd); // 그림은 소개의 번호 아래에 두므로 만든 다음에 올린다
+  if ("error" in img) {
+    await g.sb.from("mkt_demands").delete().eq("id", id);
+    return bad(img.error);
+  }
   const a = await g.sb.rpc("mkt_new_angle", { p_demand: id, p_name: "첫 번째 소개", p_intro: intro, p_audience: "", p_image: img.path ?? "" });
   if (a.error) {
     await g.sb.from("mkt_demands").delete().eq("id", id);
@@ -273,14 +240,13 @@ export async function createDemand(_p: AdminState, fd: FormData): Promise<AdminS
     const o = await g.sb.from("mkt_demands").update({ status: "open" }).eq("id", id);
     if (o.error) return db(o.error.message);
   }
-  await audit(g, "mkt_demands", id, "create", { open: str(fd, "do") === "open" });
   revalidatePath(BASE, "layout");
   redirect(`${BASE}/demand?id=${id}`);
 }
 
 // 제목·소개·미리보기·질문·목표·기간 고치기. 처음 적은 목표는 DB가 지킨다
 export async function updateDemand(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await gate();
+  const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const id = str(fd, "id");
   if (!UUID.test(id)) return bad("소개 페이지를 찾지 못했어요.");
@@ -291,7 +257,7 @@ export async function updateDemand(_p: AdminState, fd: FormData): Promise<AdminS
   const r = await g.sb.from("mkt_demands").update(f.value).eq("id", id).select("opened_at");
   if (r.error) return db(r.error.message);
   if (!r.data?.length) return bad("소개 페이지를 찾지 못했어요.");
-  const img = r.data[0].opened_at ? { path: null } : await uploadImage(g, fd); // 연 뒤의 그림은 새 소개를 세울 때 바꾼다
+  const img = r.data[0].opened_at ? { path: null } : await uploadImage(g, id, fd); // 연 뒤의 그림은 새 소개를 세울 때 바꾼다
   if ("error" in img) return bad(img.error);
   const a = await g.sb.from("mkt_angles").update({ intro, ...(img.path ? { image_path: img.path } : {}) }).eq("demand_id", id).eq("is_current", true);
   return a.error ? db(a.error.message) : done("저장했어요.");
@@ -299,7 +265,7 @@ export async function updateDemand(_p: AdminState, fd: FormData): Promise<AdminS
 
 // 열기 / 닫기 / 작품과 잇기 / 지우기(열기 전만)
 export async function setDemand(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await gate();
+  const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const id = str(fd, "id");
   const act = str(fd, "do");
@@ -308,8 +274,7 @@ export async function setDemand(_p: AdminState, fd: FormData): Promise<AdminStat
     const r = await g.sb.from("mkt_demands").delete().eq("id", id).eq("status", "draft").select("id");
     if (r.error) return db(r.error.message);
     if (!r.data?.length) return bad("한 번 연 소개 페이지는 지우지 않고 닫을 수 있어요.");
-    await audit(g, "mkt_demands", id, "delete", {});
-    revalidatePath(BASE, "layout");
+      revalidatePath(BASE, "layout");
     redirect(`${BASE}/demand`);
   }
   if (act === "link") {
@@ -322,13 +287,12 @@ export async function setDemand(_p: AdminState, fd: FormData): Promise<AdminStat
   if (act !== "open" && act !== "close") return bad("다시 시도해 주세요.");
   const r = await g.sb.from("mkt_demands").update({ status: act === "open" ? "open" : "closed" }).eq("id", id);
   if (r.error) return db(r.error.message);
-  await audit(g, "mkt_demands", id, act === "open" ? "publish" : "hide", {});
   return done(act === "open" ? "소개 페이지를 열었어요." : "소개 페이지를 닫았어요. 새 신청은 받지 않아요.");
 }
 
 // 네 가지 결정. 소개를 바꾸는 결정이면 새 소개를 함께 세운다
 export async function decideDemand(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await gate();
+  const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const id = str(fd, "id");
   const d = str(fd, "decision") as DecisionKind;
@@ -345,7 +309,7 @@ export async function decideDemand(_p: AdminState, fd: FormData): Promise<AdminS
   const now = rep.data as { visitors: number; signups: number };
   const angle = (cur.data as { id: string; image_path: string | null }[])[0];
   if (!angle) return bad("소개 페이지를 찾지 못했어요.");
-  const img = change ? await uploadImage(g, fd) : { path: null };
+  const img = change ? await uploadImage(g, id, fd) : { path: null };
   if ("error" in img) return bad(img.error);
   const ins = await g.sb.from("mkt_decisions").insert({ demand_id: id, angle_id: angle.id, decision: d, reason, expect, visitors: now.visitors, signups: now.signups });
   if (ins.error) return db(ins.error.message);
@@ -355,7 +319,6 @@ export async function decideDemand(_p: AdminState, fd: FormData): Promise<AdminS
   }
   const st = await g.sb.from("mkt_demands").update({ status: d === "hold" ? "closed" : "open" }).eq("id", id);
   if (st.error) return db(st.error.message);
-  await audit(g, "mkt_demands", id, "update", { decision: d });
   return done(
     d === "hold" ? "미뤄 두었어요. 신청한 분들은 그대로 남아요."
       : d === "again" ? "새 소개로 바꿨어요. 배포함에서 새 소개로 다시 알려 보세요."
@@ -366,7 +329,7 @@ export async function decideDemand(_p: AdminState, fd: FormData): Promise<AdminS
 const SEND_AT_ONCE = 40;
 // 시작 소식: 확인을 마친 신청자에게 한 번만. 한 번 누를 때 40명까지 보내고 남은 수를 알려 준다
 export async function sendStartNews(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await gate();
+  const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const id = str(fd, "id");
   if (!UUID.test(id)) return bad("소개 페이지를 찾지 못했어요.");
@@ -407,7 +370,18 @@ export async function sendStartNews(_p: AdminState, fd: FormData): Promise<Admin
     if (failed >= 4 && sent === 0) break; // 메일 서버가 받지 않으면 계속 두드리지 않는다
   }
   if (sent) await g.sb.from("mkt_demands").update({ start_mail_at: new Date().toISOString() }).eq("id", id);
-  await audit(g, "mkt_demands", id, "send", { sent, failed });
   if (!sent) return bad("메일을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.");
   return done(`${sent}명에게 보냈어요.${failed ? ` ${failed}명에게는 보내지 못했어요. 다시 누르면 남은 분에게 보내요.` : people.length === SEND_AT_ONCE ? " 남은 분이 있으면 한 번 더 눌러 주세요." : ""}`);
+}
+
+// 프로필 링크 페이지의 주소 끝 글자
+export async function saveSlug(_p: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await studioGate();
+  if ("error" in g) return bad(g.error);
+  const slug = str(fd, "slug").trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{2,29}$/.test(slug)) return bad("영어 소문자와 숫자, - 로 3자에서 30자까지 적어 주세요.");
+  const r = await g.sb.from("mkt_link_pages").update({ slug, updated_at: new Date().toISOString() }).eq("owner_id", g.userId).select("slug");
+  if (r.error) return bad(r.error.message.includes("duplicate key") ? "이미 누가 쓰고 있는 글자예요. 다른 글자로 적어 주세요." : studioDbError(r.error.message));
+  if (!r.data?.length) return bad("화면을 새로 연 뒤 다시 바꿔 주세요.");
+  return done("바꿨어요. 채널 프로필에 걸어 둔 주소도 새 주소로 바꿔 주세요.");
 }

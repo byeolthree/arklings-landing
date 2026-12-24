@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { addChange } from "@/app/actions/admin-marketing";
+import { addChange } from "@/app/actions/studio-marketing";
 import { CHANNEL_LABEL, CHANNELS, METRIC_LABEL, METRIC_MEANING, METRICS, type Metric } from "@/lib/marketing/types";
 import { MkForm } from "./form";
 

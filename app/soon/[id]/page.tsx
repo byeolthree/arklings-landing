@@ -8,7 +8,7 @@ import { dayText } from "@/lib/marketing/numbers";
 import { ANON_COOKIE, anonFrom } from "@/lib/marketing/visit";
 import { sharePreview } from "@/lib/share-preview";
 import { isUuid } from "@/lib/stories";
-import { homeBannerUrl } from "@/lib/story-files";
+import { demandImageUrl } from "@/lib/story-files";
 import { createAuthClient } from "@/lib/supabase/server";
 import { one } from "@/lib/utils";
 
@@ -40,7 +40,7 @@ export default async function SoonPage({ params, searchParams }: { params: Param
       {open && <TrackSoon id={d.id} />}
       <section className="soon-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {d.image_path && <img src={homeBannerUrl(d.image_path)} alt="" />}
+        {d.image_path && <img src={demandImageUrl(d.image_path)} alt="" />}
         <div>
           <h1 className="serif" style={{ fontFamily: "var(--font-noto-serif), serif", fontWeight: 700, margin: 0 }}>{d.title}</h1>
           {d.starts_on && <p style={{ margin: "10px 0 0" }}>{dayText(`${d.starts_on}T00:00:00+09:00`)} 시작 예정</p>}
@@ -48,7 +48,7 @@ export default async function SoonPage({ params, searchParams }: { params: Param
       </section>
       <div className="mk soon">
         {done && <p role="status" className="note" style={{ borderColor: "var(--teal)", color: "var(--teal)", fontWeight: 700, textAlign: "center" }}>신청이 끝났어요. 시작하면 알려 드릴게요.</p>}
-        {d.status === "draft" && <p className="warn">운영자에게만 보이는 미리보기예요. 아직 열지 않았어요.</p>}
+        {d.status === "draft" && <p className="warn">나에게만 보이는 미리보기예요. 아직 열지 않았어요.</p>}
         {d.status === "closed" && <p className="note" style={{ textAlign: "center" }}>지금은 신청을 받지 않아요. 이미 신청한 분께는 시작하면 알려 드려요.</p>}
         <p className="intro">{d.intro}</p>
         <Interest id={d.id} on={d.interested} open={open} />

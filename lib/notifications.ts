@@ -7,6 +7,9 @@ import { safeNext } from "@/lib/safe-next";
 export type NotificationKind =
   | "collab_accepted"
   | "collab_message"
+  | "story_review" // 새 작품을 열어 달라는 신청(운영자)
+  | "story_opened"
+  | "story_returned"
   // 아래는 들어낸 프로젝트 화면의 지난 알림이다. 줄은 남아 있고, 눌러도 갈 화면은 없다.
   | "project_new_application"
   | "project_accepted"
@@ -58,7 +61,7 @@ export async function listNotifications(limit = 50): Promise<NotificationRow[] |
 
 // 알림을 누르면 가는 곳. 같은 사이트 안 경로만 허용한다. 프로젝트 화면(2026-12-25에 들어냄)의 지난 알림은 갈 곳이 없어 알림 목록에 머문다.
 export function notificationTarget(kind: NotificationKind, href: string): string {
-  return kind === "collab_accepted" || kind === "collab_message" ? safeNext(href, "/notifications") : "/notifications";
+  return kind.startsWith("collab_") || kind.startsWith("story_") ? safeNext(href, "/notifications") : "/notifications";
 }
 
 // 상단 종 아이콘 개수 = 접수 상태 협업 신청 수 + 읽지 않은 알림 수. 한쪽을 못 세면 0으로 보고, 둘 다 못 세면 개수를 숨긴다(null).

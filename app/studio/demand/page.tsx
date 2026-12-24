@@ -1,27 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { sendStartNews, setDemand } from "@/app/actions/admin-marketing";
+import { sendStartNews, setDemand } from "@/app/actions/studio-marketing";
 import { Bar, ChannelIcon, LoadFail, MK, MkPage } from "@/components/marketing/bits";
 import { DecideForm, DemandCreate, DemandEdit } from "@/components/marketing/demand-forms";
 import { CopyButton, MkForm } from "@/components/marketing/form";
-import { isAdminUser } from "@/lib/admin-collab";
 import { requireUser } from "@/lib/auth";
 import { linkBase } from "@/lib/marketing/link";
-import { loadDemand, loadDemands, loadWorksLite } from "@/lib/marketing/load";
+import { loadDemand, loadDemands, loadMyWorks } from "@/lib/marketing/load";
 import { dayText, daysBetween, MIN_BASE, num, rate, rateText } from "@/lib/marketing/numbers";
 import { CHANNEL_LABEL, DECISION_LABEL, type Demand } from "@/lib/marketing/types";
 import { isUuid } from "@/lib/stories";
-import { homeBannerUrl } from "@/lib/story-files";
+import { demandImageUrl } from "@/lib/story-files";
 import { one } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "마케팅 · 수요 알아보기", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "내 작품 · 수요 알아보기", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 const STATUS: Record<Demand["status"], string> = { draft: "열기 전", open: "열려 있어요", closed: "닫혀 있어요" };
 
 export default async function DemandPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireUser("/admin/marketing/demand");
-  if (!(await isAdminUser())) notFound();
+  await requireUser("/studio/demand");
   const sp = await searchParams;
   const head = { tab: "demand", title: "수요 알아보기", desc: "작품을 시작하기 전에 사람들의 반응을 먼저 볼 수 있어요" } as const;
   const list = await loadDemands();
@@ -41,7 +39,7 @@ export default async function DemandPage({ searchParams }: { searchParams: Promi
       </MkPage>
     );
 
-  const [res, works, base] = await Promise.all([loadDemand(id), loadWorksLite(), linkBase()]);
+  const [res, works, base] = await Promise.all([loadDemand(id), loadMyWorks(), linkBase()]);
   if (!res.ok) return <MkPage {...head}><LoadFail message={res.message} /></MkPage>;
   if (!res.data) notFound();
   const { demand: d, angles, decisions, report: r } = res.data;
@@ -69,7 +67,7 @@ export default async function DemandPage({ searchParams }: { searchParams: Promi
 
       <section className="mk-hero" style={{ marginBottom: 18 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {angle?.image_path && <img src={homeBannerUrl(angle.image_path)} alt="" />}
+        {angle?.image_path && <img src={demandImageUrl(angle.image_path)} alt="" />}
         <div>
           <div><p className="xs">{d.opened_at ? `${dayText(d.opened_at)}부터 ${d.days}일 동안 알아봐요${d.status === "open" ? (gone < d.days ? ` · ${Math.max(1, Math.ceil(d.days - gone))}일 남음` : " · 기간이 지났어요") : ""}` : "아직 열지 않았어요"}</p><h2 className="serif">{d.title}</h2>{d.starts_on && <p className="sm">{dayText(`${d.starts_on}T00:00:00+09:00`)} 시작 예정</p>}</div>
           <div className="f" style={{ gap: 28 }}><div><p className="xs">알림 신청</p><p className="num">{num(r.signups)}명</p></div>{d.goal_first && <div><p className="xs">처음 적은 목표</p><p className="num">{num(d.goal_first)}명</p></div>}</div>
@@ -123,7 +121,7 @@ export default async function DemandPage({ searchParams }: { searchParams: Promi
           <MkForm action={setDemand} hidden={{ id: d.id }} className="f w"><div className="f w" style={{ gap: 8, width: "100%" }}><select className="in" name="work_id" defaultValue={d.work_id ?? ""} aria-label="이을 작품" style={{ flex: "1 1 220px", width: "auto" }}><option value="">아직 없어요</option>{works.ok && works.data.map((w) => <option key={w.id} value={w.id}>{w.title}{w.is_published ? "" : " (비공개)"}</option>)}</select><button className="btng" name="do" value="link">작품과 잇기</button></div></MkForm>
           {work && (
             <div style={{ marginTop: 22, paddingTop: 20, borderTop: "1px solid var(--line)" }}>
-              {!work.is_published ? <p>「{work.title}」을 공개하면 시작 소식을 보낼 수 있어요. <Link className="lk" style={{ minHeight: 0 }} href={`/admin/stories/${work.id}`}>작품 열기</Link></p> : r.unsent === 0 ? <p>{d.start_mail_at ? "신청한 분들께 시작 소식을 모두 보냈어요." : "시작 소식을 보낼 분이 아직 없어요."}</p> : (
+              {!work.is_published ? <p>「{work.title}」을 공개하면 시작 소식을 보낼 수 있어요. <Link className="lk" style={{ minHeight: 0 }} href={`/studio/works/${work.id}`}>작품 열기</Link></p> : r.unsent === 0 ? <p>{d.start_mail_at ? "신청한 분들께 시작 소식을 모두 보냈어요." : "시작 소식을 보낼 분이 아직 없어요."}</p> : (
                 <MkForm action={sendStartNews} hidden={{ id: d.id }} className="c" confirmText={{ default: `보낸 메일은 취소할 수 없어요. ${num(r.unsent)}명에게 보낼까요?` }}>
                   <label className="lb" htmlFor="s-n">함께 전할 말 (선택)</label><textarea className="in" id="s-n" name="note" rows={3} maxLength={1000} />
                   <p className="hint" style={{ marginBottom: 12 }}>제목 앞에 (광고)가 붙고 수신거부 링크가 들어가요. 밤 9시부터 아침 8시까지는 보낼 수 없어요. 한 번에 40명까지 나눠 보내요.</p>

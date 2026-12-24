@@ -6,13 +6,14 @@ export const CARD_CHARS = 170; // 인스타그램 카드 한 장에 읽기 편�
 export const CARD_TEXT_MAX = 8; // 표지 1장 + 글 8장 + 마지막 1장 = 10장
 export const THREAD_CHARS = 480; // 스레드(Threads)는 글 하나에 500자까지라 여유를 둔다
 export const THREAD_MAX = 6;
+export const X_CHARS = 280; // X는 글 하나에 280까지이고 한글은 한 글자를 2로, 주소는 길이와 상관없이 23으로 센다(docs.x.com/fundamentals/counting-characters)
+export const X_MAX = 10;
 export const YOUTUBE_TITLE = 100;
 export const DEFAULT_LINK_TEXT: Record<Channel, string> = {
   instagram: "이어지는 이야기는 프로필 링크에서 볼 수 있어요.",
   threads: "이어지는 이야기는 여기에서 볼 수 있어요.",
   youtube: "이어지는 이야기는 여기에서 볼 수 있어요.",
-  naver: "이어지는 이야기 보러 가기",
-  tistory: "이어지는 이야기 보러 가기",
+  x: "이어지는 이야기는 여기에서 볼 수 있어요.",
 };
 
 export type Source = { heading: string; workTitle: string; subtitle: string; intro: string; paragraphs: string[]; genres: string[] };
@@ -20,13 +21,26 @@ export type Edition = { channel: Channel; title: string; parts: string[]; captio
 
 export const charCount = (s: string) => Array.from(s).length;
 
+// X가 세는 방식(twitter-text 기본 설정): 영문·숫자·기본 문장부호는 1, 한글을 포함한 나머지는 2, 주소는 23.
+// 이모지 여러 글자가 합쳐진 것은 X보다 많이 셀 수 있다(넘치는 일이 없게 넉넉한 쪽이다).
+const xLight = (c: number) => c <= 4351 || (c >= 8192 && c <= 8205) || (c >= 8208 && c <= 8223) || (c >= 8242 && c <= 8247);
+export function xCount(s: string): number {
+  const text = s.normalize("NFC").replace(/https?:\/\/[^\s]+/g, "a".repeat(23));
+  return Array.from(text).reduce((n, ch) => n + (xLight(ch.codePointAt(0)!) ? 1 : 2), 0);
+}
+// 이어지는 글로 올리는 채널의 글 하나 한도. 없는 채널은 null
+export const POST_LIMIT: Partial<Record<Channel, { max: number; count: (s: string) => number }>> = {
+  threads: { max: 500, count: charCount },
+  x: { max: X_CHARS, count: xCount },
+};
+
 // 문장 끝(마침표·물음표·느낌표·말줄임표와 뒤따르는 닫는 따옴표) 뒤에서 자른다. 붙이면 원문이 그대로 나온다.
 export function sentences(text: string): string[] {
   return text.match(/[^.!?…\n]*(?:[.!?…]+[」』”’"')\]]*\s*|\n+|$)/g)?.filter((s) => s !== "") ?? [];
 }
 
-// 문장이 끊기지 않게 limit 글자 안으로 묶는다. 한 문장이 limit보다 길 때만 띄어쓰기에서(없으면 글자 수로) 나눈다.
-export function splitText(paragraphs: string[], limit: number): string[] {
+// 문장이 끊기지 않게 limit 안으로 묶는다(count = 그 채널이 글자를 세는 방식). 한 문장이 limit보다 길 때만 띄어쓰기에서(없으면 글자 수로) 나눈다.
+export function splitText(paragraphs: string[], limit: number, count: (s: string) => number = charCount): string[] {
   const out: string[] = [];
   let cur = "";
   const flush = () => {
@@ -36,26 +50,29 @@ export function splitText(paragraphs: string[], limit: number): string[] {
   for (const p of paragraphs) {
     const para = p.trim();
     if (!para) continue;
-    if (cur && charCount(`${cur}\n\n${para}`) <= limit) {
+    if (cur && count(`${cur}\n\n${para}`) <= limit) {
       cur = `${cur}\n\n${para}`;
       continue;
     }
-    if (charCount(para) <= limit) {
+    if (count(para) <= limit) {
       flush();
       cur = para;
       continue;
     }
     flush();
     for (const s of sentences(para)) {
-      if (charCount(cur + s.trimEnd()) <= limit) {
+      if (count(cur + s.trimEnd()) <= limit) {
         cur += s;
         continue;
       }
       flush();
       let rest = s;
-      while (charCount(rest.trimEnd()) > limit) {
-        const head = Array.from(rest).slice(0, limit).join("");
-        const cut = head.lastIndexOf(" ") > limit / 2 ? head.lastIndexOf(" ") : head.length;
+      while (count(rest.trimEnd()) > limit) {
+        const chars = Array.from(rest);
+        let n = Math.min(limit, chars.length);
+        while (n > 1 && count(chars.slice(0, n).join("")) > limit) n -= 1;
+        const head = chars.slice(0, n).join("");
+        const cut = head.lastIndexOf(" ") > head.length / 2 ? head.lastIndexOf(" ") : head.length;
         out.push(rest.slice(0, cut).trim());
         rest = rest.slice(cut).trimStart();
       }
@@ -84,27 +101,19 @@ export function makeEdition(channel: Channel, src: Source, upto: number, rule?: 
   const text = body.length ? body : src.intro ? [src.intro] : [];
   if (channel === "instagram") return { channel, title, parts: splitText(text, CARD_CHARS).slice(0, CARD_TEXT_MAX), caption: [src.heading, link].filter(Boolean).join("\n"), hashtags };
   if (channel === "threads") return { channel, title, parts: splitText(text, THREAD_CHARS).slice(0, THREAD_MAX), caption: link, hashtags };
-  if (channel === "youtube") return { channel, title, parts: src.intro ? [cut(src.intro, 1000)] : [], caption: link, hashtags };
-  return { channel, title, parts: text.map((t) => t.trim()).filter(Boolean).slice(0, 60), caption: link, hashtags };
+  if (channel === "x") return { channel, title, parts: splitText(text, X_CHARS, xCount).slice(0, X_MAX), caption: link, hashtags };
+  return { channel, title, parts: src.intro ? [cut(src.intro, 1000)] : [], caption: link, hashtags };
 }
 
 // 채널에 붙여 넣을 완성본 글. link = 추적 링크 주소
 export function copyText(channel: Channel, e: Pick<Edition, "title" | "parts" | "caption" | "hashtags">, link: string): string {
   const join = (...x: string[]) => x.filter((s) => s.trim()).join("\n\n");
   if (channel === "instagram") return join(e.caption, e.hashtags); // 인스타그램 소개 문구의 주소는 눌리지 않아 넣지 않는다
-  if (channel === "threads") return threadPosts(e, link).join("\n\n");
-  if (channel === "youtube") return join(...e.parts, `${e.caption}\n${link}`, e.hashtags);
+  if (channel === "threads" || channel === "x") return threadPosts(e, link).join("\n\n");
   return join(...e.parts, `${e.caption}\n${link}`, e.hashtags);
 }
 
-// 스레드: 이어지는 글들. 마지막 글에 링크 문구와 추적 링크를 붙인다
+// 스레드와 X: 이어지는 글들. 마지막 글에 링크 문구와 추적 링크를 붙인다
 export function threadPosts(e: Pick<Edition, "parts" | "caption">, link: string): string[] {
   return [...e.parts, `${e.caption}\n${link}`.trim()];
-}
-
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);
-// 블로그 편집기에 붙여 넣으면 문단과 링크가 살아 있는 완성본
-export function blogHtml(e: Pick<Edition, "parts" | "caption" | "hashtags">, link: string): string {
-  const p = e.parts.map((x) => `<p>${esc(x).replace(/\n/g, "<br>")}</p>`).join("<p><br></p>");
-  return `${p}<p><br></p><p><a href="${esc(link)}">${esc(e.caption || link)}</a></p>${e.hashtags ? `<p>${esc(e.hashtags)}</p>` : ""}`;
 }

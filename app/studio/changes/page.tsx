@@ -1,31 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { decideChange } from "@/app/actions/admin-marketing";
+import { decideChange } from "@/app/actions/studio-marketing";
 import { Empty, LoadFail, MK, MkPage } from "@/components/marketing/bits";
 import { ChangeForm } from "@/components/marketing/change-form";
 import { MkForm, Picker } from "@/components/marketing/form";
-import { isAdminUser } from "@/lib/admin-collab";
 import { requireUser } from "@/lib/auth";
-import { loadChanges, loadReport, loadWorksLite } from "@/lib/marketing/load";
+import { loadChanges, loadReport, loadMyWorks } from "@/lib/marketing/load";
 import { compareText, metricRate, num, rangeText, rateText, type Rate } from "@/lib/marketing/numbers";
 import { CHANGE_DECISION, CHANNEL_LABEL, isChannel, isMetric, METRIC_LABEL, type Change } from "@/lib/marketing/types";
 import { one } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "마케팅 · 조정 기록", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "내 작품 · 조정 기록", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 const DAY = 864e5;
 type Row = { c: Change; before: Rate | null; after: Rate | null; b: { from: Date; to: Date }; a: { from: Date; to: Date }; left: number };
 
 export default async function ChangesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireUser("/admin/marketing/changes");
-  if (!(await isAdminUser())) notFound();
+  await requireUser("/studio/changes");
   const sp = await searchParams;
-  const head = { tab: "changes", title: "조정 기록", desc: "바꾼 것마다 전과 후를 견줘 봐요. 무엇을 바꿀지는 직접 정해요" } as const;
-  const works = await loadWorksLite();
+  const head = { tab: "changes", title: "조정 기록", desc: "바꾼 것마다 전과 후를 견줘 봐요" } as const;
+  const works = await loadMyWorks();
   if (!works.ok) return <MkPage {...head}><LoadFail message={works.message} /></MkPage>;
   const work = works.data.find((w) => w.id === one(sp.work)) ?? works.data[0];
-  if (!work) return <MkPage {...head}><Empty text="작품을 올리면 바꾼 것을 기록할 수 있어요" href="/admin/stories/new" label="작품 올리기" /></MkPage>;
+  if (!work) return <MkPage {...head}><Empty text="작품을 올리면 바꾼 것을 기록할 수 있어요" href="/studio/works/new" label="작품 올리기" /></MkPage>;
   const list = await loadChanges(work.id);
   if (!list.ok) return <MkPage {...head} work={work.id}><LoadFail message={list.message} /></MkPage>;
 
@@ -70,7 +67,7 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
         {making && (
           <section className="panel pad">
             <h2 className="h2" style={{ marginBottom: 6 }}>무엇을 바꿔 볼까요?</h2>
-            <p className="sm" style={{ marginBottom: 20 }}>{rows.length ? "여기에는 바꾼 것을 적어요. 실제로 바꾸는 일은 배포함이나 스토리 관리에서 해요." : "바꾼 것이 아직 없어요. 적어 두면 전과 후를 비교해 드려요."}</p>
+            <p className="sm" style={{ marginBottom: 20 }}>{rows.length ? "여기에는 바꾼 것을 적어요. 실제로 바꾸는 일은 배포함이나 작품에서 해요." : "바꾼 것이 아직 없어요. 적어 두면 전과 후를 비교해 드려요."}</p>
             <ChangeForm key={JSON.stringify(sp)} work={work.id} running={rows.filter((r) => !r.c.decision && r.left > 0).map((r) => ({ metric: r.c.metric, item: name(r.c) }))} init={{ item: (one(sp.item) ?? "").slice(0, 60), metric: isMetric(metric) ? metric : "next", channel: isChannel(ch) ? ch : "", before: (one(sp.before) ?? "").slice(0, 300), after: (one(sp.after) ?? "").slice(0, 300), prev: one(sp.prev) ?? "" }} />
           </section>
         )}

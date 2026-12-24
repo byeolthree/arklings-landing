@@ -1,32 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { saveGoals } from "@/app/actions/admin-marketing";
+import { saveGoals } from "@/app/actions/studio-marketing";
 import { Bar, ChannelIcon, Empty, LoadFail, MK, MkPage } from "@/components/marketing/bits";
 import { FlowChart } from "@/components/marketing/flow-chart";
 import { MkForm, Picker } from "@/components/marketing/form";
-import { isAdminUser } from "@/lib/admin-collab";
 import { requireUser } from "@/lib/auth";
-import { loadChanges, loadGoals, loadPosts, loadReport, loadWorkDecisions, loadWorksLite } from "@/lib/marketing/load";
+import { loadChanges, loadGoals, loadPosts, loadReport, loadWorkDecisions, loadMyWorks } from "@/lib/marketing/load";
 import { dayText, farthestGoal, goalText, lastDays, metricRate, monthRange, num, pctText, prevMonth, rangeText, rateText } from "@/lib/marketing/numbers";
 import { CHANNEL_LABEL, METRIC_LABEL, METRIC_MEANING, METRICS } from "@/lib/marketing/types";
 import { one } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "마케팅 · 성적판", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "내 작품 · 성적판", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function ReportPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireUser("/admin/marketing");
-  if (!(await isAdminUser())) notFound();
+  await requireUser("/studio/scores");
   const sp = await searchParams;
-  const head = { tab: "report", title: "성적판", desc: "어디서 왔고, 어디까지 봤는지 보여 드려요" } as const;
-  const works = await loadWorksLite();
+  const head = { tab: "scores", title: "성적판", desc: "어디서 왔고, 어디까지 봤는지 보여 드려요" } as const;
+  const works = await loadMyWorks();
   if (!works.ok) return <MkPage {...head}><LoadFail message={works.message} /></MkPage>;
   const work = works.data.find((w) => w.id === one(sp.work)) ?? works.data[0];
-  if (!work) return <MkPage {...head}><Empty text="작품을 올리면 성적이 여기에 모여요" href="/admin/stories/new" label="작품 올리기" /></MkPage>;
+  if (!work) return <MkPage {...head}><Empty text="작품을 올리면 성적이 여기에 모여요" href="/studio/works/new" label="작품 올리기" /></MkPage>;
 
   const month = one(sp.m) ? monthRange(one(sp.m)!) : null;
-  const days = [7, 28, 90].find((d) => String(d) === one(sp.days)) ?? 28;
+  const days = [7, 28].find((d) => String(d) === one(sp.days)) ?? 28;
   const range = month ?? lastDays(days);
   const [rep, goalsR, posts, changes, decisions] = await Promise.all([loadReport(work.id, range), loadGoals(work.id), loadPosts({ work: work.id }), loadChanges(work.id), month ? loadWorkDecisions(work.id) : null]);
   const bad = [rep, goalsR, posts, changes].find((x) => !x.ok);
@@ -34,22 +31,22 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const r = rep.data;
   const goals = goalsR.data;
   const weak = farthestGoal(r, goals);
-  const q = (x: Record<string, string>) => `${MK}?${new URLSearchParams({ work: work.id, ...x })}`;
+  const q = (x: Record<string, string>) => `${MK}/scores?${new URLSearchParams({ work: work.id, ...x })}`;
   const byId = new Map(posts.data.map((p) => [p.id, p]));
   const maxVisit = Math.max(1, ...r.channels.map((c) => c.visits));
   const pm = prevMonth();
   const steps = [
     { name: "작품 방문", n: r.visits, sub: `${rangeText(range)} 동안 찾아온 방문` },
     { name: "감상 시작", n: r.opened, sub: r.visits ? `방문 ${num(r.visits)} 중` : "회차를 연 방문" },
-    { name: "감상 완료", n: r.finished, sub: r.opened ? `시작한 방문 ${num(r.opened)} 중` : "끝까지 본 방문" },
-    { name: "다음 회차", n: r.wentNext, sub: r.finishedWithNext ? `다음 회차가 있는 완료 ${num(r.finishedWithNext)} 중` : "이어서 본 방문" },
+    { name: "끝까지 봄", n: r.finished, sub: r.opened ? `시작한 방문 ${num(r.opened)} 중` : "끝까지 본 방문" },
+    { name: "다음 회차", n: r.wentNext, sub: r.finishedWithNext ? `다음 회차가 있는 회차를 끝까지 본 ${num(r.finishedWithNext)} 중` : "이어서 본 방문" },
   ];
 
   const controls = (
     <div className="f w ac jb" style={{ gap: 12, marginBottom: 20 }}>
-      <Picker label="작품" value={work.id} options={works.data.map((w) => ({ id: w.id, name: w.is_published ? w.title : `${w.title} (비공개)` }))} base={month ? `${MK}?m=${one(sp.m)}` : `${MK}?days=${days}`} param="work" />
+      <Picker label="작품" value={work.id} options={works.data.map((w) => ({ id: w.id, name: w.is_published ? w.title : `${w.title} (비공개)` }))} base={month ? `${MK}/scores?m=${one(sp.m)}` : `${MK}/scores?days=${days}`} param="work" />
       <nav className="f w" style={{ gap: 8 }} aria-label="기간">
-        {[7, 28, 90].map((d) => <Link key={d} className={!month && d === days ? "btnp" : "btnq"} aria-current={!month && d === days ? "true" : undefined} href={q({ days: String(d) })}>최근 {d}일</Link>)}
+        {[7, 28].map((d) => <Link key={d} className={!month && d === days ? "btnp" : "btnq"} aria-current={!month && d === days ? "true" : undefined} href={q({ days: String(d) })}>최근 {d}일</Link>)}
         <Link className={month ? "btnp" : "btnq"} aria-current={month ? "true" : undefined} href={q({ m: pm })}>월간 결산</Link>
       </nav>
     </div>
@@ -83,7 +80,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
           <div className="half" style={{ marginTop: 28 }}>
             <div><h3 className="h3">바꾼 것과 남긴 것</h3><p style={{ margin: "8px 0 4px" }}>{made.length ? `${made.length}가지를 바꾸고 ${made.filter((c) => c.decision === "keep").length}가지를 유지했어요.` : "이 달에 바꾼 기록이 없어요."}</p><Link className="lk" href={`${MK}/changes?work=${work.id}`}>조정 기록 보기 ›</Link></div>
             <div><h3 className="h3">결정 돌아보기</h3>
-              {decisions?.ok && decisions.data.length ? decisions.data.map((d) => <p key={d.id} style={{ marginTop: 8 }}>{dayText(d.created_at)}에 적은 기대는 <b className="t">“{d.expect}”</b>였어요. {label} 이어보기는 {rateText(nextRate)}, 감상 완료는 {rateText(metricRate(r, "complete"))}예요.</p>) : <p style={{ marginTop: 8 }}>수요를 알아볼 때 기대를 적어 두면 실제 숫자와 나란히 보여 드려요.</p>}
+              {decisions?.ok && decisions.data.length ? decisions.data.map((d) => <p key={d.id} style={{ marginTop: 8 }}>{dayText(d.created_at)}에 적은 기대는 <b className="t">“{d.expect}”</b>였어요. {label}에 다음 회차로 간 비율은 {rateText(nextRate)}, 끝까지 본 비율은 {rateText(metricRate(r, "complete"))}예요.</p>) : <p style={{ marginTop: 8 }}>수요를 알아볼 때 기대를 적어 두면 실제 숫자와 나란히 보여 드려요.</p>}
             </div>
           </div>
           <p className="xs" style={{ marginTop: 22 }}>목표는 지금 정해 둔 값으로 견줘요. 목표를 고치면 지난달 결과도 새 목표로 다시 견줘요.</p>
@@ -93,7 +90,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   }
 
   return (
-    <MkPage {...head} work={work.id}>
+    <MkPage {...head} desc={r.visits ? `${num(r.visits)}번 찾아왔고, ${num(r.wentNext)}번은 다음 회차까지 이어졌어요` : head.desc} work={work.id}>
       {controls}
       {!r.visits && <div style={{ marginBottom: 24 }}><Empty text={posts.data.some((p) => p.status === "posted") ? `${rangeText(range)}에는 아직 찾아온 방문이 없어요` : "배포하고 첫 방문이 들어오면 성적이 나와요"} href={`${MK}/outbox?work=${work.id}`} label="배포함 보기" /></div>}
       <div className="two">
@@ -104,11 +101,11 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
                 <div className="pad f jb ac w" style={{ gap: 8, paddingBottom: 16 }}><h2 className="h2">어디까지 봤나요</h2><span className="xs"><b className="t">{work.title}</b> {rangeText(range)}</span></div>
                 <div className="mk-steps">{steps.map((s) => <div key={s.name}><p className="xs">{s.name}</p><p className="num">{num(s.n)}</p><p className="xs">{s.sub}</p></div>)}</div>
                 <FlowChart values={steps.map((s) => s.n)} />
-                <p className="xs" style={{ padding: "12px 30px 20px" }}>단위는 방문이에요. 같은 사람이 다시 오면 한 번 더 세요. 운영자의 방문은 빼고 세요.</p>
+                <p className="xs" style={{ padding: "12px 30px 20px" }}>단위는 방문이에요. 같은 사람이 다시 오면 한 번 더 세요. 내가 들어간 것은 빼고 세요.</p>
               </section>
               <section className="panel pad">
                 <h2 className="h2" style={{ marginBottom: 8 }}>어디서 왔나요</h2>
-                <div className="mk-src-row hd"><span /><span /><span className="barcell" /><span className="n">방문</span><span className="n">끝까지 봄</span><span className="n">새 팬</span></div>
+                <div className="mk-src-row hd"><span /><span /><span className="barcell" /><span className="n">방문</span><span className="n">끝까지 봄</span><span className="n">가입</span></div>
                 {r.channels.map((c) => (
                   <div className="mk-src-row" key={c.channel ?? "none"}>
                     <ChannelIcon channel={c.channel} />
@@ -154,7 +151,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
               })}
             </section>
           )}
-          {goals.fan && r.joined > 0 ? <p className="xs">새 팬 {num(r.joined)}명 · 목표 {pctText(goals.fan)}</p> : null}
+          {goals.fan && r.joined > 0 ? <p className="xs">가입 {num(r.joined)}명 · 목표 {pctText(goals.fan)}</p> : null}
         </aside>
       </div>
     </MkPage>

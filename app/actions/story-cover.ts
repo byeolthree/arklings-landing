@@ -62,6 +62,7 @@ export async function uploadStoryCover(_p: CoverState, fd: FormData): Promise<Co
   revalidatePath("/stories");
   revalidatePath(`/stories/${workId}`);
   revalidatePath(`/admin/stories/${workId}`);
+  revalidatePath("/studio", "layout");
   return { ok: true, message: "표지를 저장했어요." };
 }
 
@@ -79,5 +80,6 @@ export async function removeStoryCover(_p: CoverState, fd: FormData): Promise<Co
   revalidatePath("/stories");
   revalidatePath(`/stories/${workId}`);
   revalidatePath(`/admin/stories/${workId}`);
+  revalidatePath("/studio", "layout");
   return { ok: true, message: "표지를 지웠어요." };
 }

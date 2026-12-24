@@ -8,7 +8,6 @@ const MAIN = [
   { href: "/admin/dashboard", label: "대시보드" },
   { href: "/admin/home", label: "홈 화면 관리" },
   { href: "/admin/stories", label: "스토리 관리" },
-  { href: "/admin/marketing", label: "마케팅" },
   { href: "/admin/kingdom", label: "킹덤 관리" },
   { href: "/admin/members", label: "회원·크레딧" },
   { href: "/admin/notify", label: "알림 보내기" },
@@ -20,7 +19,7 @@ const SUB = [
   { href: "/admin/usage", label: "사용 기록" },
 ];
 
-export function AdminShell({ children, showUsage }: { children: React.ReactNode; showUsage: boolean }) {
+export function AdminShell({ children, showUsage, reviews = 0 }: { children: React.ReactNode; showUsage: boolean; reviews?: number }) {
   const path = usePathname() ?? "";
   const on = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(`${href}/`));
   const item = (m: { href: string; label: string }, small = false) => (
@@ -31,6 +30,7 @@ export function AdminShell({ children, showUsage }: { children: React.ReactNode;
       className={`flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3.5 ${small ? "text-[13px]" : "text-[14px]"} ${on(m.href) ? "bg-[#F5ECF0] font-bold text-jaju" : "font-medium text-body"}`}
     >
       {m.label}
+      {m.href === "/admin/stories" && reviews > 0 && <span aria-label={`확인할 새 작품 ${reviews}개`} className="ml-auto grid h-[18px] min-w-[18px] place-items-center rounded-full bg-jaju px-1 text-[11px] font-bold text-white">{reviews}</span>}
     </Link>
   );
   return (

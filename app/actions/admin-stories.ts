@@ -146,3 +146,21 @@ export async function saveParagraphs(_p: AdminState, fd: FormData): Promise<Admi
   revalidatePath(`/admin/stories/${workId}`);
   return { ok: true, message: `문단 ${list.length}개를 저장했어요.` };
 }
+
+// 창작자가 처음 여는 작품의 확인: 열거나, 이유를 적어 돌려보낸다. 한 번 열면 그 뒤의 회차 공개와 배포는 창작자가 한다(0060)
+export async function reviewWork(_p: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await gate();
+  if ("error" in g) return { message: g.error };
+  const id = str(fd, "id");
+  if (!isUuid(id)) return { message: "작품 번호가 올바르지 않아요." };
+  const open = str(fd, "do") === "open";
+  const note = str(fd, "note").replace(/\r\n/g, "\n").trim();
+  if (!open && (!note || note.length > 500)) return { message: "돌려보내는 이유를 500자 안으로 적어 주세요. 창작자가 읽고 고쳐요." };
+  const up = await g.sb.from("story_works").update(open ? { is_published: true } : { review_requested_at: null, review_note: note }).eq("id", id).not("review_requested_at", "is", null).select("id");
+  if (up.error) return { message: koreanDbError(up.error.message) };
+  if (!up.data?.length) return { message: "이미 처리했거나 창작자가 신청을 거뒀어요. 화면을 새로 열어 주세요." };
+  await audit(g, "story_works", id, open ? "publish" : "update", open ? { is_published: true, first_open: true } : { returned: true });
+  revalidatePath("/admin", "layout");
+  revalidatePath("/stories");
+  return { ok: true, message: open ? "작품을 열었어요." : "이유를 전했어요." };
+}

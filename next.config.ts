@@ -23,6 +23,10 @@ const nextConfig: NextConfig = {
       { source: "/apply", destination: "/collab/new", permanent: false },
       // 예전 기획안 화면 주소(public/planner.html 파일은 2026-11-07에 지웠다). 새 화면으로 보낸다.
       { source: "/planner.html", destination: "/planner", permanent: false },
+      // 마케팅 화면은 창작자의 「내 작품」으로 옮겼다(0060). 프로필 링크는 창작자마다 /links/<끝 글자>다.
+      { source: "/admin/marketing", destination: "/studio/scores", permanent: false },
+      { source: "/admin/marketing/:path*", destination: "/studio/:path*", permanent: false },
+      { source: "/links", destination: "/stories", permanent: false },
     ];
   },
 };

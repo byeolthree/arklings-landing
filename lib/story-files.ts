@@ -35,6 +35,10 @@ export function isWebp(bytes: Uint8Array): boolean {
 export const HOME_BANNER_BUCKET = "home-banners";
 export const BANNER_PATH_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg|png)$/;
 export const homeBannerUrl = (imagePath: string) => publicFileUrl(HOME_BANNER_BUCKET, imagePath);
+// 수요 소개 페이지의 그림(0060): mkt_angles.image_path = "<수요 번호>/<uuid>.(webp|jpg|png)". 올리기는 그 소개를 만든 사람만.
+// 0060 전에 만든 그림은 home-banners에 「<uuid>.확장자」로 있어 그대로 읽는다.
+export const DEMAND_IMAGE_BUCKET = "demand-images";
+export const demandImageUrl = (path: string) => publicFileUrl(path.includes("/") ? DEMAND_IMAGE_BUCKET : HOME_BANNER_BUCKET, path);
 export const MAX_BANNER_BYTES = 2 * 1024 * 1024;
 // 그림 머리글자로 종류를 알아낸다(webp·jpg·png). 아니면 null.
 export function bannerImageExt(bytes: Uint8Array): "webp" | "jpg" | "png" | null {

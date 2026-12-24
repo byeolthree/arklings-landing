@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { createDemand, decideDemand, updateDemand } from "@/app/actions/admin-marketing";
+import { createDemand, decideDemand, updateDemand } from "@/app/actions/studio-marketing";
 import { DECISION_LABEL, DECISIONS, type DecisionKind, type Demand } from "@/lib/marketing/types";
 import { MkForm } from "./form";
 
