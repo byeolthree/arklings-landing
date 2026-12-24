@@ -18,7 +18,7 @@ alter table public.story_episodes disable trigger story_episodes_before_trg;
 insert into public.story_works (id, author_id, title, tagline, synopsis, genres, status, serial_day, is_published, first_published_at, open_approved_at, review_requested_at, review_note, sort_order, created_at)
 values ('de300000-0000-4000-8001-000000000001', (select user_id from public.admins order by created_at, user_id limit 1), '벽화 속의 사냥꾼', '무덤 벽에 그려진 사냥꾼이 어느 밤 활을 내렸다', '고구려의 화공 도하는 왕의 무덤 안쪽 벽에 사냥 그림을 그린다. 그림을 마친 밤, 말을 탄 사냥꾼이 활을 내리고 도하를 돌아본다. 벽화가 움직인 까닭을 찾아 도하는 횃불을 들고 무덤으로 다시 들어간다.
 
-(화면을 보여 드리려고 넣은 예시 작품입니다. 실제 연재작이 아닙니다.)', array['판타지','미스터리','액션']::text[], 'serializing', 'fri', true, now() - interval '56 days', now() - interval '56 days', null, '', 0, now() - interval '59 days');
+(화면을 보여 드리려고 넣은 예시 작품입니다. 실제 연재작이 아닙니다.)', array['판타지','미스터리','액션']::text[], 'serializing', 'fri', true, now() - interval '56 days', now() - interval '56 days', null, '', 0, now());
 insert into public.story_works (id, author_id, title, tagline, synopsis, genres, status, serial_day, is_published, first_published_at, open_approved_at, review_requested_at, review_note, sort_order, created_at)
 values ('de300000-0000-4000-8001-000000000002', (select user_id from public.admins order by created_at, user_id limit 1), '불 꺼진 성의 춤', '성이 무너진 날, 한 사람만 춤을 멈추지 않았다', '성이 함락된 밤, 궁중 무희 연화는 빈 마당에서 마지막 춤을 춘다. 그 춤을 본 적장이 물었다. 누구를 위한 춤이냐고.
 
