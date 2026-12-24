@@ -222,7 +222,7 @@ export async function loadEpisodePage(workId: string, sort: "old" | "new", page:
 
 export type NextEpisode = { episode_no: number; title: string; intro: string; access: "free" | "pass"; open: boolean };
 export type ReadData = {
-  work: { id: string; title: string; authorName: string };
+  work: { id: string; title: string; authorName: string; coverPath: string | null };
   episode: EpisodeRow;
   paragraphs: { paragraph_no: number; body: string }[]; // 읽을 수 없는 회차(안 연 유료 회차)는 빈 목록
   locked: boolean; // 본문이 있어야 하는데 DB가 돌려주지 않은 경우(안 연 유료 회차)
@@ -259,7 +259,7 @@ export async function loadReadData(workId: string, no: number): Promise<Loaded<R
     return {
       ok: true,
       data: {
-        work: { id: work.id, title: work.title, authorName: work.authorName },
+        work: { id: work.id, title: work.title, authorName: work.authorName, coverPath: work.cover_path },
         episode,
         paragraphs,
         locked: paragraphs.length === 0 && episode.paragraph_count > 0,

@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Reader } from "@/components/stories/reader";
 import { LoadError } from "@/components/stories/shared";
+import { TrackReading } from "@/components/stories/track";
 import { getCurrentUser, isConfirmed } from "@/lib/auth";
 import { loadPassProducts } from "@/lib/passes";
 import { loadReadData } from "@/lib/stories";
+import { sharePreview } from "@/lib/share-preview";
 import { formatKstDate } from "@/lib/time";
 import "@/components/stories/stories.css";
 
@@ -14,7 +16,9 @@ type Params = Promise<{ id: string; n: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id, n } = await params;
   const r = await loadReadData(id, Number(n));
-  return { title: r.ok && r.data ? `${r.data.work.title} ${r.data.episode.episode_no}화` : "스토리" };
+  if (!r.ok || !r.data) return { title: "스토리" };
+  const { work, episode } = r.data;
+  return sharePreview(`${work.title} ${episode.episode_no}화`, episode.intro || episode.title, work.coverPath);
 }
 
 export default async function ReadPage({ params }: { params: Params }) {
@@ -26,6 +30,8 @@ export default async function ReadPage({ params }: { params: Params }) {
   const d = r.data;
   const [user, products] = await Promise.all([getCurrentUser(), d.locked ? loadPassProducts() : Promise.resolve(null)]);
   return (
+    <>
+    {!d.locked && d.paragraphs.length > 0 && <TrackReading workId={d.work.id} episodeId={d.episode.id} paragraphs={d.episode.paragraph_count} />}
     <Reader
       workId={d.work.id}
       workTitle={d.work.title}
@@ -43,5 +49,6 @@ export default async function ReadPage({ params }: { params: Params }) {
       nextEpisodes={d.nextEpisodes}
       canSave={!!user && isConfirmed(user) && !d.locked && d.paragraphs.length > 0}
     />
+    </>
   );
 }

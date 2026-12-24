@@ -8,6 +8,7 @@ const MAIN = [
   { href: "/admin/dashboard", label: "대시보드" },
   { href: "/admin/home", label: "홈 화면 관리" },
   { href: "/admin/stories", label: "스토리 관리" },
+  { href: "/admin/marketing", label: "마케팅" },
   { href: "/admin/kingdom", label: "킹덤 관리" },
   { href: "/admin/members", label: "회원·크레딧" },
   { href: "/admin/notify", label: "알림 보내기" },

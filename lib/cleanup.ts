@@ -128,6 +128,15 @@ export async function runCleanup(now: Date = new Date()): Promise<CleanupResult>
     fail("반쪽 계정·이어주기 요청 정리", e);
   }
 
+  // 5) 마케팅 기록(0058): 12개월 지난 방문 기록·답, 확인하지 않은 알림 신청(7일). 함수가 아직 없으면(0058 실행 전) 건너뛴다.
+  try {
+    const { data, error } = await sb.rpc("mkt_cleanup");
+    if (error && error.code !== "PGRST202" && error.code !== "42883") throw error;
+    r.deletedOther += typeof data === "number" ? data : 0;
+  } catch (e) {
+    fail("마케팅 기록 정리", e);
+  }
+
   // 실행 기록(실패해도 정리 결과는 응답으로 돌려준다)
   try {
     await sb.from("cleanup_runs").insert({

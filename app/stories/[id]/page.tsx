@@ -5,11 +5,13 @@ import { notFound } from "next/navigation";
 import { FanTabs } from "@/components/stories/fan-tabs";
 import { GenreChip, LoadError, LockIcon, NationChip, serialLine, ytThumb } from "@/components/stories/shared";
 import { ShareButton } from "@/components/stories/share-button";
+import { TrackWork } from "@/components/stories/track";
 import { TeaserPlayer } from "@/components/stories/teaser";
 import { LockedRow } from "@/components/stories/locked-gate";
 import { getCurrentUser } from "@/lib/auth";
 import { loadPassProducts } from "@/lib/passes";
 import { loadEpisodePage, loadStoryHome } from "@/lib/stories";
+import { sharePreview } from "@/lib/share-preview";
 import "@/components/stories/stories.css";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +22,8 @@ const PER = 10;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params;
   const r = await loadStoryHome(id);
-  return { title: r.ok && r.data ? r.data.work.title : "스토리" };
+  if (!r.ok || !r.data) return { title: "스토리" };
+  return sharePreview(r.data.work.title, r.data.work.synopsis, r.data.work.cover_path);
 }
 
 // 시안 StoryHome.dc.html: 회차 번호 칸 색은 짝수 청록 계열·홀수 파랑 계열, 1화(무료)는 연분홍
@@ -45,6 +48,7 @@ export default async function StoryHomePage({ params, searchParams }: { params: 
   const win = Array.from({ length: Math.min(10, pages) }, (_, i) => Math.min(Math.max(1, page - 4), Math.max(1, pages - 9)) + i);
   return (
     <div className="sk">
+      <TrackWork workId={work.id} />
       <section className="sk-media" style={work.cover_path ? { background: `linear-gradient(rgba(42,32,37,.55), rgba(42,32,37,.55)), #2a2025 url(${storyCoverUrl(work.cover_path, "full")}) center/cover` } : work.teaser_youtube_id ? { background: `linear-gradient(rgba(42,32,37,.55), rgba(42,32,37,.55)), #2a2025 url(${ytThumb(work.teaser_youtube_id)}) center/cover` } : undefined}>
         <div className="wrap" style={{ top: 24 }}>
           <div className="sk-inner" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

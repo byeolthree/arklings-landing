@@ -1,6 +1,6 @@
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
-const wrap = (body: string) =>
+export const wrap = (body: string) =>
   `<div style="font-family:'Noto Sans KR',Arial,sans-serif;color:#574a50;line-height:1.7;max-width:520px">${body}<p style="margin:24px 0 0;color:#8c8c8c;font-size:12px">아클링스 · 이 메일은 발신 전용입니다. 스팸함으로 들어가면 「스팸 아님」으로 표시해 주세요.</p></div>`;
 
 // 새 협업 신청이 왔다는 안내(받는 사람에게). 신청자의 연락처·내용은 메일에 싣지 않고, 로그인해서 보도록 링크만 준다.

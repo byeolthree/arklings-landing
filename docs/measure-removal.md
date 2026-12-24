@@ -6,6 +6,7 @@
 
 - 브라우저·화면 쪽 출입구: `lib/measure/client.ts` → `trackEvent`, `TrackOnMount`, `MeasureAnalytics`, 타입 `UsageEvent`
 - 서버 쪽 출입구: `lib/measure/server.ts` → `trackServer`, `handleUsageEvent`, `USAGE_LOG`, `MEASURE_ENABLED`, 운영자 사용 기록 화면용 `UsageView`·`loadUsage`·`parseUsageQuery`
+- 마케팅 자동화(`lib/marketing/`, 2026-12-24)도 이 폴더의 쿠키 이름(`events.ts`)과 스위치를 함께 쓴다. 스위치를 끄면 추적 링크는 그대로 이동만 하고 방문을 남기지 않는다. 폴더를 지우려면 `lib/marketing/visit.ts`와 `components/stories/track.tsx`를 먼저 고친다
 - 켜고 끄는 스위치: `lib/measure/config.ts`의 `MEASURE_ENABLED` 한 줄(지금 `true`)
 
 기준: 계획 문서 D16(측정 도구와 모델이 바뀔 수 있으니 필요할 때 깔끔하게 들어내고 갈아 끼울 수 있게 한다). 폴더 이름·스위치 방식·이 문서는 계획 세션이 정한 것이다.

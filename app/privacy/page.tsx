@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PaperCard, PaperPage } from "@/components/paper-card";
 import { CONSENT_ITEMS, CONSENT_NOTES, CONSENT_PLACEHOLDERS } from "@/lib/consent";
+import { MARKETING_PRIVACY } from "@/lib/marketing/consent";
 import { MEASURE_ENABLED, USAGE_LOG } from "@/lib/measure/server";
 
 export const metadata: Metadata = { title: "개인정보처리방침" };
@@ -56,6 +57,17 @@ export default function PrivacyPage() {
               </ul>
             </section>
           )}
+          <section>
+            <h2 className="text-[15px] font-bold text-[#292126]">{MARKETING_PRIVACY.title}</h2>
+            <div className="mt-3 flex flex-col gap-3">
+              {MARKETING_PRIVACY.items.map((item) => (
+                <div key={item.label}>
+                  <h3 className="text-[14px] font-bold text-[#292126]">{item.label}</h3>
+                  <p className="mt-1 text-[14px] leading-relaxed text-[#574a4f]">{item.text}</p>
+                </div>
+              ))}
+            </div>
+          </section>
           <section>
             <h2 className="text-[15px] font-bold text-[#292126]">추가 안내 (작성 예정)</h2>
             <ul className="mt-1.5 list-disc pl-5 text-[14px] leading-relaxed text-[#8c8c8c]">

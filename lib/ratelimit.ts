@@ -33,7 +33,7 @@ export class RateLimitUnavailable extends Error {
 const isMissingTable = (e: { code?: string; message?: string } | null | undefined) =>
   !!e && (e.code === "PGRST205" || e.code === "42P01" || /schema cache|does not exist|Could not find the table/i.test(e.message ?? ""));
 
-export async function isRateLimited(key: string): Promise<boolean> {
+export async function isRateLimited(key: string, limit = { hour: LIMIT_PER_HOUR, day: LIMIT_PER_DAY }): Promise<boolean> {
   const sb = createAdminClient();
   const now = Date.now();
   const since = (ms: number) => new Date(now - ms).toISOString();
@@ -54,7 +54,7 @@ export async function isRateLimited(key: string): Promise<boolean> {
     return count;
   };
   const [hour, day] = await Promise.all([count(60 * 60 * 1000), count(24 * 60 * 60 * 1000)]);
-  return hour >= LIMIT_PER_HOUR || day >= LIMIT_PER_DAY;
+  return hour >= limit.hour || day >= limit.day;
 }
 
 export async function recordAttempt(key: string): Promise<void> {
