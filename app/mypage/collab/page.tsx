@@ -6,7 +6,9 @@ import "@/components/mypage/mypage.css";
 import "@/components/register/register.css";
 import { RegisterHeader } from "@/components/register/register-steps";
 import { requireUser } from "@/lib/auth";
-import { collabTargetOf, PAGE_SIZE, ROLES, type CollabRequest } from "@/lib/collab";
+import { isAdminUser } from "@/lib/admin-collab";
+import { collabTargetOf, PAGE_SIZE, receivedFilter, ROLES, type CollabRequest } from "@/lib/collab";
+import { chatOpen } from "@/lib/collab-chat";
 import { creatorNames } from "@/lib/creators";
 import { formatKstDate } from "@/lib/time";
 import { StatusBadge } from "@/components/status-badge";
@@ -26,6 +28,7 @@ export default async function MyCollabPage() {
     const { data, count, error } = await (await createAuthClient())
       .from("collab_requests")
       .select("*, source_works(title), plans(title)", { count: "exact" })
+      .or(receivedFilter(user.id, await isAdminUser()))
       .order("created_at", { ascending: false })
       .range(0, PAGE_SIZE - 1);
     if (error) receivedFailed = true;
@@ -42,7 +45,7 @@ export default async function MyCollabPage() {
   try {
     const { data, error } = await (await createAuthClient())
       .from("collab_requests")
-      .select("id, status, roles, created_at, plan_id, work_title, creator_handle, source_works(title), plans(title), collab_replies(message, decision, created_at)")
+      .select("id, status, roles, created_at, plan_id, work_title, creator_handle, applicant_id, recipient_kind, recipient_id, source_works(title), plans(title), collab_replies(message, decision, created_at)")
       .eq("applicant_id", user.id)
       .order("created_at", { ascending: false })
       .limit(20);
@@ -76,6 +79,7 @@ export default async function MyCollabPage() {
                     </div>
                     <div className="cl-side">
                       <StatusBadge status={r.status} />
+                      {chatOpen(r) && <Link href={`/collab/${r.id}/chat`} className="cl-open">대화</Link>}
                       <Link href={`/collab/${r.id}`} className="cl-open">열기</Link>
                     </div>
                   </li>
@@ -114,6 +118,7 @@ export default async function MyCollabPage() {
                       </div>
                       <div className="cl-side">
                         <StatusBadge status={r.status} />
+                        {chatOpen(r) && <Link href={`/collab/${r.id}/chat`} className="cl-open">대화</Link>}
                         <Link href={`/mypage/collab/${r.id}`} className="cl-open">열기</Link>
                       </div>
                     </li>

@@ -109,22 +109,11 @@ export default async function MyPage({ searchParams }: { searchParams: Promise<R
           </dd>
         </div>
         <div className="mp-row">
-          <dt>프로젝트</dt>
+          <dt>알림</dt>
           <dd>
             <div className="mp-btns">
-              <Link href="/mypage/applications" className="btn btn-ghost">
-                내 지원 현황
-              </Link>
-              <Link href="/mypage/bookmarks" className="btn btn-ghost">
-                내 북마크
-              </Link>
-              {process.env.VERCEL_ENV !== "production" && (
-                <Link href="/mypage/payments" className="btn btn-ghost">
-                  결제 내역
-                </Link>
-              )}
               <Link href="/notifications" className="btn btn-ghost">
-                알림
+                알림 보기
               </Link>
             </div>
           </dd>

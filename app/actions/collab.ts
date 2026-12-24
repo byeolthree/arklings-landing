@@ -341,6 +341,7 @@ export async function replyCollab(id: string, _prev: FormState, fd: FormData): P
   if (decision === "send" && text.length === 0) return { message: "보낼 답장을 써 주세요.", values: { message: text } };
 
   let note = "";
+  let opensChat = false; // 로그인하고 보낸 신청을 수락하면 두 사람의 채팅창(0059)이 열린다
   try {
     const sb = await createAuthClient();
     const { data: row } = await sb.from("collab_requests").select("applicant_name, contact, applicant_id").eq("id", id).maybeSingle();
@@ -348,6 +349,7 @@ export async function replyCollab(id: string, _prev: FormState, fd: FormData): P
     const contact = String(row.contact).trim();
     const canMail = EMAIL_RE.test(contact);
     const onSite = !!row.applicant_id;
+    opensChat = decision === "accept" && onSite;
     if (decision === "send" && !canMail && !onSite) {
       return { message: "신청자의 연락처가 이메일이 아니고 로그인하지 않고 보낸 신청이라 사이트에서 답장을 보낼 수 없어요. 적힌 연락처로 직접 연락해 주세요.", values: { message: text } };
     }
@@ -382,7 +384,7 @@ export async function replyCollab(id: string, _prev: FormState, fd: FormData): P
     // 메일: 「검토 중」은 받는 사람 쪽 표시일 뿐이라 보내지 않는다. 연락처가 이메일일 때만 보낸다.
     if (decision !== "review") {
       if (canMail) {
-        const m = applicantReply(String(row.applicant_name), decision === "accept" ? "accepted" : decision === "reject" ? "rejected" : null, text);
+        const m = applicantReply(String(row.applicant_name), decision === "accept" ? "accepted" : decision === "reject" ? "rejected" : null, text, opensChat ? `${await getOrigin()}/collab/${id}/chat` : undefined);
         const sent = await sendMail({ to: contact, ...m });
         if (!sent.ok) {
           // 사이트에 저장됐으면 답장은 전달된 것이다. 저장도 못 했고 일반 답장이면 실패로 알린다.
@@ -400,5 +402,5 @@ export async function replyCollab(id: string, _prev: FormState, fd: FormData): P
   revalidatePath("/collab");
   revalidatePath(`/collab/${id}`);
   const saved = decision === "send" ? "replied" : decision === "accept" ? "accepted" : decision === "reject" ? "rejected" : "reviewing";
-  redirect(`/collab/${id}?saved=${saved}${note ? `&mail=${note}` : ""}`);
+  redirect(`/collab/${id}${opensChat ? "/chat" : ""}?saved=${saved}${note ? `&mail=${note}` : ""}`);
 }

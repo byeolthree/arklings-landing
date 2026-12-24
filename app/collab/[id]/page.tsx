@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CollabReply } from "@/components/collab-reply";
 import { CollabTargetRow, Row } from "@/components/collab-rows";
 import { DeleteButton } from "@/components/delete-button";
 import { PaperCard, PaperPage } from "@/components/paper-card";
 import { StatusBadge } from "@/components/status-badge";
+import { isAdminUser } from "@/lib/admin-collab";
 import { requireUser } from "@/lib/auth";
 import { BUCKET } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createAuthClient } from "@/lib/supabase/server";
 import { formatKst } from "@/lib/time";
+import { chatOpen } from "@/lib/collab-chat";
 import { collabTargetOf, ROLES, UUID_RE, type CollabRequest } from "@/lib/collab";
 import { creatorNames } from "@/lib/creators";
 import { EMAIL_RE } from "@/lib/utils";
@@ -27,7 +29,7 @@ type Props = {
 
 export default async function CollabDetailPage({ params, searchParams }: Props) {
   const { id } = await params;
-  await requireUser(`/collab/${UUID_RE.test(id) ? id : ""}`);
+  const user = await requireUser(`/collab/${UUID_RE.test(id) ? id : ""}`);
   const sp = await searchParams;
   if (!UUID_RE.test(id)) notFound();
 
@@ -37,6 +39,8 @@ export default async function CollabDetailPage({ params, searchParams }: Props) 
   if (error) throw new Error(error.message);
   if (!data) notFound();
   const r = data as CollabRequest;
+  // 내가 보낸 신청이면(받는 사람이 아니면) 보기만 하는 「보낸 신청」 화면으로 보낸다.
+  if (r.recipient_id !== user.id && !(r.recipient_kind === "arklings" && (await isAdminUser()))) redirect(`/mypage/collab/${id}`);
   const target = collabTargetOf(r, await creatorNames([r.creator_handle]));
 
   let fileUrl: string | null = null;
@@ -105,8 +109,8 @@ export default async function CollabDetailPage({ params, searchParams }: Props) 
           <Row k="최근 수정">{formatKst(r.updated_at)}</Row>
         </dl>
 
-        <CollabReply id={r.id} canMail={canMail} onSite={onSite}>
-          <DeleteButton id={r.id} />
+        <CollabReply id={r.id} canMail={canMail} onSite={onSite} chat={chatOpen(r)}>
+          <DeleteButton id={r.id} chat={onSite} />
         </CollabReply>
       </PaperCard>
     </PaperPage>

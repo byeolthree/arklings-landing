@@ -2,11 +2,13 @@ import { BUCKET } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // 정기 정리 작업. 서버 전용 열쇠로 실행하므로 호출하는 쪽(예약 작업 경로)이 반드시 비밀값을 먼저 확인한다.
-//  1) 접수한 지 3개월이 지난 협업 신청과 첨부 파일 삭제 (탈퇴한 사람 앞 신청 포함)
+//  1) 접수한 지 3개월이 지난 협업 신청과 첨부 파일 삭제 (탈퇴한 사람 앞 신청 포함). 채팅창이 열려 있는 신청은 대화와 함께 남긴다
 //  2) 신청과 연결되지 않은 짝 없는 파일 삭제(하루 이상 지난 것만 → 방금 올리는 중인 파일은 건드리지 않는다)
 //  3) 오래된 봇 방지 기록·메일 횟수 기록 삭제
 //  4) 이메일 확인을 끝내지 않은 반쪽 계정(7일)·만료된 이어주기 요청 삭제
 export const RETENTION_MONTHS = 3;
+// 지워도 되는 신청: 수락되지 않았거나, 로그인 없이 보냈거나, 둘 중 한 사람이 탈퇴한 것. 나머지(lib/collab-chat.ts chatOpen)는 두 사람이 대화하는 중이라 지우지 않는다.
+export const EXPIRABLE_REQUESTS = "status.neq.accepted,applicant_id.is.null,and(recipient_kind.eq.user,recipient_id.is.null)";
 const BATCH = 200;
 const MAX_BATCHES = 25;
 const ORPHAN_MIN_AGE_MS = 24 * 60 * 60 * 1000;
@@ -44,7 +46,7 @@ export async function runCleanup(now: Date = new Date()): Promise<CleanupResult>
   // 1) 3개월 지난 신청
   const cutoff = cutoffDate(now).toISOString();
   for (let i = 0; i < MAX_BATCHES; i += 1) {
-    const { data, error } = await sb.from("collab_requests").select("id, attachment_path").lt("created_at", cutoff).limit(BATCH);
+    const { data, error } = await sb.from("collab_requests").select("id, attachment_path").lt("created_at", cutoff).or(EXPIRABLE_REQUESTS).limit(BATCH);
     if (error) { fail("만료 신청 조회", error); break; }
     if (!data || data.length === 0) break;
     const ids = data.map((x) => x.id as string);

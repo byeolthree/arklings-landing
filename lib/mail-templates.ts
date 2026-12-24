@@ -28,7 +28,8 @@ export function applicantReceipt(applicantName: string) {
 }
 
 // 받는 사람이 신청자에게 보내는 답장(수락·거절·일반 답장). 보낸 글은 그대로 싣고, 받는 사람의 주소·계정 정보는 싣지 않는다.
-export function applicantReply(applicantName: string, decision: "accepted" | "rejected" | null, message: string) {
+// chatUrl은 수락으로 채팅창이 열렸을 때만 받는다(로그인한 신청자만 열 수 있는 주소).
+export function applicantReply(applicantName: string, decision: "accepted" | "rejected" | null, message: string, chatUrl?: string) {
   const name = applicantName.trim().slice(0, 30);
   const head =
     decision === "accepted" ? "협업 신청이 수락됐어요" : decision === "rejected" ? "협업 신청 결과를 알려 드려요" : "협업 신청에 답장이 도착했어요";
@@ -36,9 +37,9 @@ export function applicantReply(applicantName: string, decision: "accepted" | "re
   const body = message.trim().slice(0, 1000);
   return {
     subject: `[아클링스] ${head}`,
-    text: `${lead}\n${body ? `\n${body}\n` : ""}`,
+    text: `${lead}\n${body ? `\n${body}\n` : ""}${chatUrl ? `\n로그인하면 아클링스에서 바로 대화할 수 있어요.\n${chatUrl}\n` : ""}`,
     html: wrap(
-      `<h2 style="margin:0 0 12px;color:#2a2025;font-size:18px">${esc(head)}</h2><p style="margin:0 0 ${body ? "16px" : "0"}">${esc(lead)}</p>${body ? `<p style="margin:0;white-space:pre-wrap">${esc(body)}</p>` : ""}`,
+      `<h2 style="margin:0 0 12px;color:#2a2025;font-size:18px">${esc(head)}</h2><p style="margin:0 0 ${body ? "16px" : "0"}">${esc(lead)}</p>${body ? `<p style="margin:0;white-space:pre-wrap">${esc(body)}</p>` : ""}${chatUrl ? `<p style="margin:16px 0 0">로그인하면 아클링스에서 바로 대화할 수 있어요.</p><p style="margin:12px 0 0"><a href="${esc(chatUrl)}" style="display:inline-block;background:#a61e5c;color:#ffffff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:700">대화하기</a></p>` : ""}`,
     ),
   };
 }

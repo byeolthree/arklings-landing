@@ -1,10 +1,13 @@
 import { createAuthClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
 
-// 알림(0032 notifications). 읽기는 로그인한 본인의 권한(RLS)으로만 하고, 내 알림만 돌아온다. 쓰기는 DB 함수만 한다
+// 알림(0032 notifications, 협업 종류는 0059). 읽기는 로그인한 본인의 권한(RLS)으로만 하고, 내 알림만 돌아온다. 쓰기는 DB 함수만 한다
 // (알림은 DB 함수 안에서만 들어가고, 읽음 처리는 mark_notifications_read 함수로만 한다).
 
 export type NotificationKind =
+  | "collab_accepted"
+  | "collab_message"
+  // 아래는 들어낸 프로젝트 화면의 지난 알림이다. 줄은 남아 있고, 눌러도 갈 화면은 없다.
   | "project_new_application"
   | "project_accepted"
   | "project_auto_rejected"
@@ -53,11 +56,9 @@ export async function listNotifications(limit = 50): Promise<NotificationRow[] |
   }
 }
 
-// 알림을 누르면 가는 곳. 같은 사이트 안 경로만 허용하고, 「새 지원」 알림은 지원자 관리 화면으로 보낸다
-// (DB 함수는 공고 상세 주소만 저장하는데, 새 지원을 받은 운영자에게 필요한 곳은 지원자 관리다).
+// 알림을 누르면 가는 곳. 같은 사이트 안 경로만 허용한다. 프로젝트 화면(2026-12-25에 들어냄)의 지난 알림은 갈 곳이 없어 알림 목록에 머문다.
 export function notificationTarget(kind: NotificationKind, href: string): string {
-  const path = safeNext(href, "/notifications");
-  return kind === "project_new_application" && /^\/projects\/[0-9a-f-]{36}$/i.test(path) ? `${path}/manage` : path;
+  return kind === "collab_accepted" || kind === "collab_message" ? safeNext(href, "/notifications") : "/notifications";
 }
 
 // 상단 종 아이콘 개수 = 접수 상태 협업 신청 수 + 읽지 않은 알림 수. 한쪽을 못 세면 0으로 보고, 둘 다 못 세면 개수를 숨긴다(null).

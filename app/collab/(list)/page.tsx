@@ -5,7 +5,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { requireUser } from "@/lib/auth";
 import { createAuthClient } from "@/lib/supabase/server";
 import { formatKstDate } from "@/lib/time";
-import { collabTargetOf, PAGE_SIZE, ROLES, STATUSES, type CollabRequest, type Status } from "@/lib/collab";
+import { isAdminUser } from "@/lib/admin-collab";
+import { collabTargetOf, PAGE_SIZE, receivedFilter, ROLES, STATUSES, type CollabRequest, type Status } from "@/lib/collab";
 import { creatorNames } from "@/lib/creators";
 import { one } from "@/lib/utils";
 
@@ -15,17 +16,18 @@ export const dynamic = "force-dynamic"; // 로그인 확인과 최신 목록을 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function CollabListPage({ searchParams }: { searchParams: SP }) {
-  await requireUser("/collab");
+  const user = await requireUser("/collab");
   const sp = await searchParams;
   const page = Math.max(1, parseInt(one(sp.page) ?? "1", 10) || 1);
   const statusParam = one(sp.status);
   const status = statusParam && statusParam in STATUSES ? statusParam : undefined;
   const from = (page - 1) * PAGE_SIZE;
 
-  // 로그인한 본인의 권한으로 읽는다. DB 규칙(RLS)이 "나에게 온 신청"만 돌려준다.
+  // 로그인한 본인의 권한으로 읽는다. DB 규칙(RLS)은 내가 보낸 신청도 돌려주므로 받은 것만 고른다.
   let q = (await createAuthClient())
     .from("collab_requests")
     .select("*, source_works(title), plans(title)", { count: "exact" })
+    .or(receivedFilter(user.id, await isAdminUser()))
     .order("created_at", { ascending: false })
     .range(from, from + PAGE_SIZE - 1);
   if (status) q = q.eq("status", status);

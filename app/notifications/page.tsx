@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { NotificationList } from "@/components/projects/notification-list";
+import { NotificationList } from "@/components/notifications/notification-list";
 import { requireUser } from "@/lib/auth";
 import { listNotifications } from "@/lib/notifications";
 

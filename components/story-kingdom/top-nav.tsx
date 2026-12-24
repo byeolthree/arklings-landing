@@ -89,7 +89,6 @@ export function TopNav() {
           <Link href="/dev-preview/stories" className={desktopLink(storyOn)} aria-current={storyOn ? "page" : undefined}>
             스토리
           </Link>
-          <span className="px-2 py-[7px] text-[#574a50]">프로젝트</span>
           <span className="px-2 py-[7px] text-[#574a50]">스튜디오</span>
           <span className="px-2 py-[7px] text-[#574a50]">크리에이터</span>
           <span className="px-2 py-[7px] text-[#574a50]">라이브러리</span>
@@ -119,9 +118,6 @@ export function TopNav() {
           <Link href="/dev-preview/stories" className={mobileLink(storyOn)} onClick={() => setOpen(false)}>
             스토리
           </Link>
-          <a href="#menu" className={mobileLink(false)} onClick={(e) => e.preventDefault()}>
-            프로젝트
-          </a>
           <a href="#menu" className={mobileLink(false)} onClick={(e) => e.preventDefault()}>
             스튜디오
           </a>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createCollab } from "@/app/actions/collab";
 import { CollabForm } from "@/components/collab-form";
 import { PaperCard, PaperPage, primaryBtn } from "@/components/paper-card";
+import { getCurrentUser } from "@/lib/auth";
 import { getCreator, getWork } from "@/lib/creators";
 import { getPortfolio } from "@/lib/portfolio";
 import { getSupabase } from "@/lib/supabase";
@@ -11,6 +12,16 @@ import { one } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "협업 신청" };
 export const dynamic = "force-dynamic"; // 빌드 때가 아니라 열 때마다 신청 대상 목록·기획안을 읽는다
+
+// 로그인하지 않고 보내면 수락돼도 채팅창이 열리지 않으므로 보내기 전에 알려 준다(로그인 없이 보내는 것도 그대로 된다).
+async function LoginHint({ next }: { next: string }) {
+  if (await getCurrentUser()) return null;
+  return (
+    <p className="mb-4 rounded-lg border border-[#e8dfe3] bg-white px-4 py-3 text-[13px] leading-[1.6] text-[#574a4f]">
+      로그인하고 보내면, 신청이 수락됐을 때 아클링스 안에서 바로 대화할 수 있어요. <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-bold text-jaju underline">로그인</Link>
+    </p>
+  );
+}
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -51,6 +62,7 @@ export default async function NewCollabPage({ searchParams }: { searchParams: SP
     }
     return (
       <PaperPage>
+        <LoginHint next={`/collab/new?${target.workId ? `work=${target.workId}` : `creator=${target.handle}`}`} />
         <CollabForm
           action={createCollab}
           works={[]}
@@ -81,6 +93,7 @@ export default async function NewCollabPage({ searchParams }: { searchParams: SP
     }
     return (
       <PaperPage>
+        <LoginHint next={`/collab/new?plan=${plan.id}`} />
         <CollabForm
           action={createCollab}
           works={[]}
@@ -95,6 +108,7 @@ export default async function NewCollabPage({ searchParams }: { searchParams: SP
   if (error) throw new Error(error.message);
   return (
     <PaperPage>
+      <LoginHint next="/collab/new" />
       <CollabForm action={createCollab} works={(data ?? []) as SourceWork[]} cancelHref="/" />
     </PaperPage>
   );

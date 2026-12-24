@@ -11,16 +11,14 @@ import { createBrowserSupabase } from "@/lib/supabase/browser";
 // ＋ 드롭다운(등록할 곳)은 아래 PLUS_ITEMS를 쓴다(운영자 여부에 따라 줄과 링크가 달라진다).
 const MENU: { label: string; href?: string; plain?: boolean }[] = [
   { label: "스토리", href: "/stories", plain: true },
-  { label: "프로젝트", href: "/projects" },
   { label: "크리에이터", href: "/creators" },
   { label: "라이브러리", href: "/library" },
   { label: "킹덤", href: "/kingdom", plain: true },
 ];
 
-// ＋ 드롭다운 줄. 스토리는 운영자만 링크(작가 쓰기 화면이 아직 없어 일반 사용자는 글자만), 프로젝트(공고 올리기)는 운영자만 보인다.
-const PLUS_ITEMS: { label: string; href?: string; adminHref?: string; adminOnly?: boolean }[] = [
+// ＋ 드롭다운 줄. 스토리는 운영자만 링크(작가 쓰기 화면이 아직 없어 일반 사용자는 글자만).
+const PLUS_ITEMS: { label: string; href?: string; adminHref?: string }[] = [
   { label: "스토리", adminHref: "/admin/stories" },
-  { label: "프로젝트", href: "/projects/new", adminOnly: true },
   { label: "크리에이터", href: "/portfolio/new" },
   { label: "라이브러리", href: "/library#ai-q" },
   { label: "킹덤", href: "/kingdom/write" },
@@ -53,7 +51,7 @@ const BellIcon = () => (
 );
 
 // 로그인하면 아이콘 셋(＋ · 사람 · 종), 아니면 ＋와 사람 둘. 종의 개수와 목록은 서버가 읽은 새 협업 신청(SiteHeader)이다.
-export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, notices, isAdmin = false, plusHref, projectsClosed = false }: { loggedIn: boolean; userId?: string; newCount: number | null; unreadNotifications?: number; notices: NavNotice[]; isAdmin?: boolean; plusHref?: string; projectsClosed?: boolean }) {
+export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, notices, isAdmin = false, plusHref }: { loggedIn: boolean; userId?: string; newCount: number | null; unreadNotifications?: number; notices: NavNotice[]; isAdmin?: boolean; plusHref?: string }) {
   const [open, setOpen] = useState(false);
   const [drop, setDrop] = useState<Drop>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -100,10 +98,9 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
   // 크리에이터 목록·프로필과 그 사람의 기획안 상세에 있을 때 메뉴의 「크리에이터」를 현재 위치로 보여 준다.
   const onCreators = pathname.startsWith("/creators") || pathname.startsWith("/portfolio") || pathname.startsWith("/dev-preview/creators") || pathname.startsWith("/dev-preview/portfolio/");
   const onLibrary = pathname.startsWith("/library") || pathname.startsWith("/dev-preview/library");
-  const onProjects = pathname.startsWith("/projects");
   const onStories = pathname.startsWith("/stories");
   const onKingdom = pathname.startsWith("/kingdom") || pathname.startsWith("/producers");
-  const isOn = (href: string) => (href === "/library" ? onLibrary : href === "/projects" ? onProjects : href === "/stories" ? onStories : href === "/kingdom" ? onKingdom : onCreators);
+  const isOn = (href: string) => (href === "/library" ? onLibrary : href === "/stories" ? onStories : href === "/kingdom" ? onKingdom : onCreators);
   const hrefOf = (href: string) => href;
 
   // 랜딩처럼 아래로 내리면 메뉴 아래에 옅은 선이 생긴다.
@@ -202,7 +199,7 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
               </Link>
               {drop === "plus" && (
                 <div className="lk-drop" role="menu" aria-label="등록할 곳">
-                  {PLUS_ITEMS.filter((m) => (!m.adminOnly || isAdmin) && !(projectsClosed && m.label === "프로젝트")).map((m) => {
+                  {PLUS_ITEMS.map((m) => {
                     const href = m.adminHref && isAdmin ? m.adminHref : m.href;
                     return href ? (
                       <Link key={m.label} role="menuitem" href={href} onClick={shut} aria-current={isOn(href) ? "page" : undefined}>

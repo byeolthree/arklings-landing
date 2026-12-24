@@ -35,6 +35,8 @@ export type CollabRequest = {
   status: Status;
   created_at: string;
   updated_at: string;
+  recipient_kind: "arklings" | "user";
+  recipient_id: string | null; // 회원 앞 신청의 받는 사람(탈퇴하면 비워진다). 아클링스 앞 신청은 늘 비어 있다
   applicant_id?: string | null; // 로그인하고 보낸 신청이면 그 계정(0008 SQL 전에는 없다)
   collab_replies?: { message: string; decision: "accepted" | "rejected" | null; created_at: string }[];
   plan_id: string | null; // 기획안으로 들어온 신청이면 그 기획안(지워지면 비워진다)
@@ -57,6 +59,9 @@ export function collabTargetOf(
   if (r.creator_handle) return { kind: "creator", text: names.get(r.creator_handle) ?? r.creator_handle };
   return { kind: "general", text: r.source_works?.title ?? "전체 협업 제안" };
 }
+
+// 「받은 신청」만 고르는 조건(PostgREST or 글자). 읽기 규칙(RLS)은 내가 보낸 신청도 돌려주므로(0008), 받은 목록과 새 신청 개수는 이것으로 한 번 더 거른다.
+export const receivedFilter = (userId: string, isAdmin: boolean) => `recipient_id.eq.${userId}${isAdmin ? ",recipient_kind.eq.arklings" : ""}`;
 
 export const NO_TARGET_LABEL = "특정 이야기 아님 (전체적인 협업 제안)";
 export const PAGE_SIZE = 10;

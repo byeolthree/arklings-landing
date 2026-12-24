@@ -5,10 +5,12 @@ import "@/components/planner/planner.css";
 import "@/components/mypage/mypage.css";
 import "@/components/register/register.css";
 import { CollabTargetRow, Row } from "@/components/collab-rows";
+import { primaryBtn } from "@/components/paper-card";
 import { RegisterHeader } from "@/components/register/register-steps";
 import { StatusBadge } from "@/components/status-badge";
 import { requireUser } from "@/lib/auth";
 import { collabTargetOf, ROLES, UUID_RE, type CollabRequest } from "@/lib/collab";
+import { chatOpen } from "@/lib/collab-chat";
 import { creatorNames } from "@/lib/creators";
 import { createAuthClient } from "@/lib/supabase/server";
 import { formatKst } from "@/lib/time";
@@ -78,6 +80,11 @@ export default async function SentCollabPage({ params }: { params: Promise<{ id:
                 )}
               </Row>
             </dl>
+            {chatOpen(r) && (
+              <div className="mt-6 text-center">
+                <Link href={`/collab/${r.id}/chat`} className={primaryBtn}>대화하기</Link>
+              </div>
+            )}
           </div>
         </div>
       </div>

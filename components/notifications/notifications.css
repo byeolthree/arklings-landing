@@ -1,0 +1,15 @@
+/* 알림 목록(/notifications). 크리에이터 화면(creators.css)의 틀(.cr, .wrap, .btn, .panel)을 그대로 쓰고, 여기에는 알림 줄 모양만 둔다. */
+.cr .nt-wrap { max-width: 860px; padding-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 768px) { .cr .nt-wrap { padding-top: 48px; } }
+.cr .nt-count b { color: var(--title); }
+.cr .nt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.cr .nt-rows { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.cr .nt-form { overflow: visible; padding: 0; }
+.cr .nt { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 16px 20px; border: 0; border-radius: 22px; background: transparent; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+.cr .nt:hover { background: var(--tint); }
+.cr .nt-dot { flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: transparent; }
+.cr .nt.unread .nt-dot { background: var(--jaju); }
+.cr .nt-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cr .nt-text { font-size: 15px; color: var(--title); }
+.cr .nt.unread .nt-text { font-weight: 700; }
+.cr .nt-sub { font-size: 12px; color: var(--body); }
