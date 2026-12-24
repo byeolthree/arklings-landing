@@ -245,14 +245,16 @@ export async function updateCollab(id: string, _prev: FormState, fd: FormData): 
   }
 
   let newPath: string | null = null;
+  let opensChat = false; // 이 화면에서 처음 「수락」으로 바꿔도 답장 칸의 수락 버튼처럼 채팅창으로 간다
   try {
     const sb = await createAuthClient();
     const { data: current } = await sb
       .from("collab_requests")
-      .select("attachment_path, attachment_name")
+      .select("attachment_path, attachment_name, status, applicant_id")
       .eq("id", id)
       .maybeSingle();
     if (!current) return { message: NOT_FOUND };
+    opensChat = values.status === "accepted" && current.status !== "accepted" && !!current.applicant_id;
 
     let attachment_path = current.attachment_path as string | null;
     let attachment_name = current.attachment_name as string | null;
@@ -299,7 +301,7 @@ export async function updateCollab(id: string, _prev: FormState, fd: FormData): 
   }
   revalidatePath("/collab");
   revalidatePath(`/collab/${id}`);
-  redirect(`/collab/${id}?saved=updated`);
+  redirect(opensChat ? `/collab/${id}/chat?saved=accepted` : `/collab/${id}?saved=updated`);
 }
 
 export async function deleteCollab(id: string): Promise<FormState> {
