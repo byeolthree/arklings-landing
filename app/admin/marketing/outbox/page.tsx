@@ -100,6 +100,7 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
       {due.length > 0 && <div className="warn" style={{ marginBottom: 16 }}><b>올릴 시각이 된 글이 있어요.</b> {due.map((p) => `${p.title || title} · ${CHANNEL_LABEL[p.channel]} (${dayTimeText(p.planned_at!)})`).join(", ")}</div>}
       {hidden && <p className="warn" style={{ marginBottom: 16 }}><b>아직 비공개예요.</b> 링크를 누른 분은 {ep && work.is_published ? "회차 대신 작품 화면" : "스토리 목록"}으로 가요. 공개한 뒤에 올려 주세요.</p>}
       {demand?.data?.demand.status === "draft" && <p className="warn" style={{ marginBottom: 16 }}><b>소개 페이지를 아직 열지 않았어요.</b> 연 뒤에 올려 주세요.</p>}
+      {ep?.access === "pass" && <p className="warn" style={{ marginBottom: 16 }}><b>이 회차는 잠겨 있어요.</b> 이용권이 없는 사람은 링크로 들어와도 본문 대신 잠긴 화면을 봐요. 처음 보는 사람에게 알릴 때는 무료 회차나 작품 소개를 나눠 주세요.</p>}
       {isPreviewSite() && <p className="warn" style={{ marginBottom: 16 }}><b>여기는 미리보기 사이트예요.</b> 링크도 미리보기 주소로 만들어져요. 채널에 실제로 올릴 글은 실제 사이트의 배포함에서 복사해 주세요.</p>}
 
       {(latest.length === 0 || missing.length > 0 || latest.some((p) => p.status === "ready")) && (

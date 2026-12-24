@@ -61,8 +61,9 @@ export function NoticeCard({ kind, onDismiss, products }: { kind: NoticeKind; on
             <button type="button" onClick={dismiss} className={btnG}>
               닫기
             </button>
+            {/* text-white!: 회차 화면의 링크 색 규칙(.rd a)이 흰 글자를 덮어 글자가 안 보이던 것을 막는다 */}
             {kind === "login" ? (
-              <Link href="/login" className={btnP}>
+              <Link href="/login" className={`${btnP} text-white!`}>
                 로그인
               </Link>
             ) : (
