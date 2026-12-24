@@ -1,6 +1,6 @@
 import { isAdminUser } from "@/lib/admin-collab";
 import { AdminShell } from "@/components/admin/shell";
-import { countReviewWorks } from "@/lib/marketing/load";
+import { countReviews } from "@/lib/marketing/load";
 import { MEASURE_ENABLED } from "@/lib/measure/server";
 
 export const dynamic = "force-dynamic";
@@ -9,5 +9,5 @@ export const dynamic = "force-dynamic";
 // 로그인·404 판단은 각 화면이 한다(여기서 막지 않는다). 권한 확인은 각 화면과 서버 동작이 다시 한다.
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   if (!(await isAdminUser())) return <>{children}</>;
-  return <AdminShell showUsage={MEASURE_ENABLED} reviews={await countReviewWorks()}>{children}</AdminShell>;
+  return <AdminShell showUsage={MEASURE_ENABLED} reviews={await countReviews()}>{children}</AdminShell>;
 }

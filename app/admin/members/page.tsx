@@ -8,7 +8,7 @@ import { dbError } from "@/lib/admin/gate";
 import { LEDGER_KIND, REFUND_NEXT, REFUND_STATUS } from "@/lib/admin/members";
 import { parseTable, safeLike, tableHref } from "@/lib/admin/table";
 import { formatKstShort } from "@/lib/time";
-import { adjustCredit, grantPass, revokePass, setRefundStatus } from "@/app/actions/admin-members";
+import { adjustCredit, grantPass, revokePass, setCreator, setRefundStatus } from "@/app/actions/admin-members";
 import { ActionButton, AdminForm } from "@/components/admin/controls";
 import { btn2, btnSmall, card, input, label, Notice, Page, PageHead } from "@/components/admin/ui";
 
@@ -45,6 +45,9 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
   if (err) return <Page wide>{head}<Notice tone="error">{dbError(err.message)}</Notice></Page>;
   const all = (mem.data ?? []) as Member[];
   const rows = all.slice(0, SIZE);
+  // 공인한 크리에이터 표시(0060). 표가 아직 없으면 null이고 버튼을 감춘다
+  const gr = rows.length ? await sb.from("member_grades").select("user_id").eq("grade", "certified_creator").in("user_id", rows.map((m) => m.user_id)) : null;
+  const creators = gr && !gr.error ? new Set((gr.data as { user_id: string }[]).map((x) => x.user_id)) : null;
   const hasNext = all.length > SIZE;
   const t = ((today.data ?? []) as { total: number; via_email: number; via_social: number }[])[0] ?? { total: 0, via_email: 0, via_social: 0 };
 
@@ -82,13 +85,15 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
       <section className={`${card} overflow-x-auto`}>
         {rows.length === 0 ? <p className="text-[13px]">조건에 맞는 회원이 없어요.</p> : (
           <table className="w-full min-w-[700px] text-[13px]">
-            <thead><tr className="border-b border-[#e8dfe3]">{["닉네임", "가입 방식", "이메일 확인", "크레딧", "이용권", "가입일", "작업"].map((h) => <th key={h} scope="col" className="px-3 py-2 text-left text-[12px] font-medium text-title">{h}</th>)}</tr></thead>
+            <thead><tr className="border-b border-[#e8dfe3]">{["닉네임", "가입 방식", "이메일 확인", "크리에이터", "크레딧", "이용권", "가입일", "작업"].map((h) => <th key={h} scope="col" className="px-3 py-2 text-left text-[12px] font-medium text-title">{h}</th>)}</tr></thead>
             <tbody>
               {rows.map((m) => (
                 <tr key={m.user_id} className={`border-b border-[#e8dfe3] ${m.user_id === sel ? "bg-[#F5ECF0]" : ""}`}>
                   <td className="px-3 py-2">{m.nickname}</td><td className="px-3 py-2">{PROVIDER[m.provider] ?? m.provider}</td><td className="px-3 py-2">{m.email_confirmed ? "확인" : "안 함"}</td>
+                  <td className="px-3 py-2">{creators?.has(m.user_id) ? <b className="text-teal">공인</b> : "-"}</td>
                   <td className="px-3 py-2">{m.credit_balance}</td><td className="px-3 py-2">{m.pass_count}</td><td className="whitespace-nowrap px-3 py-2">{formatKstShort(m.created_at)}</td>
-                  <td className="px-3 py-2"><Link href={link({}, m.user_id)} className={btnSmall}>지급·회수</Link></td>
+                  <td className="px-3 py-2"><div className="flex flex-wrap gap-1.5"><Link href={link({}, m.user_id)} className={btnSmall}>지급·회수</Link>
+                    {creators && <ActionButton action={setCreator} hidden={{ user_id: m.user_id, on: creators.has(m.user_id) ? "0" : "1" }} label={creators.has(m.user_id) ? "공인 풀기" : "크리에이터로 공인"} danger={creators.has(m.user_id)} confirmText={creators.has(m.user_id) ? `「${m.nickname}」님의 공인을 풀까요? 새 작품과 회차를 올릴 수 없게 돼요. 이미 공개된 작품은 그대로 있어요.` : `「${m.nickname}」님을 크리에이터로 공인할까요? 작품을 올릴 수 있게 돼요.`} />}</div></td>
                 </tr>
               ))}
             </tbody>

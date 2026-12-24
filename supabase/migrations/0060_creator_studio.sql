@@ -2,18 +2,71 @@
 -- 0059 다음에 실행한다. 기존 자료를 지우지 않는다. 여러 번 실행해도 안전하다. (0058을 다시 실행했다면 이 파일도 다시 실행한다)
 --
 -- 규칙 요약
+--   · 1차 창작은 아클링스가 공인한 크리에이터만 한다(2026-12-25 아키텍터). 공인은 운영자가 정하고(admin_set_creator), 본인은 바꿀 수 없다.
+--     공인하지 않은 회원은 작품·회차·수요 소개 페이지를 만들 수 없다. 운영자 계정은 공인한 것으로 본다.
 --   · 작품의 주인은 story_works.author_id다. 작가는 자기 작품과 회차·본문만 만들고 고친다. 남의 것은 읽지도 쓰지도 못한다(공개된 것은 지금처럼 누구나 읽는다).
---   · 새 작품을 독자에게 처음 여는 것만 아클링스가 확인한다(open_approved_at). 한 번 열린 뒤에는 작가가 회차를 바로 공개하고, 작품을 숨겼다 다시 여는 것도 직접 한다.
---     운영자가 남의 작품을 숨기면 확인도 함께 풀려서, 다시 열려면 다시 확인을 받아야 한다.
---     이 확인 단계를 없애려면 story_works_author_guard()의 'not_approved' 줄 하나만 지우면 된다.
+--   · 작품도 회차도 운영자의 승인을 받아 공개한다. 승인하지 않으면 이유가 작가에게 전달된다.
+--     공개된 회차를 고치면 고친 글은 따로 두었다가(story_episode_edits) 승인한 뒤에 바뀐다. 그동안 독자는 전에 승인한 글을 본다.
+--     승인받은 것을 작가가 숨겼다가 그대로 다시 여는 것은 직접 한다. 운영자가 숨긴 작품·회차는 다시 승인을 받아야 열린다.
 --   · 배포함·성적판·조정 기록은 작품의 작가만, 수요 알아보기는 만든 사람(mkt_demands.owner_id)만 읽고 쓴다. 운영자도 남의 것은 앱에서 못 본다.
 --   · 프로필 링크 페이지(/links/<끝 글자>)는 창작자마다 하나다.
 
--- 1) 작품: 한 줄 소개와 「처음 여는 확인」 -------------------------------------------------------------------------
+-- 0) 회원 등급: 사람마다 받은 등급을 한 줄씩 둔다. 지금은 공인한 크리에이터 하나뿐이고, 등급이 늘면 아래 grade 허용 값에 더한다 --------------
+create table if not exists public.member_grades (
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  grade       text not null check (grade in ('certified_creator')),
+  granted_at  timestamptz not null default now(),
+  granted_by  uuid references auth.users(id) on delete set null,
+  primary key (user_id, grade)
+);
+alter table public.member_grades enable row level security;
+revoke all on public.member_grades from anon, authenticated;
+grant select on public.member_grades to authenticated;      -- 쓰기 권한은 아무에게도 없다. 아래 함수로만 바뀐다
+drop policy if exists "member_grades read" on public.member_grades;
+create policy "member_grades read" on public.member_grades for select to authenticated
+  using (user_id = (select auth.uid()) or (select public.app_is_admin()));
+
+create or replace function public.is_certified_creator() returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select public.is_email_confirmed() and (public.app_is_admin() or exists (
+    select 1 from public.member_grades g where g.user_id = (select auth.uid()) and g.grade = 'certified_creator'))
+$$;
+revoke all on function public.is_certified_creator() from public, anon;
+grant execute on function public.is_certified_creator() to authenticated;
+
+create or replace function public.admin_set_creator(p_user uuid, p_on boolean) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.app_is_admin() then raise exception 'permission denied'; end if;
+  if p_on then
+    insert into public.member_grades (user_id, grade, granted_by) values (p_user, 'certified_creator', (select auth.uid())) on conflict do nothing;
+  else
+    delete from public.member_grades where user_id = p_user and grade = 'certified_creator';
+  end if;
+  if found then
+    insert into public.admin_audit (admin_id, target_table, target_id, action, detail)
+    values ((select auth.uid()), 'member_grades', p_user::text, case when p_on then 'grant' else 'revoke' end, jsonb_build_object('grade', 'certified_creator'));
+  end if;
+end $$;
+revoke all on function public.admin_set_creator(uuid, boolean) from public, anon;
+grant execute on function public.admin_set_creator(uuid, boolean) to authenticated;
+
+-- 작가 본인인가(0039). 공인이 풀리면 자기 작품이라도 고치거나 배포할 수 없다. 표지 올리기(0044)와 배포·성적도 모두 이 함수를 거친다
+create or replace function public.story_is_author(p_work_id uuid) returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select public.is_certified_creator() and exists (select 1 from public.story_works w where w.id = p_work_id and w.author_id = (select auth.uid()))
+$$;
+revoke all on function public.story_is_author(uuid) from public;
+grant execute on function public.story_is_author(uuid) to anon, authenticated;
+
+-- 1) 작품: 한 줄 소개와 승인 -------------------------------------------------------------------------
 alter table public.story_works add column if not exists tagline text not null default '' check (char_length(tagline) <= 100 and tagline !~ '[\u0001-\u001f\u007f<>]');
-alter table public.story_works add column if not exists open_approved_at timestamptz;       -- 아클링스가 처음 열어도 된다고 확인한 때
-alter table public.story_works add column if not exists review_requested_at timestamptz;    -- 작가가 열어 달라고 신청한 때(확인하면 비운다)
-alter table public.story_works add column if not exists review_note text not null default '' check (char_length(review_note) <= 500);  -- 돌려보낸 이유(공개된 작품에서는 늘 비어 있다)
+alter table public.story_works add column if not exists open_approved_at timestamptz;       -- 운영자가 공개를 승인한 때
+alter table public.story_works add column if not exists review_requested_at timestamptz;    -- 작가가 승인을 신청한 때(처리하면 비운다)
+alter table public.story_works add column if not exists review_note text not null default '' check (char_length(review_note) <= 500);  -- 승인하지 않은 이유(공개된 작품에서는 늘 비어 있다)
 
 create or replace function public.story_works_author_guard() returns trigger
 language plpgsql
@@ -28,7 +81,7 @@ begin
       new.review_requested_at := null;
       new.review_note := '';
     elsif tg_op = 'UPDATE' and old.is_published and uid is not null and new.author_id is distinct from uid then
-      new.open_approved_at := null;                                   -- 운영자가 남의 작품을 숨겼다: 다시 확인을 받아야 열린다
+      new.open_approved_at := null;                                   -- 운영자가 남의 작품을 숨겼다: 다시 승인을 받아야 열린다
     end if;
     return new;
   end if;
@@ -61,10 +114,10 @@ begin
   if old.open_approved_at is not null then
     new.review_requested_at := null;
   elsif new.review_requested_at is distinct from old.review_requested_at and new.review_requested_at is not null then
-    if not exists (select 1 from public.story_episodes e where e.work_id = old.id and e.is_published and e.paragraph_count > 0) then
+    if not exists (select 1 from public.story_episodes e where e.work_id = old.id and (e.is_published or e.review_requested_at is not null) and e.paragraph_count > 0) then
       raise exception 'no_episode';
     end if;
-    new.review_requested_at := coalesce(old.review_requested_at, now());
+    new.review_requested_at := now();                                 -- 다시 신청하면 시각이 바뀌어, 운영자가 전에 본 내용으로 승인할 수 없다
     new.review_note := '';
   end if;
   return new;
@@ -74,15 +127,14 @@ drop trigger if exists story_works_author_trg on public.story_works;
 create trigger story_works_author_trg before insert or update on public.story_works
   for each row execute function public.story_works_author_guard();
 
--- 이미 열려 있는 작품은 확인을 마친 것으로 둔다
+-- 이미 열려 있는 작품은 승인을 받은 것으로 둔다
 update public.story_works set open_approved_at = coalesce(first_published_at, now()) where is_published and open_approved_at is null;
 
 -- 2) 작가가 직접 쓰는 규칙(운영자 규칙은 0039·0040 그대로 둔다) -----------------------------------------------------------
 create or replace function public.story_is_episode_author(p_episode_id uuid) returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select exists (select 1 from public.story_episodes e join public.story_works w on w.id = e.work_id
-                  where e.id = p_episode_id and w.author_id = (select auth.uid()))
+  select exists (select 1 from public.story_episodes e where e.id = p_episode_id and public.story_is_author(e.work_id))
 $$;
 revoke all on function public.story_is_episode_author(uuid) from public, anon;
 grant execute on function public.story_is_episode_author(uuid) to authenticated;
@@ -90,36 +142,254 @@ grant execute on function public.story_is_episode_author(uuid) to authenticated;
 drop policy if exists "story_works insert author" on public.story_works;
 create policy "story_works insert author" on public.story_works
   for insert to authenticated
-  with check (author_id = (select auth.uid()) and (select public.is_email_confirmed()));
+  with check (author_id = (select auth.uid()) and (select public.is_certified_creator()));
 drop policy if exists "story_works update author" on public.story_works;
 create policy "story_works update author" on public.story_works
   for update to authenticated
-  using (author_id = (select auth.uid()) and (select public.is_email_confirmed()))
+  using (author_id = (select auth.uid()) and (select public.is_certified_creator()))
   with check (author_id = (select auth.uid()));
 
 drop policy if exists "story_episodes insert author" on public.story_episodes;
 create policy "story_episodes insert author" on public.story_episodes
   for insert to authenticated
-  with check (public.story_is_author(work_id) and (select public.is_email_confirmed()));
+  with check (public.story_is_author(work_id) and (select public.is_certified_creator()));
 drop policy if exists "story_episodes update author" on public.story_episodes;
 create policy "story_episodes update author" on public.story_episodes
   for update to authenticated
-  using (public.story_is_author(work_id) and (select public.is_email_confirmed()))
-  with check (public.story_is_author(work_id));
+  using (public.story_is_author(work_id)) with check (public.story_is_author(work_id));
 
 drop policy if exists "story_paragraphs write author" on public.story_paragraphs;
 create policy "story_paragraphs write author" on public.story_paragraphs
   for all to authenticated
-  using (public.story_is_episode_author(episode_id) and (select public.is_email_confirmed()))
-  with check (public.story_is_episode_author(episode_id) and (select public.is_email_confirmed()));
+  using (public.story_is_episode_author(episode_id) and (select public.is_certified_creator()))
+  with check (public.story_is_episode_author(episode_id) and (select public.is_certified_creator()));
 
 drop policy if exists "story_work_nations write author" on public.story_work_nations;
 create policy "story_work_nations write author" on public.story_work_nations
   for all to authenticated
-  using (public.story_is_author(work_id) and (select public.is_email_confirmed()))
-  with check (public.story_is_author(work_id) and (select public.is_email_confirmed()));
+  using (public.story_is_author(work_id) and (select public.is_certified_creator()))
+  with check (public.story_is_author(work_id) and (select public.is_certified_creator()));
 
--- 3) 알림: 여는 신청(운영자에게)·열림·돌려보냄(작가에게) --------------------------------------------------------------------
+-- 2-1) 회차 승인 ---------------------------------------------------------------------------------------------
+-- 아래 세 칸은 앱에 쓰기 권한을 주지 않는다(0039가 열 단위로 준 것만 쓴다). 함수로만 바뀐다
+alter table public.story_episodes add column if not exists approved_at timestamptz;           -- 운영자가 공개를 승인한 때. 숨긴 뒤 글을 고치면 비워진다
+alter table public.story_episodes add column if not exists review_requested_at timestamptz;   -- 작가가 승인을 신청한 때
+alter table public.story_episodes add column if not exists review_note text not null default '' check (char_length(review_note) <= 500);
+
+-- 공개된 회차에서 고친 글. 승인하면 회차에 옮기고 지운다
+create table if not exists public.story_episode_edits (
+  episode_id    uuid primary key references public.story_episodes(id) on delete cascade,
+  title         text not null check (char_length(title) between 1 and 80 and title !~ '[\u0001-\u001f\u007f<>]'),
+  access        text not null check (access in ('free', 'pass')),
+  paragraphs    text[] not null check (cardinality(paragraphs) between 1 and 2000),
+  requested_at  timestamptz,                                                                   -- 비어 있으면 돌려보낸 것이다
+  note          text not null default '' check (char_length(note) <= 500)
+);
+alter table public.story_episode_edits enable row level security;
+revoke all on public.story_episode_edits from anon, authenticated;
+grant select, delete on public.story_episode_edits to authenticated;
+drop policy if exists "story_episode_edits read" on public.story_episode_edits;
+create policy "story_episode_edits read" on public.story_episode_edits for select to authenticated
+  using ((select public.app_is_admin()) or public.story_is_episode_author(episode_id));
+drop policy if exists "story_episode_edits delete author" on public.story_episode_edits;
+create policy "story_episode_edits delete author" on public.story_episode_edits for delete to authenticated
+  using (public.story_is_episode_author(episode_id));
+
+create or replace function public.story_episodes_author_guard() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare uid uuid := (select auth.uid());
+begin
+  if uid is null or public.app_is_admin() then
+    if new.is_published then
+      new.approved_at := coalesce(new.approved_at, now());
+      new.review_requested_at := null;
+      new.review_note := '';
+    elsif tg_op = 'UPDATE' and old.is_published and uid is not null
+      and not exists (select 1 from public.story_works w where w.id = new.work_id and w.author_id = uid) then
+      new.approved_at := null;                                        -- 운영자가 남의 회차를 숨겼다: 다시 승인을 받아야 열린다
+    end if;
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    if new.is_published then raise exception 'not_approved'; end if;
+    return new;
+  end if;
+  if (new.title, new.intro, new.access, new.episode_no) is distinct from (old.title, old.intro, old.access, old.episode_no) then
+    if old.is_published then raise exception 'episode_is_public'; end if;
+    new.approved_at := null;
+    new.review_requested_at := null;
+  end if;
+  if new.is_published and not old.is_published and new.approved_at is null then raise exception 'not_approved'; end if;
+  return new;
+end $$;
+revoke all on function public.story_episodes_author_guard() from public, anon, authenticated;
+-- 이름 순서로 도니 0039의 story_episodes_before_trg보다 먼저 돈다
+drop trigger if exists story_episodes_author_trg on public.story_episodes;
+
+-- 이미 공개된 회차는 승인을 받은 것으로 둔다
+update public.story_episodes set approved_at = coalesce(published_at, now()) where is_published and approved_at is null;
+create trigger story_episodes_author_trg before insert or update on public.story_episodes
+  for each row execute function public.story_episodes_author_guard();
+
+create or replace function public.story_paragraphs_author_guard() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare ep uuid := case when tg_op = 'DELETE' then old.episode_id else new.episode_id end;
+begin
+  if (select auth.uid()) is not null and not public.app_is_admin() and not (tg_op = 'UPDATE' and new is not distinct from old) then
+    if exists (select 1 from public.story_episodes e where e.id = ep and e.is_published) then raise exception 'episode_is_public'; end if;
+    update public.story_episodes set approved_at = null, review_requested_at = null
+     where id = ep and (approved_at is not null or review_requested_at is not null);          -- 글이 바뀌면 승인도 신청도 처음부터다
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end $$;
+revoke all on function public.story_paragraphs_author_guard() from public, anon, authenticated;
+drop trigger if exists story_paragraphs_author_trg on public.story_paragraphs;
+create trigger story_paragraphs_author_trg before insert or update or delete on public.story_paragraphs
+  for each row execute function public.story_paragraphs_author_guard();
+
+-- 아직 공개 전인 작품에서 신청한 회차가 하나도 남지 않으면 작품 신청도 거둔다
+create or replace function public.story_episodes_unrequest() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if old.review_requested_at is not null and new.review_requested_at is null and not new.is_published then
+    update public.story_works w set review_requested_at = null
+     where w.id = new.work_id and w.review_requested_at is not null
+       and not exists (select 1 from public.story_episodes e where e.work_id = w.id and (e.is_published or e.review_requested_at is not null));
+  end if;
+  return null;
+end $$;
+revoke all on function public.story_episodes_unrequest() from public, anon, authenticated;
+drop trigger if exists story_episodes_unrequest_trg on public.story_episodes;
+create trigger story_episodes_unrequest_trg after update of review_requested_at, approved_at, title, access on public.story_episodes
+  for each row execute function public.story_episodes_unrequest();
+
+create or replace function public._story_notify_admins(p_body text) returns void
+language sql security definer set search_path = ''
+as $$ select public._notify(a.user_id, 'story_review', '/admin/stories', p_body) from public.admins a $$;
+revoke all on function public._story_notify_admins(text) from public, anon, authenticated;
+
+-- 작가: 회차 공개 신청. 작품이 아직 승인 전이면 작품도 함께 신청한다. 돌려주는 값: published(바로 공개됨) / asked(신청함)
+create or replace function public.story_request_review(p_episode uuid) returns text
+language plpgsql security definer set search_path = ''
+as $$
+declare e public.story_episodes; w public.story_works; direct boolean := public.app_is_admin();
+begin
+  select * into e from public.story_episodes where id = p_episode for update;
+  if not found or not public.story_is_author(e.work_id) then raise exception 'permission denied'; end if;
+  if e.paragraph_count = 0 then raise exception 'no_episode'; end if;
+  select * into w from public.story_works where id = e.work_id;
+  if not e.is_published then
+    if direct or e.approved_at is not null then
+      update public.story_episodes set is_published = true, review_requested_at = null, review_note = '' where id = e.id;
+    else
+      update public.story_episodes set review_requested_at = now(), review_note = '' where id = e.id;
+      if w.open_approved_at is not null and e.review_requested_at is null then
+        perform public._story_notify_admins('「' || w.title || '」 ' || e.episode_no || '화를 공개해 달라는 신청이 왔어요');
+      end if;
+    end if;
+  end if;
+  if w.open_approved_at is null then
+    if direct then update public.story_works set is_published = true where id = w.id;
+    else update public.story_works set review_requested_at = now() where id = w.id; end if;
+  end if;
+  return case when direct or (e.approved_at is not null and w.open_approved_at is not null) then 'published' else 'asked' end;
+end $$;
+revoke all on function public.story_request_review(uuid) from public, anon;
+grant execute on function public.story_request_review(uuid) to authenticated;
+
+-- 작가: 신청 거두기(회차)
+create or replace function public.story_cancel_review(p_episode uuid) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.story_is_episode_author(p_episode) then raise exception 'permission denied'; end if;
+  update public.story_episodes set review_requested_at = null where id = p_episode and review_requested_at is not null;
+  delete from public.story_episode_edits where episode_id = p_episode;
+end $$;
+revoke all on function public.story_cancel_review(uuid) from public, anon;
+grant execute on function public.story_cancel_review(uuid) to authenticated;
+
+-- 작가: 공개된 회차에서 고친 글의 승인 신청
+create or replace function public.story_submit_edit(p_episode uuid, p_title text, p_access text, p_paragraphs text[]) returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare e public.story_episodes; had boolean;
+begin
+  select * into e from public.story_episodes where id = p_episode for update;
+  if not found or not public.story_is_author(e.work_id) then raise exception 'permission denied'; end if;
+  if not e.is_published then raise exception 'not_public'; end if;
+  if exists (select 1 from unnest(p_paragraphs) b where b is null or char_length(b) not between 1 and 5000 or b ~ '[\u0001-\u0008\u000b\u000c\u000e-\u001f\u007f<>]') then
+    raise exception 'violates check constraint';
+  end if;
+  select requested_at is not null into had from public.story_episode_edits where episode_id = p_episode;
+  insert into public.story_episode_edits (episode_id, title, access, paragraphs, requested_at) values (p_episode, p_title, p_access, p_paragraphs, now())
+  on conflict (episode_id) do update set title = excluded.title, access = excluded.access, paragraphs = excluded.paragraphs, requested_at = now(), note = '';
+  if had is not true then
+    perform public._story_notify_admins('「' || (select title from public.story_works where id = e.work_id) || '」 ' || e.episode_no || '화를 고쳐 달라는 신청이 왔어요');
+  end if;
+end $$;
+revoke all on function public.story_submit_edit(uuid, text, text, text[]) from public, anon;
+grant execute on function public.story_submit_edit(uuid, text, text, text[]) to authenticated;
+
+-- 운영자: 승인하거나 이유를 적어 돌려보낸다. p_kind = work(작품과 함께 신청한 회차) / episode / edit(공개된 회차에서 고친 글)
+-- p_seen은 운영자가 화면에서 본 신청의 시각이다. 그사이 작가가 고치거나 거뒀으면 already_handled로 멈춘다
+create or replace function public.admin_review_story(p_kind text, p_id uuid, p_seen timestamptz, p_ok boolean, p_note text default '') returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare e public.story_episodes; x public.story_episode_edits; w public.story_works; v_note text := btrim(coalesce(p_note, ''));
+begin
+  if not public.app_is_admin() then raise exception 'permission denied'; end if;
+  if not p_ok and (v_note = '' or char_length(v_note) > 500) then raise exception 'note_required'; end if;
+  if p_kind = 'work' then
+    select * into w from public.story_works where id = p_id and review_requested_at = p_seen for update;
+    if not found then raise exception 'already_handled'; end if;
+    if p_ok then
+      update public.story_works set is_published = true where id = p_id;
+      update public.story_episodes set is_published = true where work_id = p_id and review_requested_at is not null and paragraph_count > 0;
+    else
+      update public.story_works set review_requested_at = null, review_note = v_note where id = p_id;
+    end if;
+  else
+    if p_kind = 'episode' then
+      select * into e from public.story_episodes where id = p_id and review_requested_at = p_seen for update;
+    elsif p_kind = 'edit' then
+      select * into e from public.story_episodes where id = p_id for update;
+      select * into x from public.story_episode_edits where episode_id = p_id and requested_at = p_seen for update;
+    else
+      raise exception 'bad_kind';
+    end if;
+    if e.id is null or (p_kind = 'edit' and x.episode_id is null) then raise exception 'already_handled'; end if;
+    select * into w from public.story_works where id = e.work_id;
+    if p_kind = 'episode' and p_ok then
+      update public.story_episodes set is_published = true where id = e.id;
+    elsif p_kind = 'episode' then
+      update public.story_episodes set review_requested_at = null, review_note = v_note where id = e.id;
+    elsif p_ok then
+      update public.story_episodes set title = x.title, access = x.access where id = e.id;
+      insert into public.story_paragraphs (episode_id, paragraph_no, body) select e.id, n, b from unnest(x.paragraphs) with ordinality u(b, n)
+        on conflict (episode_id, paragraph_no) do update set body = excluded.body where story_paragraphs.body is distinct from excluded.body;
+      delete from public.story_paragraphs where episode_id = e.id and paragraph_no > cardinality(x.paragraphs);
+      delete from public.story_episode_edits where episode_id = e.id;
+    else
+      update public.story_episode_edits set requested_at = null, note = v_note where episode_id = e.id;
+    end if;
+    if w.author_id is not null and w.author_id <> (select auth.uid()) then
+      perform public._notify(w.author_id, case when p_ok then 'story_opened' else 'story_returned' end, '/studio/works/' || w.id || '/episode?ep=' || e.id,
+        '「' || w.title || '」 ' || e.episode_no || case when p_ok and p_kind = 'episode' then '화가 공개됐어요' when p_ok then '화의 고친 글이 공개됐어요'
+          when p_kind = 'episode' then '화가 승인되지 않았어요. 이유를 확인해 주세요' else '화의 고친 글이 승인되지 않았어요. 이유를 확인해 주세요' end);
+    end if;
+  end if;
+  insert into public.admin_audit (admin_id, target_table, target_id, action, detail)
+  values ((select auth.uid()), case when p_kind = 'work' then 'story_works' else 'story_episodes' end, p_id::text, case when p_ok then 'publish' else 'update' end,
+          jsonb_build_object('review', p_kind, 'approved', p_ok));
+end $$;
+revoke all on function public.admin_review_story(text, uuid, timestamptz, boolean, text) from public, anon;
+grant execute on function public.admin_review_story(text, uuid, timestamptz, boolean, text) to authenticated;
+
+-- 3) 알림: 작품 승인 신청(운영자에게)·공개됨·승인하지 않음(작가에게) --------------------------------------------------------------------
 alter table public.notifications drop constraint if exists notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check
   check (kind in ('project_new_application', 'project_accepted', 'project_auto_rejected', 'project_rejected', 'project_closed',
@@ -135,14 +405,14 @@ declare a record;
 begin
   if new.review_requested_at is not null and old.review_requested_at is null then
     for a in select user_id from public.admins loop
-      perform public._notify(a.user_id, 'story_review', '/admin/stories', '새 작품 「' || new.title || '」을 열어 달라는 신청이 왔어요');
+      perform public._notify(a.user_id, 'story_review', '/admin/stories', '「' || new.title || '」 작품을 공개해 달라는 신청이 왔어요');
     end loop;
   end if;
   if new.author_id is null or new.author_id = (select auth.uid()) then return null; end if;
   if new.is_published and not old.is_published then
-    perform public._notify(new.author_id, 'story_opened', '/studio?work=' || new.id, '「' || new.title || '」이 열렸어요. 이제 회차를 바로 공개할 수 있어요');
+    perform public._notify(new.author_id, 'story_opened', '/studio?work=' || new.id, '「' || new.title || '」 작품이 공개됐어요. 이제 독자가 볼 수 있어요');
   elsif new.review_note <> '' and new.review_note is distinct from old.review_note then
-    perform public._notify(new.author_id, 'story_returned', '/studio?work=' || new.id, '「' || new.title || '」에 아클링스가 남긴 말이 있어요');
+    perform public._notify(new.author_id, 'story_returned', '/studio?work=' || new.id, '「' || new.title || '」 작품이 승인되지 않았어요. 이유를 확인해 주세요');
   end if;
   return null;
 end $$;
@@ -182,7 +452,7 @@ end $$;
 
 create or replace function public.mkt_owns_demand(p_id uuid) returns boolean
 language sql stable security definer set search_path = ''
-as $$ select exists (select 1 from public.mkt_demands d where d.id = p_id and d.owner_id = (select auth.uid())) $$;
+as $$ select exists (select 1 from public.mkt_demands d where d.id = p_id and d.owner_id = (select auth.uid())) and public.is_certified_creator() $$;
 revoke all on function public.mkt_owns_demand(uuid) from public;
 grant execute on function public.mkt_owns_demand(uuid) to anon, authenticated;
 
@@ -190,7 +460,7 @@ create or replace function public.mkt_owns_post(p_id uuid) returns boolean
 language sql stable security definer set search_path = ''
 as $$
   select exists (select 1 from public.mkt_posts p left join public.story_works w on w.id = p.work_id left join public.mkt_demands d on d.id = p.demand_id
-                  where p.id = p_id and (select auth.uid()) in (w.author_id, d.owner_id))
+                  where p.id = p_id and (select auth.uid()) in (w.author_id, d.owner_id)) and public.is_certified_creator()
 $$;
 revoke all on function public.mkt_owns_post(uuid) from public, anon;
 grant execute on function public.mkt_owns_post(uuid) to authenticated;
@@ -236,8 +506,8 @@ begin
   end loop;
 end $$;
 create policy "mkt_demands owner" on public.mkt_demands for all to authenticated
-  using (owner_id = (select auth.uid()) and (select public.is_email_confirmed()))
-  with check (owner_id = (select auth.uid()) and (select public.is_email_confirmed()) and (work_id is null or public.story_is_author(work_id)));
+  using (owner_id = (select auth.uid()) and (select public.is_certified_creator()))
+  with check (owner_id = (select auth.uid()) and (select public.is_certified_creator()) and (work_id is null or public.story_is_author(work_id)));
 create policy "mkt_angles owner" on public.mkt_angles for all to authenticated
   using (public.mkt_owns_demand(demand_id)) with check (public.mkt_owns_demand(demand_id));
 create policy "mkt_decisions owner" on public.mkt_decisions for all to authenticated
@@ -246,9 +516,9 @@ create policy "mkt_posts owner" on public.mkt_posts for all to authenticated
   using ((work_id is not null and public.story_is_author(work_id)) or (demand_id is not null and public.mkt_owns_demand(demand_id)))
   with check ((work_id is not null or demand_id is not null)
     and (work_id is null or public.story_is_author(work_id)) and (demand_id is null or public.mkt_owns_demand(demand_id))
-    and public.mkt_parts_match(work_id, episode_id, demand_id, angle_id) and (select public.is_email_confirmed()));
+    and public.mkt_parts_match(work_id, episode_id, demand_id, angle_id) and (select public.is_certified_creator()));
 create policy "mkt_channel_rules owner" on public.mkt_channel_rules for all to authenticated
-  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+  using (owner_id = (select auth.uid()) and (select public.is_certified_creator())) with check (owner_id = (select auth.uid()) and (select public.is_certified_creator()));
 create policy "mkt_stats owner" on public.mkt_stats for all to authenticated
   using (public.mkt_owns_post(post_id)) with check (public.mkt_owns_post(post_id));
 create policy "mkt_goals owner" on public.mkt_goals for all to authenticated
@@ -492,7 +762,7 @@ revoke all on public.mkt_link_pages from anon, authenticated;
 grant select, insert (owner_id, slug), update (slug, updated_at) on public.mkt_link_pages to authenticated;
 drop policy if exists "mkt_link_pages owner" on public.mkt_link_pages;
 create policy "mkt_link_pages owner" on public.mkt_link_pages for all to authenticated
-  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()) and (select public.is_email_confirmed()));
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()) and (select public.is_certified_creator()));
 
 -- 독자가 보는 페이지: 공개 이름과, 그 채널에 올린 게시물(최근 것부터). 채널을 안 정하면 모두
 drop function if exists public.mkt_public_links(text);
@@ -528,7 +798,7 @@ language sql stable set search_path = ''
 as $$
   select case
     when p_name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg|png)$'
-      then (select public.is_email_confirmed()) and (select public.mkt_owns_demand(substr(p_name, 1, 36)::uuid))
+      then (select public.is_certified_creator()) and (select public.mkt_owns_demand(substr(p_name, 1, 36)::uuid))
     else false
   end
 $$;

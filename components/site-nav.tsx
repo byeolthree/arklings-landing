@@ -16,7 +16,7 @@ const MENU: { label: string; href?: string; plain?: boolean }[] = [
   { label: "킹덤", href: "/kingdom", plain: true },
 ];
 
-// ＋ 드롭다운 줄. 스토리는 누구나 자기 작품을 올리는 화면으로 간다(0060).
+// ＋ 드롭다운 줄. 스토리 줄은 공인한 크리에이터에게만 보인다(0060).
 const PLUS_ITEMS: { label: string; href: string }[] = [
   { label: "스토리", href: "/studio/works/new" },
   { label: "크리에이터", href: "/portfolio/new" },
@@ -51,7 +51,7 @@ const BellIcon = () => (
 );
 
 // 로그인하면 아이콘 셋(＋ · 사람 · 종), 아니면 ＋와 사람 둘. 종의 개수와 목록은 서버가 읽은 새 협업 신청(SiteHeader)이다.
-export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, notices, isAdmin = false, plusHref }: { loggedIn: boolean; userId?: string; newCount: number | null; unreadNotifications?: number; notices: NavNotice[]; isAdmin?: boolean; plusHref?: string }) {
+export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, notices, isAdmin = false, isCreator = false, plusHref }: { loggedIn: boolean; userId?: string; newCount: number | null; unreadNotifications?: number; notices: NavNotice[]; isAdmin?: boolean; isCreator?: boolean; plusHref?: string }) {
   const [open, setOpen] = useState(false);
   const [drop, setDrop] = useState<Drop>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -199,7 +199,7 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
               </Link>
               {drop === "plus" && (
                 <div className="lk-drop" role="menu" aria-label="등록할 곳">
-                  {PLUS_ITEMS.map((m) => (
+                  {PLUS_ITEMS.filter((m) => isCreator || !m.href.startsWith("/studio")).map((m) => (
                     <Link key={m.label} role="menuitem" href={m.href} onClick={shut} aria-current={pathname === m.href ? "page" : undefined}>
                       {m.label}
                     </Link>
@@ -227,9 +227,11 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
                     <Link role="menuitem" href="/portfolio/new" onClick={shut}>
                       포트폴리오 등록
                     </Link>
-                    <Link role="menuitem" href="/studio" onClick={shut}>
-                      내 작품
-                    </Link>
+                    {isCreator && (
+                      <Link role="menuitem" href="/studio" onClick={shut}>
+                        내 작품
+                      </Link>
+                    )}
                     <Link role="menuitem" href="/mypage/collab" onClick={shut}>
                       협업 신청
                     </Link>

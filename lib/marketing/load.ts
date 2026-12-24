@@ -19,7 +19,8 @@ export type WorkLite = {
   status: "serializing" | "completed"; serial_day: string | null; open_approved_at: string | null; review_requested_at: string | null; review_note: string; created_at: string;
 };
 const WORK_LITE = "id, title, tagline, synopsis, genres, cover_path, is_published, status, serial_day, open_approved_at, review_requested_at, review_note, created_at";
-export type EpisodeLite = { id: string; episode_no: number; title: string; intro: string; access: "free" | "pass"; is_published: boolean; published_at: string | null; paragraph_count: number };
+export type EpisodeLite = { id: string; episode_no: number; title: string; intro: string; access: "free" | "pass"; is_published: boolean; published_at: string | null; paragraph_count: number; review_requested_at: string | null; review_note: string; edit: EpisodeEditState };
+export type EpisodeEditState = { requested_at: string | null; note: string } | null; // 공개된 회차에서 고친 글(승인 전)
 
 type Sb = Awaited<ReturnType<typeof createAuthClient>>;
 const attempt = async <T>(f: (sb: Sb) => Promise<T>): Promise<Loaded<T>> => {
@@ -40,7 +41,7 @@ export type EpisodeStat = { episode_id: string; opened: number; finished: number
 export const loadEpisodeStats = (workId: string) => attempt(async (sb) => must(await sb.rpc("mkt_episode_report", { p_work: workId })) as EpisodeStat[]);
 
 // 회차 올리기 화면: 내 작품과, 고칠 회차(있으면)의 본문
-export type EpisodeEdit = { id: string; episode_no: number; title: string; access: "free" | "pass"; is_published: boolean; body: string };
+export type EpisodeEdit = { id: string; episode_no: number; title: string; access: "free" | "pass"; is_published: boolean; review_requested_at: string | null; review_note: string; edit: EpisodeEditState; body: string };
 export const loadEpisodeEdit = (workId: string, epId: string) =>
   attempt(async (sb) => {
     const work = (must(await sb.from("story_works").select(WORK_LITE).eq("id", workId).eq("author_id", await me()).limit(1)) as WorkLite[])[0];
@@ -48,15 +49,17 @@ export const loadEpisodeEdit = (workId: string, epId: string) =>
     const nos = must(await sb.from("story_episodes").select("episode_no").eq("work_id", workId).order("episode_no", { ascending: false }).limit(1)) as { episode_no: number }[];
     const next = (nos[0]?.episode_no ?? 0) + 1;
     if (!epId) return { work, ep: null, next };
-    const e = (must(await sb.from("story_episodes").select("id, episode_no, title, access, is_published").eq("id", epId).eq("work_id", workId).limit(1)) as Omit<EpisodeEdit, "body">[])[0];
+    const e = (must(await sb.from("story_episodes").select("id, episode_no, title, access, is_published, review_requested_at, review_note").eq("id", epId).eq("work_id", workId).limit(1)) as Omit<EpisodeEdit, "body" | "edit">[])[0];
     if (!e) return null;
+    const x = (must(await sb.from("story_episode_edits").select("title, access, paragraphs, requested_at, note").eq("episode_id", epId).limit(1)) as { title: string; access: "free" | "pass"; paragraphs: string[]; requested_at: string | null; note: string }[])[0];
+    if (x) return { work, ep: { ...e, title: x.title, access: x.access, edit: { requested_at: x.requested_at, note: x.note }, body: x.paragraphs.join("\n\n") }, next }; // 고친 글이 있으면 그 글을 이어서 고친다
     const body: string[] = [];
     for (let from = 0; ; from += 1000) {
       const part = must(await sb.from("story_paragraphs").select("body").eq("episode_id", epId).order("paragraph_no").range(from, from + 999)) as { body: string }[];
       body.push(...part.map((p) => p.body));
       if (part.length < 1000) break;
     }
-    return { work, ep: { ...e, body: body.join("\n\n") }, next };
+    return { work, ep: { ...e, edit: null, body: body.join("\n\n") }, next };
   });
 
 // 프로필 링크 페이지의 주소 끝 글자. 처음 열 때 무작위로 하나 만들어 둔다(나중에 바꿀 수 있다)
@@ -87,36 +90,78 @@ export async function loadTagline(workId: string): Promise<string> {
   return r.ok ? r.data : "";
 }
 
-// 운영자: 처음 여는 확인을 기다리는 작품들(0060 실행 전이거나 못 읽으면 빈 목록)
-export type ReviewWork = WorkLite & { author: string; first: { no: number; title: string; paragraphs: string[] } | null };
-export async function loadReviewWorks(): Promise<ReviewWork[]> {
+// 운영자: 승인을 기다리는 작품·회차·고친 글(0060 실행 전이거나 못 읽으면 빈 목록). seen은 이 화면이 본 신청의 시각이다
+type Eps = { no: number; title: string; access: "free" | "pass"; paragraphs: string[] };
+export type Review = { kind: "work" | "episode" | "edit"; id: string; seen: string; author: string; work: WorkLite; episodes: Eps[] };
+export async function loadReviews(): Promise<Review[]> {
   const r = await attempt(async (sb) => {
-    const works = must(await sb.from("story_works").select(`${WORK_LITE}, author_id`).not("review_requested_at", "is", null).order("review_requested_at").limit(20)) as (WorkLite & { author_id: string | null })[];
-    return Promise.all(
-      works.map(async (w) => {
-        const [name, eps] = await Promise.all([
-          sb.from("profiles").select("display_name").eq("id", w.author_id ?? "").maybeSingle(),
-          sb.from("story_episodes").select("id, episode_no, title").eq("work_id", w.id).eq("is_published", true).order("episode_no").limit(1),
-        ]);
-        const e = eps.data?.[0] as { id: string; episode_no: number; title: string } | undefined;
-        const ps = e ? await sb.from("story_paragraphs").select("body").eq("episode_id", e.id).order("paragraph_no").limit(1000) : null;
-        return { ...w, author: (name.data as { display_name: string } | null)?.display_name ?? "이름 없음", first: e ? { no: e.episode_no, title: e.title, paragraphs: ((ps?.data ?? []) as { body: string }[]).map((p) => p.body) } : null };
+    type Work = WorkLite & { author_id: string | null };
+    type Ep = { id: string; work_id: string; episode_no: number; title: string; access: "free" | "pass"; is_published: boolean; review_requested_at: string | null };
+    type Edit = { episode_id: string; title: string; access: "free" | "pass"; paragraphs: string[]; requested_at: string };
+    const EP = "id, work_id, episode_no, title, access, is_published, review_requested_at";
+    const [w0, e0, x0] = await Promise.all([
+      sb.from("story_works").select(`${WORK_LITE}, author_id`).not("review_requested_at", "is", null).order("review_requested_at").limit(20),
+      sb.from("story_episodes").select(`${EP}, story_works!inner(open_approved_at)`).not("review_requested_at", "is", null).not("story_works.open_approved_at", "is", null).order("review_requested_at").limit(20),
+      sb.from("story_episode_edits").select("episode_id, title, access, paragraphs, requested_at").not("requested_at", "is", null).order("requested_at").limit(20),
+    ]);
+    const works = must(w0) as Work[];
+    const eps = must(e0) as unknown as Ep[];
+    const edits = must(x0) as Edit[];
+    const ofEdits = edits.length ? (must(await sb.from("story_episodes").select(EP).in("id", edits.map((x) => x.episode_id))) as Ep[]) : [];
+    const need = Array.from(new Set([...eps, ...ofEdits].map((e) => e.work_id)));
+    const more = need.length ? (must(await sb.from("story_works").select(`${WORK_LITE}, author_id`).in("id", need)) as Work[]) : [];
+    const all = [...works, ...more];
+    const ids = Array.from(new Set(all.map((w) => w.author_id).filter((v): v is string => !!v)));
+    const names = ids.length ? ((await sb.from("profiles").select("id, display_name").in("id", ids)).data as { id: string; display_name: string }[] | null) : null;
+    const author = (w: Work) => names?.find((n) => n.id === w.author_id)?.display_name || "이름 없음";
+    const read = async (e: Ep): Promise<Eps> => {
+      const paragraphs: string[] = [];
+      for (let from = 0; ; from += 1000) {
+        const part = must(await sb.from("story_paragraphs").select("body").eq("episode_id", e.id).order("paragraph_no").range(from, from + 999)) as { body: string }[];
+        paragraphs.push(...part.map((p) => p.body));
+        if (part.length < 1000) break;
+      }
+      return { no: e.episode_no, title: e.title, access: e.access, paragraphs };
+    };
+    const find = (id: string) => all.find((w) => w.id === id)!;
+    return Promise.all<Review>([
+      ...works.map(async (w) => {
+        const mine = must(await sb.from("story_episodes").select(EP).eq("work_id", w.id).gt("paragraph_count", 0).or("is_published.eq.true,review_requested_at.not.is.null").order("episode_no").limit(50)) as Ep[];
+        return { kind: "work" as const, id: w.id, seen: w.review_requested_at!, author: author(w), work: w, episodes: await Promise.all(mine.map(read)) };
       }),
-    );
+      ...eps.map(async (e) => ({ kind: "episode" as const, id: e.id, seen: e.review_requested_at!, author: author(find(e.work_id)), work: find(e.work_id), episodes: [await read(e)] })),
+      ...edits.map(async (x) => {
+        const e = ofEdits.find((o) => o.id === x.episode_id)!;
+        return { kind: "edit" as const, id: e.id, seen: x.requested_at, author: author(find(e.work_id)), work: find(e.work_id), episodes: [{ no: e.episode_no, title: x.title, access: x.access, paragraphs: x.paragraphs }] };
+      }),
+    ]);
   });
   return r.ok ? r.data : [];
 }
-export async function countReviewWorks(): Promise<number> {
+export async function countReviews(): Promise<number> {
   try {
-    const { count } = await (await createAuthClient()).from("story_works").select("id", { count: "exact", head: true }).not("review_requested_at", "is", null);
-    return count ?? 0;
+    const sb = await createAuthClient();
+    const head = { count: "exact", head: true } as const;
+    const [w, e, x] = await Promise.all([
+      sb.from("story_works").select("id", head).not("review_requested_at", "is", null),
+      sb.from("story_episodes").select("id, story_works!inner(open_approved_at)", head).not("review_requested_at", "is", null).not("story_works.open_approved_at", "is", null),
+      sb.from("story_episode_edits").select("episode_id", head).not("requested_at", "is", null),
+    ]);
+    return (w.count ?? 0) + (e.count ?? 0) + (x.count ?? 0);
   } catch {
     return 0;
   }
 }
 
 export const loadEpisodesLite = (workId: string) =>
-  attempt(async (sb) => must(await sb.from("story_episodes").select("id, episode_no, title, intro, access, is_published, published_at, paragraph_count").eq("work_id", workId).order("episode_no", { ascending: false }).limit(500)) as EpisodeLite[]);
+  attempt(async (sb) => {
+    const [eps, edits] = await Promise.all([
+      sb.from("story_episodes").select("id, episode_no, title, intro, access, is_published, published_at, paragraph_count, review_requested_at, review_note").eq("work_id", workId).order("episode_no", { ascending: false }).limit(500),
+      sb.from("story_episode_edits").select("episode_id, requested_at, note, story_episodes!inner(work_id)").eq("story_episodes.work_id", workId).limit(500),
+    ]);
+    const by = new Map((must(edits) as unknown as { episode_id: string; requested_at: string | null; note: string }[]).map((x) => [x.episode_id, x]));
+    return (must(eps) as Omit<EpisodeLite, "edit">[]).map((e) => ({ ...e, edit: by.get(e.id) ?? null })) as EpisodeLite[];
+  });
 
 export type PostFilter = { work?: string; demand?: string };
 export const loadPosts = (f: PostFilter) =>

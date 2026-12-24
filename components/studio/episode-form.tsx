@@ -9,21 +9,23 @@ import { CHANNEL_LABEL, CHANNELS, type Channel } from "@/lib/marketing/types";
 
 const WHAT: Record<Channel, string> = { instagram: "글을 카드 그림으로 나눠요", threads: "이어지는 글로 나눠요", x: "짧은 글로 이어서 나눠요", youtube: "제목과 설명을 만들어요" };
 
-// 회차 올리기. main = 올리기 버튼의 글자(처음 여는 작품이면 열기 신청까지 함께 한다)
-export function EpisodeForm({ workId, workTitle, no, ep, main, status, head, icons }: {
-  workId: string; workTitle: string; no: number; ep: { id: string; title: string; access: "free" | "pass"; is_published: boolean; body: string } | null; main: string; status: string; head: React.ReactNode; icons: Record<Channel, React.ReactNode>;
+// 회차 올리기. main = 올리기 버튼의 글자(작품이 승인 전이면 작품 승인까지 함께 신청한다)
+export function EpisodeForm({ workId, workTitle, no, ep, admin, main, status, head, icons }: {
+  workId: string; workTitle: string; no: number; ep: { id: string; title: string; access: "free" | "pass"; is_published: boolean; review_requested_at: string | null; edit: { requested_at: string | null } | null; body: string } | null; admin: boolean; main: string; status: string; head: React.ReactNode; icons: Record<Channel, React.ReactNode>;
 }) {
   const [title, setTitle] = useState(ep?.title ?? "");
   const [body, setBody] = useState(ep?.body ?? "");
   const [show, setShow] = useState(false);
   const live = !!ep?.is_published;
+  const waiting = !!(ep?.review_requested_at || ep?.edit?.requested_at);
   return (
-    <MkForm action={saveStudioEpisode} hidden={{ work_id: workId, episode_id: ep?.id ?? "" }} confirmText={{ hide: "이 회차를 비공개로 바꿀까요? 독자에게 보이지 않아요. 언제든 다시 올릴 수 있어요." }}>
+    <MkForm action={saveStudioEpisode} hidden={{ work_id: workId, episode_id: ep?.id ?? "" }} confirmText={{ hide: "이 회차를 비공개로 바꿀까요? 독자에게 보이지 않아요. 고치지 않으면 언제든 다시 공개할 수 있어요.", cancel: "승인 신청을 거둘까요?" + (live ? " 고친 글은 사라지고 지금 공개된 글이 그대로 남아요." : "") }}>
       <div className="f ac jb w" style={{ gap: 16, marginBottom: 24 }}>
         <div className="f ac" style={{ gap: 16, minWidth: 0 }}>{head}<div style={{ minWidth: 0 }}><h1 className="serif" style={{ fontSize: 20 }}>{workTitle}</h1><p className="sm">{no}화 · {status}</p></div></div>
         <div className="f w" style={{ gap: 10 }}>
           <button type="button" className="btnq" aria-pressed={show} onClick={() => setShow(!show)}>{show ? "글쓰기로 돌아가기" : "독자 화면으로 보기"}</button>
-          {live ? <><button className="btnq" name="do" value="hide">비공개로 바꾸기</button><button className="btnp" name="do" value="draft">고친 것 저장하기</button></> : <><button className="btng" name="do" value="draft">임시저장</button><button className="btnp" name="do" value="publish">{main}</button></>}
+          {waiting && <button className="btnq" name="do" value="cancel">신청 거두기</button>}
+          {live ? <><button className="btnq" name="do" value="hide">비공개로 바꾸기</button><button className="btnp" name="do" value="draft">{admin ? "고친 것 저장하기" : "고친 글 승인 신청하기"}</button></> : <><button className="btng" name="do" value="draft">임시저장</button><button className="btnp" name="do" value="publish">{main}</button></>}
         </div>
       </div>
       {show && (
@@ -44,7 +46,7 @@ export function EpisodeForm({ workId, workTitle, no, ep, main, status, head, ico
           ) : (
             <section className="card pad"><h2 className="h3" style={{ marginBottom: 12 }}>어느 채널에 알릴까요?</h2>
               {CHANNELS.map((c) => <label key={c} className="st-ch">{icons[c]}<span style={{ flex: 1 }}><b className="t" style={{ fontSize: 15, display: "block" }}>{CHANNEL_LABEL[c]}</b><span className="xs">{WHAT[c]}</span></span><input className="st-sw" type="checkbox" role="switch" name="channel" value={c} defaultChecked={c !== "youtube"} /></label>)}
-              <p className="hint">올리면 채널마다 나눈 글이 배포함에 담겨요. 채널에는 직접 보고 올려요.</p>
+              <p className="hint">채널마다 나눈 글이 배포함에 담겨요. 회차가 공개된 뒤에 채널에 직접 올려요.</p>
             </section>
           )}
         </aside>

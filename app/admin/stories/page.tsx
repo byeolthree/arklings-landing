@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isAdminUser } from "@/lib/admin-collab";
 import { requireUser } from "@/lib/auth";
-import { ReviewWorks } from "@/components/admin/review-works";
-import { loadReviewWorks } from "@/lib/marketing/load";
+import { Reviews } from "@/components/admin/review-works";
+import { loadReviews } from "@/lib/marketing/load";
 import { loadAdminWorks } from "@/lib/stories";
 import { DAY_KO } from "@/lib/stories";
 import { parseTable } from "@/lib/admin/table";
@@ -24,7 +24,7 @@ export default async function AdminStoriesPage({ searchParams }: { searchParams:
   await requireUser("/admin/stories");
   if (!(await isAdminUser())) notFound(); // 운영자가 아니면 이 화면이 있다는 것도 알리지 않는다
   const q = parseTable(await searchParams, SORTS, "created", ["status", "pub"]);
-  const [r, waiting] = await Promise.all([loadAdminWorks(), loadReviewWorks()]);
+  const [r, waiting] = await Promise.all([loadAdminWorks(), loadReviews()]);
   const base = "/admin/stories";
   let rows = r.ok ? r.data : [];
   const needle = q.q.toLowerCase();
@@ -35,7 +35,7 @@ export default async function AdminStoriesPage({ searchParams }: { searchParams:
   const page = rows.slice((q.page - 1) * SIZE, q.page * SIZE);
   return (
     <Page wide>
-      <ReviewWorks works={waiting} />
+      <Reviews items={waiting} />
       <PageHead title="운영자 · 스토리 관리" desc="작품·회차·문단을 올리고 고칩니다. 제목에 「[시험]」을 붙인 작품은 시험용입니다.">
         <div className="flex gap-2">
           <a href={APP_URL} target="_blank" rel="noopener noreferrer" className={btn2}>앱에서 미리보기</a>

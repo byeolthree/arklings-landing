@@ -147,20 +147,19 @@ export async function saveParagraphs(_p: AdminState, fd: FormData): Promise<Admi
   return { ok: true, message: `문단 ${list.length}개를 저장했어요.` };
 }
 
-// 창작자가 처음 여는 작품의 확인: 열거나, 이유를 적어 돌려보낸다. 한 번 열면 그 뒤의 회차 공개와 배포는 창작자가 한다(0060)
-export async function reviewWork(_p: AdminState, fd: FormData): Promise<AdminState> {
+// 크리에이터가 신청한 작품·회차·고친 글을 승인하거나, 이유를 적어 돌려보낸다(0060 admin_review_story. 운영 기록은 함수가 남긴다)
+export async function reviewStory(_p: AdminState, fd: FormData): Promise<AdminState> {
   const g = await gate();
   if ("error" in g) return { message: g.error };
   const id = str(fd, "id");
-  if (!isUuid(id)) return { message: "작품 번호가 올바르지 않아요." };
-  const open = str(fd, "do") === "open";
+  const kind = str(fd, "kind");
+  if (!isUuid(id) || !["work", "episode", "edit"].includes(kind)) return { message: "번호가 올바르지 않아요." };
+  const ok = str(fd, "do") === "approve";
   const note = str(fd, "note").replace(/\r\n/g, "\n").trim();
-  if (!open && (!note || note.length > 500)) return { message: "돌려보내는 이유를 500자 안으로 적어 주세요. 창작자가 읽고 고쳐요." };
-  const up = await g.sb.from("story_works").update(open ? { is_published: true } : { review_requested_at: null, review_note: note }).eq("id", id).not("review_requested_at", "is", null).select("id");
-  if (up.error) return { message: koreanDbError(up.error.message) };
-  if (!up.data?.length) return { message: "이미 처리했거나 창작자가 신청을 거뒀어요. 화면을 새로 열어 주세요." };
-  await audit(g, "story_works", id, open ? "publish" : "update", open ? { is_published: true, first_open: true } : { returned: true });
+  if (!ok && (!note || note.length > 500)) return { message: "승인하지 않는 이유를 500자 안으로 적어 주세요. 크리에이터에게 전달돼요." };
+  const r = await g.sb.rpc("admin_review_story", { p_kind: kind, p_id: id, p_seen: str(fd, "seen"), p_ok: ok, p_note: note });
+  if (r.error) return { message: r.error.message.includes("already_handled") ? "그사이 크리에이터가 글을 고치거나 신청을 거뒀어요. 화면을 새로 열어 주세요." : koreanDbError(r.error.message) };
   revalidatePath("/admin", "layout");
-  revalidatePath("/stories");
-  return { ok: true, message: open ? "작품을 열었어요." : "이유를 전했어요." };
+  revalidatePath("/stories", "layout");
+  return { ok: true, message: ok ? "승인하고 공개했어요." : "이유를 전했어요." };
 }

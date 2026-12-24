@@ -1,6 +1,7 @@
 import { SiteNav, type NavNotice } from "@/components/site-nav";
 import { toNotices } from "@/lib/nav-notices";
 import { getCurrentUser } from "@/lib/auth";
+import { certified } from "@/lib/studio";
 import { isAdminUser } from "@/lib/admin-collab";
 import { countNewCollab, listNewCollab } from "@/lib/collab-count";
 import { bellCount, countUnreadNotifications } from "@/lib/notifications";
@@ -11,6 +12,7 @@ import { createAuthClient } from "@/lib/supabase/server";
 export async function SiteHeader() {
   const user = await getCurrentUser();
   const admin = user ? await isAdminUser() : false;
+  const creator = admin || (user ? (await certified()) === true : false);
   const [count, list, unread] = user ? await Promise.all([countNewCollab(user.id, admin), listNewCollab(user.id, admin), countUnreadNotifications()]) : [null, [], null];
   const notices: NavNotice[] = toNotices(list);
   // ＋를 누르면 갈 곳: 내 크리에이터 상세(프로필이 없으면 프로필 등록). 못 읽으면 메뉴 기본값을 쓴다.
@@ -25,5 +27,5 @@ export async function SiteHeader() {
     }
   }
   // 종 아이콘 개수 = 접수 상태 협업 신청 수 + 읽지 않은 알림 수
-  return <SiteNav loggedIn={user !== null} userId={user?.id} newCount={bellCount(count, unread)} unreadNotifications={unread ?? 0} notices={notices} isAdmin={admin} plusHref={plusHref} />;
+  return <SiteNav loggedIn={user !== null} userId={user?.id} newCount={bellCount(count, unread)} unreadNotifications={unread ?? 0} notices={notices} isAdmin={admin} isCreator={creator} plusHref={plusHref} />;
 }

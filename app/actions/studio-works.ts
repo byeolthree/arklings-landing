@@ -9,8 +9,8 @@ import { isUuid } from "@/lib/stories";
 import { checkParagraphs, parseEpisode, parseWork, splitParagraphs, type Errors } from "@/lib/stories-admin";
 import { studioDbError, studioGate, type StudioGate } from "@/lib/studio";
 
-// 창작자가 자기 작품과 회차를 직접 올리고 고치는 서버 동작. 맨 위에서 studioGate()로 로그인·이메일 확인을 다시 보고,
-// 내 작품인지·처음 여는 확인을 받았는지는 DB 규칙(0060)이 막는다. 서버 전용 열쇠는 쓰지 않는다.
+// 창작자가 자기 작품과 회차를 직접 올리고 고치는 서버 동작. 맨 위에서 studioGate()로 로그인·이메일 확인·공인 여부를 다시 보고,
+// 내 작품인지·운영자의 승인을 받았는지는 DB 규칙(0060)이 막는다. 서버 전용 열쇠는 쓰지 않는다.
 export type WorkState = { ok?: boolean; message?: string; errors?: Errors };
 
 const s = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? (fd.get(k) as string) : "");
@@ -53,7 +53,7 @@ export async function saveWork(_p: WorkState, fd: FormData): Promise<WorkState> 
   return { ok: true, message: "저장했어요." };
 }
 
-// 작품을 연다. 아직 확인을 받지 않은 작품은 신청으로 남고, 아클링스 계정의 자기 작품은 바로 열린다
+// 작품 공개. 운영자의 승인을 받지 않은 작품은 신청으로 남고, 운영자 계정의 자기 작품은 바로 공개된다
 async function openOrAsk(g: StudioGate, id: string): Promise<{ error: string } | { opened: boolean }> {
   const admin = await g.sb.rpc("app_is_admin");
   const cur = await g.sb.from("story_works").select("open_approved_at").eq("id", id).eq("author_id", g.userId).limit(1);
@@ -79,10 +79,10 @@ export async function setWorkOpen(_p: WorkState, fd: FormData): Promise<WorkStat
   const r = await openOrAsk(g, id);
   if ("error" in r) return { message: r.error };
   refresh(id);
-  return { ok: true, message: r.opened ? "작품을 열었어요. 이제 누구나 볼 수 있어요." : "작품 열기를 신청했어요. 열리면 알림으로 알려 드려요." };
+  return { ok: true, message: r.opened ? "작품을 공개했어요. 이제 누구나 볼 수 있어요." : "작품 공개를 신청했어요. 결과는 알림으로 알려 드려요." };
 }
 
-// 회차 저장. do = draft(임시저장) | publish(올리기) | hide(비공개로)
+// 회차 저장. do = draft(임시저장) | publish(승인 신청, 공개된 회차면 고친 글의 승인 신청) | hide(비공개로) | cancel(신청 거두기)
 export async function saveStudioEpisode(_p: WorkState, fd: FormData): Promise<WorkState> {
   const g = await studioGate();
   if ("error" in g) return { message: g.error };
@@ -99,12 +99,22 @@ export async function saveStudioEpisode(_p: WorkState, fd: FormData): Promise<Wo
     return { ok: true, message: "이 회차를 비공개로 바꿨어요." };
   }
 
+  if (act === "cancel") {
+    const r = await g.sb.rpc("story_cancel_review", { p_episode: id });
+    if (r.error) return { message: studioDbError(r.error.message) };
+    refresh(work);
+    return { ok: true, message: "신청을 거뒀어요." };
+  }
+
+  const admin = (await g.sb.rpc("app_is_admin")).data === true;
   let no = 1;
+  let live = false;
   if (id) {
-    const cur = await g.sb.from("story_episodes").select("episode_no").eq("id", id).eq("work_id", work).limit(1);
+    const cur = await g.sb.from("story_episodes").select("episode_no, is_published").eq("id", id).eq("work_id", work).limit(1);
     if (cur.error) return { message: studioDbError(cur.error.message) };
     if (!cur.data?.length) return { message: "회차를 찾지 못했어요." };
     no = cur.data[0].episode_no as number;
+    live = cur.data[0].is_published as boolean;
   } else {
     const last = await g.sb.from("story_episodes").select("episode_no").eq("work_id", work).order("episode_no", { ascending: false }).limit(1);
     if (last.error) return { message: studioDbError(last.error.message) };
@@ -115,9 +125,17 @@ export async function saveStudioEpisode(_p: WorkState, fd: FormData): Promise<Wo
   const parsed = parseEpisode(fd);
   const list = splitParagraphs(s(fd, "body"));
   const errors: Errors = { ...parsed.errors };
-  const bad = list.length || act === "publish" ? checkParagraphs(list) : null;
+  const bad = list.length || act === "publish" || live ? checkParagraphs(list) : null;
   if (bad) errors.body = bad.replace("문단을 한 개 이상", "본문을");
   if (!parsed.value || Object.keys(errors).length) return { errors, message: "빨간 글자가 있는 칸을 고쳐 주세요." };
+
+  // 공개된 회차는 고친 글을 따로 두고 승인을 받은 뒤에 바꾼다. 그동안 독자는 전에 승인한 글을 본다(운영자의 자기 작품은 바로 바뀐다)
+  if (live && !admin) {
+    const r = await g.sb.rpc("story_submit_edit", { p_episode: id, p_title: parsed.value.title, p_access: parsed.value.access, p_paragraphs: list });
+    if (r.error) return { message: studioDbError(r.error.message) };
+    refresh(work);
+    return { ok: true, message: "고친 글의 승인을 신청했어요. 승인되면 독자에게 보여요." };
+  }
 
   // 회차 소개(intro)는 이 화면에 칸이 없어 보내지 않는다(적어 둔 값이 지워지지 않게)
   const row = { title: parsed.value.title, access: parsed.value.access };
@@ -127,7 +145,6 @@ export async function saveStudioEpisode(_p: WorkState, fd: FormData): Promise<Wo
   if (r.error) return { message: studioDbError(r.error.message) };
   const ep = r.data?.[0] as { id: string; is_published: boolean } | undefined;
   if (!ep) return { message: "회차를 찾지 못했어요." };
-  if (!list.length && ep.is_published) return { errors: { body: "공개된 회차의 본문은 비울 수 없어요." }, message: "본문을 적어 주세요." };
   // 새 회차인데 본문 저장이 실패해도, 다시 누를 때 같은 회차가 한 번 더 생기지 않게 회차 화면으로 보낸다
   const stop = (m: string): WorkState => {
     if (!id) redirect(`/studio/works/${work}/episode?ep=${ep.id}&body=fail`);
@@ -140,23 +157,17 @@ export async function saveStudioEpisode(_p: WorkState, fd: FormData): Promise<Wo
   const cutOff = await g.sb.from("story_paragraphs").delete().eq("episode_id", ep.id).gt("paragraph_no", list.length); // 글을 줄이면 남는 뒷부분을 지운다
   if (cutOff.error) return stop(studioDbError(cutOff.error.message));
 
+  if (id) await g.sb.from("story_episode_edits").delete().eq("episode_id", id); // 숨긴 회차를 바로 고쳤으면, 전에 고쳐 둔 글은 이 글로 바뀐 것이다
+
   if (act !== "publish") {
     refresh(work);
     if (!id) redirect(`/studio/works/${work}/episode?ep=${ep.id}&saved=1`);
     return { ok: true, message: ep.is_published ? "고친 것을 저장했어요. 독자에게 바로 보여요." : "임시저장했어요." };
   }
 
-  if (!ep.is_published) {
-    const p = await g.sb.from("story_episodes").update({ is_published: true }).eq("id", ep.id);
-    if (p.error) return stop(studioDbError(p.error.message));
-  }
-  const w = await g.sb.from("story_works").select("is_published, open_approved_at, review_requested_at").eq("id", work).limit(1);
-  const now = w.data?.[0] as { is_published: boolean; open_approved_at: string | null; review_requested_at: string | null } | undefined;
-  // 처음 여는 작품이면 열기까지 함께 신청한다. 작가가 숨겨 둔 작품은 그대로 둔다
-  if (now && !now.is_published && !now.open_approved_at && !now.review_requested_at) {
-    const o = await openOrAsk(g, work);
-    if ("error" in o) return stop(o.error);
-  }
+  // 승인 신청. 작품이 아직 승인 전이면 작품도 함께 신청된다(0060 story_request_review)
+  const p = await g.sb.rpc("story_request_review", { p_episode: ep.id });
+  if (p.error) return stop(studioDbError(p.error.message));
   const channels = CHANNELS.filter((c) => fd.getAll("channel").includes(c));
   if (channels.length) await distribute(g, { episode: ep.id }, channels, { upto: 10 }); // 나누지 못해도 배포함에서 다시 나눌 수 있다
   refresh(work);

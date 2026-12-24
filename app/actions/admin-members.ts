@@ -49,6 +49,18 @@ export async function revokePass(_p: AdminState, fd: FormData): Promise<AdminSta
   return done("이용권을 회수(만료 처리)했어요. 줄은 이력에 남아요.");
 }
 
+// 크리에이터 공인·풀기. 1차 창작(작품·회차·수요 소개 페이지 만들기)은 공인한 크리에이터만 할 수 있다(0060)
+export async function setCreator(_p: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await gate();
+  if ("error" in g) return { message: g.error };
+  const user = str(fd, "user_id");
+  if (!UUID.test(user)) return { message: "회원 번호가 올바르지 않아요." };
+  const on = str(fd, "on") === "1";
+  const r = await g.sb.rpc("admin_set_creator", { p_user: user, p_on: on });
+  if (r.error) return { message: dbError(r.error.message) };
+  return done(on ? "크리에이터로 공인했어요." : "공인을 풀었어요.");
+}
+
 // 환불 요청 상태 바꾸기. 실제 환불(돈)은 이 화면이 하지 않는다. 처리 상태만 기록하고, 바뀌면 DB 트리거가 회원에게 앱 알림을 보낸다.
 export async function setRefundStatus(_p: AdminState, fd: FormData): Promise<AdminState> {
   const g = await gate();
