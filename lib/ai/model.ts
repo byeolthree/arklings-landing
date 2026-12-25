@@ -75,7 +75,12 @@ function fakeModel() {
       const err = failFor(text);
       if (err) throw err;
       const estimating = text.includes("[단가분석]"); // AI 단가 분석 요청이면 단가 분석용 고정 결과를 돌려준다
-      const body = estimating
+      const adapting = /\[채널 각색: (\w+)\]/.exec(text)?.[1];
+      const body = adapting
+        ? text.includes("형식 오류")
+          ? '{"parts":[]}'
+          : JSON.stringify({ title: "[가짜 모델] 제목", parts: ["[가짜 모델 고정 결과] 첫 번째 글이에요.", "[가짜 모델 고정 결과] 두 번째 글이에요."], caption: "[가짜 모델] 이어지는 이야기는 여기에서 볼 수 있어요.", hashtags: ["가짜모델"] })
+        : estimating
         ? text.includes("형식 오류")
           ? '{"items":[]}'
           : text.includes("합계 오류")

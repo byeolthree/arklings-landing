@@ -11,6 +11,7 @@ import { one } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "내 작품 · 회차 올리기", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
+export const maxDuration = 300; // 승인을 신청할 때 채널별 각색을 함께 기다린다
 
 export default async function EpisodePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;

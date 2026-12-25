@@ -4,11 +4,13 @@ import { notFound } from "next/navigation";
 import { makePosts } from "@/app/actions/studio-marketing";
 import { ChannelIcon, CoverThumb, Empty, LoadFail, MK, MkPage } from "@/components/marketing/bits";
 import { MkForm, Picker } from "@/components/marketing/form";
+import { OutboxTools } from "@/components/marketing/outbox-tools";
 import { PostCard, PostFold } from "@/components/marketing/post-card";
 import { isoToKstInput } from "@/lib/admin/gate";
 import { requireUser } from "@/lib/auth";
+import { threadsApp } from "@/lib/channels/threads";
 import { isPreviewSite, linkBase } from "@/lib/marketing/link";
-import { loadDemand, loadEpisodesLite, loadLastViews, loadPosts, loadReport, loadSource, loadMyWorks, type EpisodeLite } from "@/lib/marketing/load";
+import { loadDemand, loadEpisodesLite, loadLastViews, loadPosts, loadReport, loadSource, loadTools, loadMyWorks, type EpisodeLite } from "@/lib/marketing/load";
 import { dayTimeText } from "@/lib/marketing/numbers";
 import { CHANNEL_LABEL, CHANNELS, type Post } from "@/lib/marketing/types";
 import { isUuid } from "@/lib/stories";
@@ -18,11 +20,14 @@ import { one } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "내 작품 · 배포함", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
+export const maxDuration = 300; // 각색(채널마다 최대 1분)과 이어지는 글 올리기를 기다린다
+
+const CONNECT: Record<string, string> = { ok: "스레드 계정을 연결했어요.", no: "연결을 취소했어요.", fail: "스레드 계정을 연결하지 못했어요. 다시 시도해 주세요." };
 
 export default async function OutboxPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser("/studio/outbox");
   const sp = await searchParams;
-  const head = { tab: "outbox", title: "배포함", desc: "원문은 그대로 두고 채널마다 맞게 나눴어요" } as const;
+  const head = { tab: "outbox", title: "배포함", desc: "AI가 채널마다 각색해요. 보고 고친 뒤 올려 주세요" } as const;
 
   const demandId = one(sp.demand) ?? "";
   const works = await loadMyWorks();
@@ -31,7 +36,7 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
   const demand = isUuid(demandId) ? await loadDemand(demandId) : null;
   if (demand && !demand.ok) return <MkPage {...head}><LoadFail message={demand.message} /></MkPage>;
   if (demand && !demand.data) notFound();
-  if (!demand && !work) return <MkPage {...head}><Empty text="배포할 것이 없어요. 작품을 올리면 채널별 판이 여기에 모여요" href="/studio/works/new" label="작품 올리기" /></MkPage>;
+  if (!demand && !work) return <MkPage {...head}><Empty text="배포할 것이 없어요. 작품을 올리면 채널마다 각색한 글이 여기에 모여요" href="/studio/works/new" label="작품 올리기" /></MkPage>;
 
   const [eps, posts] = await Promise.all([demand ? null : loadEpisodesLite(work.id), demand ? { ok: true as const, data: demand.data!.posts } : loadPosts({ work: work.id })]);
   if (eps && !eps.ok) return <MkPage {...head} work={work.id}><LoadFail message={eps.message} /></MkPage>;
@@ -46,11 +51,12 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
   const latest = CHANNELS.map((c) => mine.find((p) => p.channel === c && p.status === "ready") ?? mine.find((p) => p.channel === c)).filter((p): p is Post => !!p);
   const missing = CHANNELS.filter((c) => !latest.some((p) => p.channel === c));
 
-  const [src, views, rep, base] = await Promise.all([
+  const [src, views, rep, base, tools] = await Promise.all([
     createAuthClient().then((sb) => loadSource(sb, source, user.id)).catch(() => null),
     loadLastViews(latest.map((p) => p.id)),
     demand ? null : loadReport(work.id, { from: new Date(0), to: new Date(new Date().getTime() + 6e4) }),
     linkBase(),
+    loadTools(),
   ]);
   const angle = demand?.data?.angles.find((a) => a.is_current);
   const cover = demand ? (angle?.image_path ? demandImageUrl(angle.image_path) : null) : work.cover_path ? storyCoverUrl(work.cover_path, "full") : null;
@@ -61,10 +67,10 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
   // 서버에서 요청마다 한 번 그리는 화면이라 지금 시각을 읽어도 된다
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
-  const due = posts.data.filter((p) => p.status === "ready" && p.planned_at && new Date(p.planned_at).getTime() <= now);
+  const due = posts.data.filter((p) => p.status === "ready" && !p.pub_state && p.planned_at && new Date(p.planned_at).getTime() <= now);
   const hidden = ep ? !ep.is_published || !work.is_published : !demand && !work.is_published;
   const visitsOf = (id: string) => (rep?.ok ? (rep.data.posts.find((x) => x.id === id)?.visits ?? 0) : null);
-  const card = (p: Post) => <PostCard key={p.id} post={p} link={`${base}/go/${p.code}`} title={title} subtitle={subtitle} cover={cover} planned={isoToKstInput(p.planned_at)} views={(views.ok && views.data[p.id]) || null} visits={visitsOf(p.id)} scores={demand ? null : `${MK}/scores?work=${work.id}`} source={source} icon={<ChannelIcon channel={p.channel} size={40} />} />;
+  const card = (p: Post) => <PostCard key={p.id} post={p} link={`${base}/go/${p.code}`} title={title} subtitle={subtitle} cover={cover} planned={isoToKstInput(p.planned_at)} views={(views.ok && views.data[p.id]) || null} visits={visitsOf(p.id)} scores={demand ? null : `${MK}/scores?work=${work.id}`} source={source} count={count} account={tools.ok && tools.data.threads && !tools.data.threads.broken && threadsApp() ? tools.data.threads.username : null} blocked={hidden || demand?.data?.demand.status === "draft"} preview={isPreviewSite()} icon={<ChannelIcon channel={p.channel} size={40} />} />;
   const tube = latest.find((p) => p.channel === "youtube");
   const href = (q: string) => `${MK}/outbox?work=${work?.id}&ep=${q}`;
 
@@ -84,21 +90,23 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
         </>
       )}
 
+      {CONNECT[one(sp.connect) ?? ""] && <p role="status" className="note" style={{ marginBottom: 16 }}>{CONNECT[one(sp.connect) ?? ""]}</p>}
+      {tools.ok && <OutboxTools {...tools.data} canConnect={!!threadsApp()} />}
       {due.length > 0 && <div className="warn" style={{ marginBottom: 16 }}><b>올릴 시각이 된 글이 있어요.</b> {due.map((p) => `${p.title || title} · ${CHANNEL_LABEL[p.channel]} (${dayTimeText(p.planned_at!)})`).join(", ")}</div>}
       {hidden && <p className="warn" style={{ marginBottom: 16 }}><b>아직 비공개예요.</b> 링크를 누른 분은 {ep && work.is_published ? "회차 대신 작품 화면" : "스토리 목록"}으로 가요. 승인을 받아 공개된 뒤에 올려 주세요.</p>}
       {demand?.data?.demand.status === "draft" && <p className="warn" style={{ marginBottom: 16 }}><b>소개 페이지를 아직 열지 않았어요.</b> 연 뒤에 올려 주세요.</p>}
-      {ep?.access === "pass" && <p className="warn" style={{ marginBottom: 16 }}><b>이 회차는 잠겨 있어요.</b> 이용권이 없는 사람은 링크로 들어와도 본문 대신 잠긴 화면을 봐요. 처음 보는 사람에게 알릴 때는 무료 회차나 작품 소개를 나눠 주세요.</p>}
-      {isPreviewSite() && <p className="warn" style={{ marginBottom: 16 }}><b>여기는 미리보기 사이트예요.</b> 링크도 미리보기 주소로 만들어져요. 채널에 실제로 올릴 글은 실제 사이트의 배포함에서 복사해 주세요.</p>}
+      {ep?.access === "pass" && <p className="warn" style={{ marginBottom: 16 }}><b>이 회차는 잠겨 있어요.</b> 이용권이 없는 사람은 링크로 들어와도 본문 대신 잠긴 화면을 봐요. 처음 보는 사람에게 알릴 때는 무료 회차나 작품 소개를 각색해 주세요.</p>}
+      {isPreviewSite() && <p className="warn" style={{ marginBottom: 16 }}><b>여기는 미리보기 사이트예요.</b> 링크도 미리보기 주소로 만들어져요. 채널에 실제로 올릴 글은 실제 사이트의 배포함에서 올려 주세요.</p>}
 
       {(latest.length === 0 || missing.length > 0 || latest.some((p) => p.status === "ready")) && (
         <section className="card pad" style={{ marginBottom: 24 }}>
           {!src || (!count && !src.src.intro) ? (
             <p>실을 글이 아직 없어요. <Link href={demand ? `${MK}/demand?id=${demandId}` : ep ? `${MK}/works/${work.id}/episode?ep=${ep.id}` : `${MK}/works/${work.id}`} className="lk" style={{ minHeight: 0 }}>본문이나 소개를 먼저 올려 주세요</Link></p>
           ) : (
-            <MkForm action={makePosts} hidden={source} className="f w jb" confirmText={latest.some((p) => p.status === "ready") ? { default: "아직 올리지 않은 판을 원본에서 다시 나눠요. 고친 글은 사라져요. 계속할까요?" } : undefined}>
+            <MkForm action={makePosts} hidden={source} className="f w jb" busyText="AI가 각색하고 있어요. 1분까지 걸릴 수 있어요…" confirmText={latest.some((p) => p.status === "ready") ? { default: "아직 올리지 않은 글을 원본에서 다시 각색해요. 고친 글은 사라져요. 계속할까요?" } : undefined}>
               <div style={{ minWidth: 0, flex: "1 1 280px" }}>
-                <h2 className="h3">{title} {ep ? `${ep.episode_no}화` : "소개"}{latest.length ? " 다시 나누기" : " 나누기"}</h2>
-                <p className="sm" style={{ marginTop: 4 }}>원본의 문장과 순서는 그대로 두고 채널에 맞게 나누기만 해요.{ep?.access === "pass" && <b className="t"> 이 회차는 이용권이 있어야 볼 수 있어요. 여기 실은 부분은 누구나 읽어요.</b>}</p>
+                <h2 className="h3">{title} {ep ? `${ep.episode_no}화` : "소개"}{latest.length ? " 다시 각색하기" : " 각색하기"}</h2>
+                <p className="sm" style={{ marginTop: 4 }}>원본은 바뀌지 않아요. AI가 고른 부분을 읽고 {tools.ok && tools.data.style ? "내 스타일 파일을 따라 " : ""}채널마다 다르게 써요.{ep?.access === "pass" && <b className="t"> 이 회차는 이용권이 있어야 볼 수 있어요. 여기 실은 부분은 누구나 읽어요.</b>}</p>
                 <details>
                   <summary className="lk">원본 보기</summary>
                   <div className="orig">{src.src.paragraphs.map((p, i) => <p key={i} style={{ marginBottom: 12 }}><span className="k">{i + 1}</span> {p}</p>)}{!count && src.src.intro}</div>
@@ -106,7 +114,7 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
               </div>
               <div className="f ac w" style={{ gap: 12 }}>
                 {count > 1 && <label className="f ac" style={{ gap: 8 }}><span className="sm">앞에서부터</span><input className="in" style={{ width: 84, minHeight: 44 }} name="upto" type="number" min={1} max={Math.min(60, count)} defaultValue={upto} aria-label="몇 문단까지 실을까요" /><span className="sm">문단 (모두 {count})</span></label>}
-                <button className={latest.length ? "btng" : "btnp"}>{latest.length ? "다시 나누기" : "채널별로 나누기"}</button>
+                <button className={latest.length ? "btng" : "btnp"}>{latest.length ? "다시 각색하기" : "채널별로 각색하기"}</button>
               </div>
             </MkForm>
           )}

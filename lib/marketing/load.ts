@@ -4,9 +4,9 @@ import { getCurrentUser, readDisplayName } from "@/lib/auth";
 import { fail, must, type Loaded } from "@/lib/stories";
 import { createAuthClient } from "@/lib/supabase/server";
 import type { Source } from "./editions";
-import { CHANNELS, type Angle, type Channel, type Change, type Decision, type Demand, type DemandReport, type Metric, type Post, type Report } from "./types";
+import { CHANNELS, type Angle, type Channel, type Change, type Decision, type Demand, type DemandReport, type LastStat, type Metric, type Post, type Report } from "./types";
 
-export const POST_COLS = "id, code, kind, work_id, episode_id, demand_id, angle_id, channel, title, parts, caption, hashtags, status, planned_at, posted_at, external_url, created_at";
+export const POST_COLS = "id, code, kind, work_id, episode_id, demand_id, angle_id, channel, title, parts, caption, hashtags, status, planned_at, posted_at, external_url, created_at, ai_model, ai_style, pub_state, pub_at, pub_error, pub_ids";
 const DEMAND_COLS = "id, title, preview, question, starts_on, goal, goal_first, days, status, opened_at, work_id, start_mail_at, created_at";
 const ANGLE_COLS = "id, demand_id, name, intro, audience, image_path, is_current, created_at";
 const CHANGE_COLS = "id, work_id, item, channel, metric, before_text, after_text, expect, days, started_at, decision, decided_at";
@@ -172,15 +172,28 @@ export const loadPosts = (f: PostFilter) =>
     return must(await q) as Post[];
   });
 
-// 게시물마다 마지막으로 적은 조회수
+// 게시물마다 마지막으로 적거나 가져온 성적
 export const loadLastViews = (postIds: string[]) =>
   attempt(async (sb) => {
-    const out: Record<string, { views: number; at: string }> = {};
+    const out: Record<string, LastStat> = {};
     for (let i = 0; i < postIds.length; i += 100) {
-      const rows = must(await sb.from("mkt_stats").select("post_id, views, measured_at").in("post_id", postIds.slice(i, i + 100)).order("measured_at", { ascending: false }).limit(1000)) as { post_id: string; views: number; measured_at: string }[];
-      for (const r of rows) out[r.post_id] ??= { views: r.views, at: r.measured_at };
+      const rows = must(await sb.from("mkt_stats").select("post_id, views, likes, replies, shares, measured_at").in("post_id", postIds.slice(i, i + 100)).order("measured_at", { ascending: false }).limit(1000)) as (Omit<LastStat, "at"> & { post_id: string; measured_at: string })[];
+      for (const { post_id, measured_at, ...n } of rows) out[post_id] ??= { ...n, at: measured_at };
     }
     return out;
+  });
+
+// 배포함 위쪽: 내 스타일 파일과 연결한 스레드 계정
+export type MyStyle = { name: string; body: string; updated_at: string };
+export type MyAccount = { username: string; expires_at: string; broken: boolean };
+export const loadTools = () =>
+  attempt(async (sb) => {
+    const id = await me();
+    const [s, a] = await Promise.all([
+      sb.from("mkt_styles").select("name, body, updated_at").eq("owner_id", id).limit(1),
+      sb.from("mkt_accounts").select("username, expires_at, broken").eq("owner_id", id).eq("channel", "threads").limit(1),
+    ]);
+    return { style: (must(s) as MyStyle[])[0] ?? null, threads: (must(a) as MyAccount[])[0] ?? null };
   });
 
 export const loadReport = (workId: string, range: { from: Date; to: Date }, channel: string | null = null) =>

@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { intOr, kstToIso, str, UUID, type AdminState } from "@/lib/admin/gate";
-import { distribute } from "@/lib/marketing/distribute";
+import { ownerOfPost, publishPost } from "@/lib/channels/publish";
+import { ADAPT_FAIL, distribute } from "@/lib/marketing/distribute";
 import { defaultHashtags, POST_LIMIT, threadPosts } from "@/lib/marketing/editions";
+import { linkBase } from "@/lib/marketing/link";
 import { loadSource, POST_COLS } from "@/lib/marketing/load";
 import { startMail } from "@/lib/marketing/mail";
-import { isQuietHour } from "@/lib/marketing/numbers";
+import { dayTimeText, isQuietHour } from "@/lib/marketing/numbers";
 import { signupToken, tokenHash } from "@/lib/marketing/token";
 import { CHANNEL_LABEL, CHANNELS, DECISIONS, isChannel, isMetric, METRICS, type Channel, type DecisionKind, type Post } from "@/lib/marketing/types";
 import { isMailConfigured, sendMail } from "@/lib/mail";
@@ -30,7 +32,7 @@ const db = (m: string) => bad(studioDbError(m));
 const text = (fd: FormData, k: string) => str(fd, k).replace(/\r\n/g, "\n").trim();
 const len = (s: string) => Array.from(s).length;
 
-// 배포함: 고른 회차(또는 작품 소개·수요 소개)를 채널마다 맞게 나눠 저장한다. channel을 주면 그 채널만 한 번 더 만든다.
+// 배포함: 고른 회차(또는 작품 소개·수요 소개)를 AI가 채널마다 각색해 저장한다. channel을 주면 그 채널만 한 번 더 만든다.
 export async function makePosts(_p: AdminState, fd: FormData): Promise<AdminState> {
   const g = await studioGate();
   if ("error" in g) return bad(g.error);
@@ -38,13 +40,15 @@ export async function makePosts(_p: AdminState, fd: FormData): Promise<AdminStat
   if (!UUID.test(episode || work || demand)) return bad("올릴 것을 먼저 골라 주세요.");
   const only = str(fd, "channel");
   if (only && !isChannel(only)) return bad("채널을 찾지 못했어요.");
-  const r = await distribute(g, episode ? { episode } : work ? { work } : { demand }, only ? [only as Channel] : CHANNELS, { upto: intOr(fd, "upto", 0) || undefined, again: !!only });
+  const r = await distribute(g, episode ? { episode } : work ? { work } : { demand }, only ? [only as Channel] : CHANNELS, { upto: intOr(fd, "upto", 0) || 10, again: !!only });
   if ("db" in r) return db(r.db);
-  if ("missing" in r) return bad(r.missing === "source" ? "원본을 찾지 못했어요." : "실을 글이 없어요. 본문이나 소개를 먼저 올려 주세요.");
-  return done(r.made ? "채널마다 맞게 나눴어요. 보고 고친 뒤 올려 주세요." : "모든 채널에 이미 올렸어요.");
+  if ("missing" in r) return bad(r.missing === "source" ? "원본을 찾지 못했어요." : r.missing === "text" ? "실을 글이 없어요. 본문이나 소개를 먼저 올려 주세요." : ADAPT_FAIL[r.missing]);
+  const lost = r.failed.map((c) => CHANNEL_LABEL[c]).join(", ");
+  if (!r.made) return bad(lost ? ADAPT_FAIL[r.why ?? "retry"] : "다시 각색할 글이 없어요. 이미 올렸거나 예약한 글이에요.");
+  return done(lost ? `각색했어요. ${lost}는 하지 못했어요. 그 채널만 다시 각색해 주세요.` : only ? `${CHANNEL_LABEL[only as Channel]}에 맞게 각색했어요. 보고 고친 뒤 올려 주세요.` : "채널마다 맞게 각색했어요. 보고 고친 뒤 올려 주세요.");
 }
 
-// 배포함의 카드 하나: 저장 / 올렸다고 적기 / 다음에도 이렇게 / 올리기 전으로
+// 배포함의 카드 하나: 저장 / 스레드에 올리기 / 예약·예약 거두기 / 직접 올렸다고 적기 / 다음에도 이렇게 / 올리기 전으로
 export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState> {
   const g = await studioGate();
   if ("error" in g) return bad(g.error);
@@ -68,6 +72,25 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
     return r.error ? db(r.error.message) : done("올린 글 주소를 저장했어요.");
   }
 
+  if (act === "unqueue") {
+    const r = await g.sb.from("mkt_posts").update({ pub_state: null }).eq("id", id).eq("pub_state", "queued").select("id");
+    return r.error ? db(r.error.message) : r.data?.length ? done("예약을 거뒀어요.") : bad("이미 올리기 시작했어요. 화면을 새로 열어 확인해 주세요.");
+  }
+  const publish = async (): Promise<AdminState> => {
+    const admin = createAdminClient();
+    if ((await ownerOfPost(admin, id))?.owner !== g.userId) return bad("내 작품의 글만 올릴 수 있어요.");
+    const r = await publishPost(admin, id, await linkBase());
+    revalidatePath(BASE, "layout");
+    if ("busy" in r) return bad("이미 올리고 있거나 올린 글이에요. 화면을 새로 열어 확인해 주세요.");
+    return r.ok ? done("스레드에 올렸어요. 조회수와 좋아요, 댓글 수는 아클링스가 가져와요.") : bad(r.message);
+  };
+  if ((act === "publish" || act === "queue") && post.channel !== "threads") return bad("바로 올리기는 지금 스레드에서만 돼요.");
+  if (act === "publish" && post.pub_state === "failed" && post.pub_ids.length) return publish(); // 일부가 올라간 글은 그대로 이어서 올린다
+  if (act === "posted" && post.pub_state === "failed") {
+    const r = await g.sb.from("mkt_posts").update({ status: "posted", posted_at: new Date().toISOString(), external_url: url || null }).eq("id", id);
+    return r.error ? db(r.error.message) : done("올린 것으로 적었어요.");
+  }
+
   const n = Math.min(60, Math.max(0, intOr(fd, "parts", 0)));
   const parts = Array.from({ length: n }, (_, i) => text(fd, `part_${i}`)).filter(Boolean);
   const caption = text(fd, "caption");
@@ -83,9 +106,19 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
   if (long >= 0) return bad(post.channel === "x" ? `${long + 1}번째 글이 너무 길어요. X는 글 하나에 한글 140자까지 올릴 수 있어요.` : `${long + 1}번째 글이 500자를 넘어요. 스레드는 글 하나에 500자까지 올릴 수 있어요.`);
 
   const edit = { title, parts, caption, hashtags, planned_at: planned, updated_at: new Date().toISOString() };
-  const extra = act === "posted" ? { status: "posted", posted_at: new Date().toISOString(), external_url: url || null } : {};
-  const r = await g.sb.from("mkt_posts").update({ ...edit, ...extra }).eq("id", id);
+  if (act === "queue") {
+    if (!planned || new Date(planned).getTime() < Date.now() + 60_000) return bad("올릴 시각을 지금보다 뒤로 적어 주세요.");
+    if (!parts.length) return bad("올릴 글이 비어 있어요.");
+    const acc = await g.sb.from("mkt_accounts").select("broken").eq("owner_id", g.userId).eq("channel", "threads").limit(1);
+    if (acc.error) return db(acc.error.message);
+    if (!acc.data?.length || acc.data[0].broken) return bad("스레드 계정을 먼저 연결해 주세요.");
+  }
+  const extra = act === "posted" ? { status: "posted", posted_at: new Date().toISOString(), external_url: url || null } : act === "queue" ? { pub_state: "queued" } : {};
+  const r = await g.sb.from("mkt_posts").update({ ...edit, ...extra }).eq("id", id).select("id");
   if (r.error) return db(r.error.message);
+  if (!r.data?.length) return bad("게시물을 찾지 못했어요.");
+  if (act === "publish") return publish();
+  if (act === "queue") return done(`${dayTimeText(planned!)}에 올리도록 예약했어요. 5분쯤 늦을 수 있어요.`);
 
   if (act === "rule") {
     const src = await loadSource(g.sb, post.episode_id ? { episode: post.episode_id } : post.work_id ? { work: post.work_id } : { demand: post.demand_id ?? "" }, g.userId).catch(() => null);
@@ -93,7 +126,7 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
     const rule = { owner_id: g.userId, channel: post.channel, link_text: (caption.split("\n").filter((x) => x.trim()).pop() ?? "").slice(0, 200), hashtags: hashtags.split(" ").filter((t) => t && !own.has(t)).join(" "), updated_at: new Date().toISOString() };
     const up = await g.sb.from("mkt_channel_rules").upsert(rule);
     if (up.error) return db(up.error.message);
-    return done(`${CHANNEL_LABEL[post.channel]} 규칙에 저장했어요. 다음에 만드는 판부터 적용돼요.`);
+    return done(`${CHANNEL_LABEL[post.channel]} 규칙에 저장했어요. 다음에 각색하는 글부터 적용돼요.`);
   }
   return done(act === "posted" ? `${CHANNEL_LABEL[post.channel]}에 올린 것으로 적었어요. 이제 이 링크로 온 방문이 성적판에 모여요.` : "저장했어요.");
 }

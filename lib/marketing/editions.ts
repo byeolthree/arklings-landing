@@ -1,11 +1,11 @@
-// 채널별 판 만들기. 원문의 문장과 순서를 그대로 두고 채널에 맞게 나누기만 한다(문장을 새로 쓰거나 고치지 않는다).
+// 채널별 판의 모양과 한도. 글은 AI가 채널에 맞게 각색하고(lib/ai/adapt.ts), 여기서는 그 결과를 채널 한도에 맞춘다(fitEdition).
 // 화면·서버가 함께 쓰는 순수 함수라 DB나 네트워크를 부르지 않는다(tests/unit/marketing-editions.test.ts).
 import type { Channel, ChannelRule } from "./types";
 
 export const CARD_CHARS = 170; // 인스타그램 카드 한 장에 읽기 편하게 들어가는 글자 수
 export const CARD_TEXT_MAX = 8; // 표지 1장 + 글 8장 + 마지막 1장 = 10장
 export const THREAD_CHARS = 480; // 스레드(Threads)는 글 하나에 500자까지라 여유를 둔다
-export const THREAD_MAX = 6;
+export const THREAD_MAX = 10;
 export const X_CHARS = 280; // X는 글 하나에 280까지이고 한글은 한 글자를 2로, 주소는 길이와 상관없이 23으로 센다(docs.x.com/fundamentals/counting-characters)
 export const X_MAX = 10;
 export const YOUTUBE_TITLE = 100;
@@ -20,6 +20,9 @@ export type Source = { heading: string; workTitle: string; subtitle: string; int
 export type Edition = { channel: Channel; title: string; parts: string[]; caption: string; hashtags: string };
 
 export const charCount = (s: string) => Array.from(s).length;
+// 스레드가 세는 방식: 이모지는 글자 수가 아니라 바이트 수로 센다(developers.facebook.com/docs/threads/posts)
+const EMOJI = /\p{Extended_Pictographic}/u;
+export const threadsCount = (s: string) => Array.from(s).reduce((n, ch) => n + (ch > "\u00ff" && EMOJI.test(ch) ? new TextEncoder().encode(ch).length : 1), 0);
 
 // X가 세는 방식(twitter-text 기본 설정): 영문·숫자·기본 문장부호는 1, 한글을 포함한 나머지는 2, 주소는 23.
 // 이모지 여러 글자가 합쳐진 것은 X보다 많이 셀 수 있다(넘치는 일이 없게 넉넉한 쪽이다).
@@ -30,7 +33,7 @@ export function xCount(s: string): number {
 }
 // 이어지는 글로 올리는 채널의 글 하나 한도. 없는 채널은 null
 export const POST_LIMIT: Partial<Record<Channel, { max: number; count: (s: string) => number }>> = {
-  threads: { max: 500, count: charCount },
+  threads: { max: 500, count: threadsCount },
   x: { max: X_CHARS, count: xCount },
 };
 
@@ -91,18 +94,24 @@ export function defaultHashtags(src: Pick<Source, "workTitle" | "genres">): stri
 
 const cut = (s: string, n: number) => Array.from(s).slice(0, n).join("");
 
-// upto: 앞에서부터 몇 문단까지 실을지(창작자가 정한다)
-export function makeEdition(channel: Channel, src: Source, upto: number, rule?: Pick<ChannelRule, "link_text" | "hashtags">): Edition {
-  const body = src.paragraphs.slice(0, Math.max(0, upto));
-  const link = rule?.link_text || DEFAULT_LINK_TEXT[channel];
-  const own = defaultHashtags(src);
-  const hashtags = cut(Array.from(new Set([...own.split(" "), ...(rule?.hashtags ?? "").split(/\s+/)].filter(Boolean))).join(" "), 500);
-  const title = cut(src.heading, channel === "youtube" ? YOUTUBE_TITLE : 120);
-  const text = body.length ? body : src.intro ? [src.intro] : [];
-  if (channel === "instagram") return { channel, title, parts: splitText(text, CARD_CHARS).slice(0, CARD_TEXT_MAX), caption: [src.heading, link].filter(Boolean).join("\n"), hashtags };
-  if (channel === "threads") return { channel, title, parts: splitText(text, THREAD_CHARS).slice(0, THREAD_MAX), caption: link, hashtags };
-  if (channel === "x") return { channel, title, parts: splitText(text, X_CHARS, xCount).slice(0, X_MAX), caption: link, hashtags };
-  return { channel, title, parts: src.intro ? [cut(src.intro, 1000)] : [], caption: link, hashtags };
+// AI가 쓴 글을 채널 한도에 맞춘다: 주소와 쓸 수 없는 글자를 빼고, 한도를 넘는 글만 문장에서 나눈다.
+// 링크 문구와 해시태그는 창작자가 저장해 둔 채널 규칙(「다음에도 이렇게」)이 있으면 그것을 먼저 쓴다.
+export type Draft = { title: string; parts: string[]; caption: string; hashtags: string[] };
+const tidy = (s: string) => s.replace(/\r\n?/g, "\n").replace(/https?:\/\/\S+|www\.\S+/gi, "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+export function fitEdition(channel: Channel, src: Pick<Source, "heading" | "workTitle" | "genres">, d: Draft, rule?: Pick<ChannelRule, "link_text" | "hashtags">): Edition {
+  const parts = d.parts.map(tidy).filter(Boolean);
+  const each = (limit: number, max: number, count = charCount) => parts.flatMap((p) => splitText(p.split(/\n{2,}/), limit, count)).slice(0, max);
+  const lines = tidy(d.caption).split("\n").map((x) => x.trim()).filter(Boolean);
+  const link = rule?.link_text || lines.pop() || DEFAULT_LINK_TEXT[channel];
+  const tag = (s: string) => s.replace(/[^\p{L}\p{N}_]/gu, "");
+  const tags = [...defaultHashtags(src).split(" "), ...(rule?.hashtags ?? "").split(/\s+/), ...d.hashtags.map((t) => `#${tag(t)}`)].filter((t) => t.length > 1);
+  const hashtags = cut(Array.from(new Set(tags)).slice(0, 15).join(" "), 500);
+  const title = channel === "youtube" ? cut(tidy(d.title).replace(/\n/g, " ") || src.heading, YOUTUBE_TITLE) : cut(src.heading, 120);
+  if (channel === "instagram") return { channel, title, parts: each(CARD_CHARS, CARD_TEXT_MAX), caption: cut([...lines, cut(link, 200)].join("\n"), 2000), hashtags };
+  const one = cut(link, 100).replace(/\n/g, " ");
+  if (channel === "threads") return { channel, title, parts: each(THREAD_CHARS, THREAD_MAX, threadsCount), caption: one, hashtags };
+  if (channel === "x") return { channel, title, parts: each(X_CHARS, X_MAX, xCount), caption: one, hashtags };
+  return { channel, title, parts: [cut(parts.join("\n\n"), 3000)].filter(Boolean), caption: one, hashtags };
 }
 
 // 채널에 붙여 넣을 완성본 글. link = 추적 링크 주소

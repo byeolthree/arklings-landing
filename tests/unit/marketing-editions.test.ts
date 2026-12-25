@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_CHARS, CARD_TEXT_MAX, charCount, copyText, defaultHashtags, makeEdition, sentences, splitText, THREAD_CHARS, threadPosts, X_CHARS, xCount, type Source } from "@/lib/marketing/editions";
+import { CARD_CHARS, CARD_TEXT_MAX, charCount, copyText, defaultHashtags, fitEdition, sentences, splitText, THREAD_CHARS, threadPosts, threadsCount, X_CHARS, xCount, type Draft, type Source } from "@/lib/marketing/editions";
 
 const squash = (s: string) => s.replace(/\s+/g, "");
 const src: Source = {
@@ -27,31 +27,29 @@ describe("채널별 판", () => {
     expect(splitText([`${"가나다 ".repeat(20)}끝`], 30).every((p) => charCount(p) <= 30)).toBe(true);
     expect(splitText(["가".repeat(100)], 30).map(charCount)).toEqual([30, 30, 30, 10]);
   });
-  it("인스타그램은 표지와 마지막 장을 더해 10장을 넘지 않는다", () => {
-    expect(makeEdition("instagram", src, 60).parts.length).toBeLessThanOrEqual(CARD_TEXT_MAX);
+  const draft = (d: Partial<Draft> = {}): Draft => ({ title: "", parts: src.paragraphs, caption: "첫 줄\n이어지는 이야기는 여기", hashtags: ["사냥꾼", "#벽 화!"], ...d });
+  it("AI가 길게 써도 채널 한도를 지킨다", () => {
+    const link = "https://example.test/go/abcdefg";
+    expect(fitEdition("instagram", src, draft()).parts.length).toBeLessThanOrEqual(CARD_TEXT_MAX);
+    expect(threadPosts(fitEdition("threads", src, draft({ parts: ["가".repeat(3000), "🙂".repeat(300)] })), link).every((p) => threadsCount(p) <= 500)).toBe(true);
+    expect(threadPosts(fitEdition("x", src, draft()), link).every((p) => xCount(p) <= X_CHARS)).toBe(true);
+    expect(charCount(fitEdition("youtube", src, draft({ title: "제".repeat(300) })).title)).toBe(100);
   });
-  it("창작자가 정한 문단까지만 싣는다", () => {
-    expect(squash(makeEdition("x", src, 2).parts.join(""))).toBe(squash(src.paragraphs.slice(0, 2).join("")));
-    expect(makeEdition("threads", src, 1).parts.join("")).not.toContain("1번 문단");
+  it("AI가 넣은 주소와 빈 글은 빼고, 한도 안의 글은 그대로 둔다", () => {
+    const e = fitEdition("threads", src, draft({ parts: ["첫 글이에요.\n\n둘째 문단.", "  ", "여기로 https://evil.test/x 오세요"] }));
+    expect(e.parts).toEqual(["첫 글이에요.\n\n둘째 문단.", "여기로  오세요"]);
   });
-  it("본문이 없으면 소개를 쓴다", () => {
-    expect(makeEdition("x", { ...src, paragraphs: [] }, 5).parts).toEqual(["시험 소개"]);
-  });
-  it("저장한 규칙의 링크 문구와 해시태그를 쓴다", () => {
-    const e = makeEdition("threads", src, 1, { link_text: "다음은 여기", hashtags: "#연재 #역사" });
+  it("저장한 규칙의 링크 문구와 해시태그가 AI보다 먼저다", () => {
+    const e = fitEdition("threads", src, draft(), { link_text: "다음은 여기", hashtags: "#연재 #역사" });
     expect(e.caption).toBe("다음은 여기");
-    expect(e.hashtags).toBe("#시험작품 #역사 #로맨스판타지 #연재");
+    expect(e.hashtags).toBe("#시험작품 #역사 #로맨스판타지 #연재 #사냥꾼 #벽화");
+    expect(fitEdition("threads", src, draft({ caption: "" })).caption).toContain("이어지는 이야기");
   });
   it("추적 링크는 스레드·X 마지막 글과 유튜브 설명에 들어가고 인스타그램 문구에는 없다", () => {
     const link = "https://example.test/go/abcdefg";
-    const t = makeEdition("threads", src, 2);
-    expect(threadPosts(t, link).at(-1)).toContain(link);
-    expect(threadPosts(t, link).every((p) => charCount(p) <= 500)).toBe(true);
-    const x = threadPosts(makeEdition("x", src, 12), link);
-    expect(x.at(-1)).toContain(link);
-    expect(x.every((p) => xCount(p) <= X_CHARS)).toBe(true);
-    expect(copyText("youtube", makeEdition("youtube", src, 1), link)).toContain(link);
-    expect(copyText("instagram", makeEdition("instagram", src, 1), link)).not.toContain(link);
+    for (const c of ["threads", "x"] as const) expect(threadPosts(fitEdition(c, src, draft()), link).at(-1)).toContain(link);
+    expect(copyText("youtube", fitEdition("youtube", src, draft()), link)).toContain(link);
+    expect(copyText("instagram", fitEdition("instagram", src, draft()), link)).not.toContain(link);
   });
   it("X는 한글을 2, 영문을 1, 주소를 23으로 센다", () => {
     expect(xCount("가".repeat(140))).toBe(280);

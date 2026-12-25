@@ -1,0 +1,77 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { str, UUID, type AdminState } from "@/lib/admin/gate";
+import { THREADS_CALLBACK, THREADS_STATE } from "@/lib/channels/connect";
+import { openAccount, ownerOfPost, pullStats } from "@/lib/channels/publish";
+import { authorizeUrl, threadsApp } from "@/lib/channels/threads";
+import { linkBase } from "@/lib/marketing/link";
+import { cleanStyle, readStyleFile } from "@/lib/marketing/style-file";
+import { studioDbError, studioGate } from "@/lib/studio";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+// 배포함의 도구: 내 스타일 파일, 스레드 계정 연결·해제, 성적 바로 가져오기. 맨 위에서 studioGate()로 다시 확인한다.
+const bad = (message: string): AdminState => ({ message });
+const done = (message: string): AdminState => {
+  revalidatePath("/studio", "layout");
+  return { ok: true, message };
+};
+
+export async function saveStyle(_p: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await studioGate();
+  if ("error" in g) return bad(g.error);
+  if (str(fd, "do") === "delete") {
+    const r = await g.sb.from("mkt_styles").delete().eq("owner_id", g.userId);
+    return r.error ? bad(studioDbError(r.error.message)) : done("스타일 파일을 지웠어요. 다음부터는 원본의 문체를 따라 각색해요.");
+  }
+  if (str(fd, "do") === "edit") {
+    const s = cleanStyle(str(fd, "body"));
+    if (!s.ok) return bad(s.error);
+    const r = await g.sb.from("mkt_styles").update({ body: s.body, updated_at: new Date().toISOString() }).eq("owner_id", g.userId).select("name");
+    if (r.error) return bad(studioDbError(r.error.message));
+    return r.data?.length ? done("스타일을 저장했어요. 다음에 각색하는 글부터 따라요.") : bad("스타일 파일을 먼저 올려 주세요.");
+  }
+  const f = fd.get("file");
+  if (!(f instanceof File) || !f.size) return bad("올릴 파일을 골라 주세요.");
+  const s = f.size > 4_000_000 ? null : readStyleFile(f.name, new Uint8Array(await f.arrayBuffer()));
+  if (!s) return bad("파일은 1MB까지 올릴 수 있어요.");
+  if (!s.ok) return bad(s.error);
+  const r = await g.sb.from("mkt_styles").upsert({ owner_id: g.userId, name: s.name, body: s.body, updated_at: new Date().toISOString() });
+  return r.error ? bad(studioDbError(r.error.message)) : done("스타일 파일을 올렸어요. 다음에 각색하는 글부터 따라요.");
+}
+
+// 스레드의 허용 화면으로 보낸다. 돌아올 때 같은 브라우저, 같은 회원인지 쿠키로 확인한다
+export async function connectThreads(): Promise<AdminState> {
+  const g = await studioGate();
+  if ("error" in g) return bad(g.error);
+  const app = threadsApp();
+  if (!app) return bad("스레드 앱 등록이 아직 끝나지 않아 연결할 수 없어요.");
+  const base = await linkBase();
+  const state = randomUUID();
+  (await cookies()).set(THREADS_STATE, `${state}.${g.userId}`, { httpOnly: true, secure: base.startsWith("https"), sameSite: "lax", path: "/api/channels", maxAge: 600 });
+  redirect(authorizeUrl(app.id, base + THREADS_CALLBACK, state));
+}
+
+export async function disconnectThreads(): Promise<AdminState> {
+  const g = await studioGate();
+  if ("error" in g) return bad(g.error);
+  const r = await createAdminClient().from("mkt_accounts").delete().eq("owner_id", g.userId).eq("channel", "threads");
+  return r.error ? bad(studioDbError(r.error.message)) : done("스레드 연결을 끊었어요. 이미 올린 글은 스레드에 그대로 있어요.");
+}
+
+export async function pullNow(_p: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await studioGate();
+  if ("error" in g) return bad(g.error);
+  const id = str(fd, "id");
+  if (!UUID.test(id)) return bad("게시물을 찾지 못했어요.");
+  const admin = createAdminClient();
+  if ((await ownerOfPost(admin, id))?.owner !== g.userId) return bad("내 작품의 글만 볼 수 있어요.");
+  const p = (await admin.from("mkt_posts").select("pub_ids").eq("id", id).eq("status", "posted").limit(1)).data?.[0] as { pub_ids: string[] } | undefined;
+  if (!p?.pub_ids.length) return bad("아클링스가 올린 글만 성적을 가져올 수 있어요.");
+  const acc = await openAccount(admin, g.userId);
+  if (!acc) return bad("스레드 계정을 다시 연결해 주세요.");
+  return (await pullStats(admin, { id, root: p.pub_ids[0] }, g.userId, acc)) ? done("성적을 가져왔어요.") : bad("스레드에서 성적을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+}

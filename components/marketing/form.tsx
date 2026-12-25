@@ -8,7 +8,7 @@ type Act<S extends State> = (prev: S, fd: FormData) => Promise<S>;
 
 // 서버 동작을 부르는 폼. 저장에 실패해도 적던 글이 지워지지 않는다(React의 폼 자동 비우기를 쓰지 않는다).
 // 버튼을 여러 개 두고 name="do"로 구분할 수 있다. 처리 중에는 모든 칸을 잠근다.
-export function MkForm<S extends State>({ action, children, className, hidden, confirmText }: { action: Act<S>; children: React.ReactNode; className?: string; hidden?: Record<string, string>; confirmText?: Record<string, string> }) {
+export function MkForm<S extends State>({ action, children, className, hidden, confirmText, busyText }: { action: Act<S>; children: React.ReactNode; className?: string; hidden?: Record<string, string>; confirmText?: Record<string, string>; busyText?: string }) {
   const [s, act, pending] = useActionState(action as unknown as Act<State>, {} as State);
   return (
     <form
@@ -23,7 +23,7 @@ export function MkForm<S extends State>({ action, children, className, hidden, c
     >
       {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <fieldset disabled={pending} className={className} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>{children}</fieldset>
-      <p role="status" aria-live="polite" className={`sm ${s.ok ? "ok" : "err"}`} style={s.message || pending ? { padding: "10px 0 0" } : undefined}>{pending ? <span style={{ color: "var(--body)" }}>처리하고 있어요…</span> : s.message}</p>
+      <p role="status" aria-live="polite" className={`sm ${s.ok ? "ok" : "err"}`} style={s.message || pending ? { padding: "10px 0 0" } : undefined}>{pending ? <span style={{ color: "var(--body)" }}>{busyText ?? "처리하고 있어요…"}</span> : s.message}</p>
     </form>
   );
 }

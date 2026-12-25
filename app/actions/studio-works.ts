@@ -169,7 +169,7 @@ export async function saveStudioEpisode(_p: WorkState, fd: FormData): Promise<Wo
   const p = await g.sb.rpc("story_request_review", { p_episode: ep.id });
   if (p.error) return stop(studioDbError(p.error.message));
   const channels = CHANNELS.filter((c) => fd.getAll("channel").includes(c));
-  if (channels.length) await distribute(g, { episode: ep.id }, channels, { upto: 10 }); // 나누지 못해도 배포함에서 다시 나눌 수 있다
+  if (channels.length) await distribute(g, { episode: ep.id }, channels, { upto: 10 }); // 각색하지 못해도 회차는 이미 저장됐고, 배포함에서 다시 각색할 수 있다
   refresh(work);
   redirect(channels.length ? `/studio/outbox?work=${work}&ep=${ep.id}` : `/studio?work=${work}`);
 }

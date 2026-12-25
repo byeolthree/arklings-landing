@@ -37,7 +37,14 @@ export type Post = {
   posted_at: string | null;
   external_url: string | null;
   created_at: string;
+  ai_model: string; // 각색한 모델. 비어 있으면 AI가 쓰기 전의 판이다
+  ai_style: string; // 각색할 때 쓴 스타일 파일 이름
+  pub_state: "queued" | "sending" | "failed" | null; // 예약됨 / 올리는 중 / 못 올림
+  pub_at: string | null;
+  pub_error: string;
+  pub_ids: string[]; // 아클링스가 채널에 올린 글의 번호. 비어 있으면 창작자가 직접 올린 글이다
 };
+export type LastStat = { views: number; likes: number | null; replies: number | null; shares: number | null; at: string };
 
 export type ChannelRule = { channel: Channel; link_text: string; hashtags: string };
 

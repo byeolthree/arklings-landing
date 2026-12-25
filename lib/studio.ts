@@ -34,6 +34,9 @@ export function studioDbError(message: string): string {
   const m = message.toLowerCase();
   if (m.includes("too_many_works")) return "작품은 30개까지 만들 수 있어요.";
   if (m.includes("too_many_demands")) return "수요 알아보기는 30개까지 만들 수 있어요.";
+  if (m.includes("post_sending")) return "올리고 있거나 일부가 이미 올라간 글이라 바꿀 수 없어요. 이어서 올려 주세요.";
+  if (m.includes("post_is_live")) return "아클링스가 채널에 올린 글이라 올리기 전으로 되돌릴 수 없어요. 새 글은 「이 채널에 한 번 더 올리기」로 만들어 주세요.";
+  if (m.includes("post_no_time")) return "예약한 글에는 올릴 시각이 있어야 해요. 예약을 거두거나 시각을 적어 주세요.";
   if (m.includes("not_approved")) return "아직 공개할 수 없어요. 운영자의 승인을 먼저 받아 주세요.";
   if (m.includes("no_episode")) return "본문이 있는 회차를 하나 올린 뒤에 신청할 수 있어요.";
   if (m.includes("episode_is_public")) return "공개된 회차예요. 화면을 새로 연 뒤 고친 글의 승인을 신청해 주세요.";

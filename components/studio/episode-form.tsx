@@ -19,7 +19,7 @@ export function EpisodeForm({ workId, workTitle, no, ep, admin, main, status, he
   const live = !!ep?.is_published;
   const waiting = !!(ep?.review_requested_at || ep?.edit?.requested_at);
   return (
-    <MkForm action={saveStudioEpisode} hidden={{ work_id: workId, episode_id: ep?.id ?? "" }} confirmText={{ hide: "이 회차를 비공개로 바꿀까요? 독자에게 보이지 않아요. 고치지 않으면 언제든 다시 공개할 수 있어요.", cancel: "승인 신청을 거둘까요?" + (live ? " 고친 글은 사라지고 지금 공개된 글이 그대로 남아요." : "") }}>
+    <MkForm busyText="저장하고 있어요. 채널을 골랐으면 AI가 각색하느라 1분까지 걸릴 수 있어요…" action={saveStudioEpisode} hidden={{ work_id: workId, episode_id: ep?.id ?? "" }} confirmText={{ hide: "이 회차를 비공개로 바꿀까요? 독자에게 보이지 않아요. 고치지 않으면 언제든 다시 공개할 수 있어요.", cancel: "승인 신청을 거둘까요?" + (live ? " 고친 글은 사라지고 지금 공개된 글이 그대로 남아요." : "") }}>
       <div className="f ac jb w" style={{ gap: 16, marginBottom: 24 }}>
         <div className="f ac" style={{ gap: 16, minWidth: 0 }}>{head}<div style={{ minWidth: 0 }}><h1 className="serif" style={{ fontSize: 20 }}>{workTitle}</h1><p className="sm">{no}화 · {status}</p></div></div>
         <div className="f w" style={{ gap: 10 }}>
@@ -42,11 +42,11 @@ export function EpisodeForm({ workId, workTitle, no, ep, admin, main, status, he
             <label className="opt"><input type="radio" name="access" value="pass" defaultChecked={ep?.access === "pass"} /><b className="t" style={{ fontSize: 15 }}>이용권이 있는 독자만</b><span className="xs">잠긴 회차로 보여요</span></label>
           </div></section>
           {live ? (
-            <section className="card pad c" style={{ gap: 12 }}><h2 className="h3">채널에 알릴 글</h2><p className="sm">이 회차를 채널마다 나눈 글은 배포함에 있어요.</p><Link className="btnt" href={`/studio/outbox?work=${workId}&ep=${ep!.id}`}>배포함 보기</Link></section>
+            <section className="card pad c" style={{ gap: 12 }}><h2 className="h3">채널에 알릴 글</h2><p className="sm">이 회차를 채널마다 각색한 글은 배포함에 있어요.</p><Link className="btnt" href={`/studio/outbox?work=${workId}&ep=${ep!.id}`}>배포함 보기</Link></section>
           ) : (
             <section className="card pad"><h2 className="h3" style={{ marginBottom: 12 }}>어느 채널에 알릴까요?</h2>
               {CHANNELS.map((c) => <label key={c} className="st-ch">{icons[c]}<span style={{ flex: 1 }}><b className="t" style={{ fontSize: 15, display: "block" }}>{CHANNEL_LABEL[c]}</b><span className="xs">{WHAT[c]}</span></span><input className="st-sw" type="checkbox" role="switch" name="channel" value={c} defaultChecked={c !== "youtube"} /></label>)}
-              <p className="hint">채널마다 나눈 글이 배포함에 담겨요. 회차가 공개된 뒤에 채널에 직접 올려요.</p>
+              <p className="hint">승인을 신청하면 AI가 채널마다 각색해 배포함에 담아요. 1분까지 걸릴 수 있어요. 보고 고친 뒤 회차가 공개되면 올려요.</p>
             </section>
           )}
         </aside>

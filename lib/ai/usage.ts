@@ -3,13 +3,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { UUID_RE } from "@/lib/utils";
 
-export type AiFeature = "evaluate_logline" | "library_ask";
+export type AiFeature = "evaluate_logline" | "library_ask" | "adapt_channel";
 export type Reserve = { ok: true; holdId: string } | { ok: false; reason: "limit" | "unavailable" };
 
 // 모델을 부르기 전에 부른다. 한도가 찼으면 limit, DB 함수가 없거나 오류이면 unavailable(조회 실패를 0으로 보고 통과시키지 않는다).
-export async function reserveAiUse(sb: SupabaseClient, feature: AiFeature): Promise<Reserve> {
+export async function reserveAiUse(sb: SupabaseClient, feature: AiFeature, units = 1): Promise<Reserve> {
   try {
-    const { data, error } = await sb.rpc("reserve_ai_use", { p_feature: feature, p_units: 1 });
+    const { data, error } = await sb.rpc("reserve_ai_use", { p_feature: feature, p_units: units });
     if (error) return { ok: false, reason: "unavailable" };
     if (typeof data === "string" && UUID_RE.test(data)) return { ok: true, holdId: data };
     return { ok: false, reason: "limit" }; // 로그인·이메일 확인은 호출 전에 이미 확인했으므로 빈 값은 한도 초과다
