@@ -5,6 +5,7 @@ import type { Channel, ChannelRule } from "./types";
 export const CARD_CHARS = 170; // 인스타그램 카드 한 장에 읽기 편하게 들어가는 글자 수
 export const CARD_TEXT_MAX = 8; // 표지 1장 + 글 8장 + 마지막 1장 = 10장
 export const THREAD_CHARS = 480; // 스레드(Threads)는 글 하나에 500자까지라 여유를 둔다
+export const THREAD_FIRST = 390; // 첫 글에는 추적 링크도 들어가 그만큼 비워 둔다(미리보기 사이트 주소는 80자를 넘는다)
 export const THREAD_MAX = 10;
 export const X_CHARS = 280; // X는 글 하나에 280까지이고 한글은 한 글자를 2로, 주소는 길이와 상관없이 23으로 센다(docs.x.com/fundamentals/counting-characters)
 export const X_MAX = 10;
@@ -100,7 +101,7 @@ export type Draft = { title: string; parts: string[]; caption: string; hashtags:
 const tidy = (s: string) => s.replace(/\r\n?/g, "\n").replace(/。/g, ".").replace(/，/g, ",").replace(/https?:\/\/\S+|www\.\S+/gi, "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 export function fitEdition(channel: Channel, src: Pick<Source, "heading" | "workTitle" | "genres">, d: Draft, rule?: Pick<ChannelRule, "link_text" | "hashtags">): Edition {
   const parts = d.parts.map(tidy).filter(Boolean);
-  const each = (limit: number, max: number, count = charCount) => parts.flatMap((p) => splitText(p.split(/\n{2,}/), limit, count)).slice(0, max);
+  const each = (limit: number, max: number, count = charCount, first = limit) => parts.flatMap((p, i) => splitText(p.split(/\n{2,}/), i ? limit : first, count)).slice(0, max);
   const lines = tidy(d.caption).split("\n").map((x) => x.trim()).filter(Boolean);
   const link = rule?.link_text || lines.pop() || DEFAULT_LINK_TEXT[channel];
   const tag = (s: string) => s.replace(/[^\p{L}\p{N}_]/gu, "");
@@ -109,7 +110,7 @@ export function fitEdition(channel: Channel, src: Pick<Source, "heading" | "work
   const title = channel === "youtube" ? cut(tidy(d.title).replace(/\n/g, " ") || src.heading, YOUTUBE_TITLE) : cut(src.heading, 120);
   if (channel === "instagram") return { channel, title, parts: each(CARD_CHARS, CARD_TEXT_MAX), caption: cut([...lines, cut(link, 200)].join("\n"), 2000), hashtags };
   const one = cut(link, 100).replace(/\n/g, " ");
-  if (channel === "threads") return { channel, title, parts: each(THREAD_CHARS, THREAD_MAX, threadsCount), caption: one, hashtags };
+  if (channel === "threads") return { channel, title, parts: each(THREAD_CHARS, THREAD_MAX, threadsCount, THREAD_FIRST), caption: one, hashtags };
   if (channel === "x") return { channel, title, parts: each(X_CHARS, X_MAX, xCount), caption: one, hashtags };
   return { channel, title, parts: [cut(parts.join("\n\n"), 3000)].filter(Boolean), caption: one, hashtags };
 }
@@ -118,14 +119,16 @@ export function fitEdition(channel: Channel, src: Pick<Source, "heading" | "work
 export function copyText(channel: Channel, e: Pick<Edition, "title" | "parts" | "caption" | "hashtags">, link: string): string {
   const join = (...x: string[]) => x.filter((s) => s.trim()).join("\n\n");
   if (channel === "instagram") return join(e.caption, e.hashtags); // 인스타그램 소개 문구의 주소는 눌리지 않아 넣지 않는다
-  if (channel === "threads" || channel === "x") return threadPosts(e, link).join("\n\n");
+  if (channel === "threads" || channel === "x") return threadPosts(channel, e, link).join("\n\n");
   return join(...e.parts, `${e.caption}\n${link}`, e.hashtags);
 }
 
 // 스레드 첫 글에 함께 붙는 주제 태그(첫 해시태그). 카드에 보이는 것과 실제로 올리는 것이 같도록 여기서만 만든다
 export const threadsTopic = (hashtags: string) => (hashtags.trim().split(/\s+/)[0] ?? "").replace(/[#.&]/g, "").slice(0, 50);
 
-// 스레드와 X: 이어지는 글들. 마지막 글에 링크 문구와 추적 링크를 붙인다
-export function threadPosts(e: Pick<Edition, "parts" | "caption">, link: string): string[] {
-  return [...e.parts, `${e.caption}\n${link}`.trim()];
+// 스레드와 X: 이어지는 글들. 마지막 글에 링크 문구와 추적 링크를 붙인다.
+// 스레드는 첫 글에도 같은 링크를 붙인다. 끝에만 있으면 글을 한 번 눌러 펼쳐야 링크가 보인다(2026-12-26 아키텍터 결정)
+export function threadPosts(channel: Channel, e: Pick<Edition, "parts" | "caption">, link: string): string[] {
+  const parts = channel === "threads" ? e.parts.map((p, i) => (i ? p : `${p}\n\n${link}`)) : e.parts;
+  return [...parts, `${e.caption}\n${link}`.trim()];
 }

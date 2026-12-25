@@ -55,7 +55,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
   }
   const e = { title: heading, parts, caption, hashtags: tags };
   const chain = ch === "threads" || ch === "x";
-  const thread = chain ? threadPosts(e, link) : [];
+  const thread = chain ? threadPosts(ch, e, link) : [];
   const limit = POST_LIMIT[ch];
   const write = WRITE[ch];
   const open = OPEN[ch];
@@ -177,7 +177,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
                       <textarea className="in" id={`${id}-${i}`} name={`part_${i}`} rows={3} value={p} onChange={(x) => setPart(i, x.target.value)} />
                     </div>
                   ))}
-                  {ch !== "youtube" ? <p className="xs">칸을 비우고 저장하면 그 {ch === "instagram" ? "카드" : "글"}가 빠져요.</p> : null}
+                  {ch !== "youtube" ? <p className="xs">칸을 비우고 저장하면 그 {ch === "instagram" ? "카드" : "글"}가 빠져요.{ch === "threads" && " 작품 링크는 첫 글과 마지막 글에 저절로 붙어요."}</p> : null}
                   <div><label className="lb" htmlFor={`${id}-c`}>{ch === "instagram" ? "소개 문구 (마지막 줄은 마지막 카드에도 들어가요)" : "링크 문구"}</label><textarea className="in" id={`${id}-c`} name="caption" rows={2} value={caption} onChange={(x) => setCaption(x.target.value)} /></div>
                   {!chain && <div><label className="lb" htmlFor={`${id}-g`}>해시태그</label><input className="in" id={`${id}-g`} name="hashtags" value={tags} onChange={(x) => setTags(x.target.value)} /></div>}
                   {chain && <input type="hidden" name="hashtags" value={tags} />}

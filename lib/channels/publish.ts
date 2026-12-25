@@ -94,7 +94,7 @@ export async function publishPost(sb: SupabaseClient, id: string, base: string, 
     const acc = await openAccount(sb, owner);
     if (!acc) return stop("account");
     if (!p.parts.some((x) => x.trim())) return stop("text");
-    const texts = threadPosts(p, `${base}/go/${p.code}`);
+    const texts = threadPosts("threads", p, `${base}/go/${p.code}`);
     if (texts.some((t) => threadsCount(t) > 500)) return stop("long");
     const topic = threadsTopic(p.hashtags);
 

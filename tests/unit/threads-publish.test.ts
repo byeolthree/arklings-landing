@@ -79,11 +79,11 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe("스레드에 올리기", () => {
-  it("이어지는 글을 차례로 올리고 마지막에 추적 링크를 붙인다", async () => {
+  it("이어지는 글을 차례로 올리고 첫 글과 마지막 글에 추적 링크를 붙인다", async () => {
     const live = fakeThreads();
     const { sb, tables } = fakeDb(newPost());
     expect(await go(sb)).toEqual({ ok: true });
-    expect(live.map((x) => [x.text, x.reply, x.topic])).toEqual([["하나", undefined, "작품"], ["둘", "m1", undefined], ["이어서\nhttps://a.test/go/abcdefg", "m2", undefined]]);
+    expect(live.map((x) => [x.text, x.reply, x.topic])).toEqual([["하나\n\nhttps://a.test/go/abcdefg", undefined, "작품"], ["둘", "m1", undefined], ["이어서\nhttps://a.test/go/abcdefg", "m2", undefined]]);
     expect(tables.mkt_posts[0]).toMatchObject({ status: "posted", pub_state: null, pub_ids: ["m1", "m2", "m3"], external_url: "https://www.threads.com/@t/post/m1" });
   });
   it("두 번 동시에 눌러도 한 번만 올라간다", async () => {
@@ -100,7 +100,7 @@ describe("스레드에 올리기", () => {
     expect(await go(sb)).toMatchObject({ ok: false });
     expect(tables.mkt_posts[0]).toMatchObject({ pub_state: "failed", pub_ids: ["m1"] });
     expect(await go(sb)).toEqual({ ok: true });
-    expect(live.map((x) => x.text)).toEqual(["하나", "둘", "이어서\nhttps://a.test/go/abcdefg"]);
+    expect(live.map((x) => x.text)).toEqual(["하나\n\nhttps://a.test/go/abcdefg", "둘", "이어서\nhttps://a.test/go/abcdefg"]);
   });
   it("연결이 끊겼으면 계정에 표시하고, 다시 연결할 때까지 올리지 않는다", async () => {
     const live = fakeThreads(() => "token");

@@ -102,8 +102,8 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
   if (post.channel === "youtube" && len(title) > 100) return bad("유튜브 제목은 100자까지 쓸 수 있어요.");
   if (len(caption) > 5000 || len(hashtags) > 500) return bad("소개 문구나 해시태그가 너무 길어요.");
   const limit = POST_LIMIT[post.channel];
-  const long = limit ? threadPosts({ parts, caption }, "https://arklings.example/go/0000000").findIndex((p) => limit.count(p) > limit.max) : -1;
-  if (long >= 0) return bad(post.channel === "x" ? `${long + 1}번째 글이 너무 길어요. X는 글 하나에 한글 140자까지 올릴 수 있어요.` : `${long + 1}번째 글이 500자를 넘어요. 스레드는 글 하나에 500자까지 올릴 수 있어요.`);
+  const long = limit ? threadPosts(post.channel, { parts, caption }, `${await linkBase()}/go/0000000`).findIndex((p) => limit.count(p) > limit.max) : -1;
+  if (long >= 0) return bad(post.channel === "x" ? `${long + 1}번째 글이 너무 길어요. X는 글 하나에 한글 140자까지 올릴 수 있어요.` : `${long + 1}번째 글이 500자를 넘어요. 스레드는 글 하나에 링크를 포함해 500자까지 올릴 수 있어요.`);
 
   const edit = { title, parts, caption, hashtags, planned_at: planned, updated_at: new Date().toISOString() };
   if (act === "queue") {
