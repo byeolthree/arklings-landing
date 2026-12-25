@@ -2,7 +2,7 @@
 // 같은 글이 두 번 올라가지 않게: ① 한 줄을 차지한 쪽만 올리고 ② 이어지는 글은 하나 올릴 때마다 번호를 적어 끊긴 곳부터 잇고
 // ③ 공개하기 전에 넣어 둔 번호(pub_container)를 먼저 적어, 답을 못 받았으면 다음에 올라갔는지부터 확인한다.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { threadPosts, threadsCount } from "@/lib/marketing/editions";
+import { threadPosts, threadsCount, threadsTopic } from "@/lib/marketing/editions";
 import type { Post } from "@/lib/marketing/types";
 import { lock, unlock } from "./crypt";
 import * as api from "./threads";
@@ -96,7 +96,7 @@ export async function publishPost(sb: SupabaseClient, id: string, base: string, 
     if (!p.parts.some((x) => x.trim())) return stop("text");
     const texts = threadPosts(p, `${base}/go/${p.code}`);
     if (texts.some((t) => threadsCount(t) > 500)) return stop("long");
-    const topic = (p.hashtags.split(/\s+/)[0] ?? "").replace(/[#.&]/g, "").slice(0, 50);
+    const topic = threadsTopic(p.hashtags);
 
     const ids = [...p.pub_ids];
     let box = p.pub_container;

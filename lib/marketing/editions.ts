@@ -122,6 +122,9 @@ export function copyText(channel: Channel, e: Pick<Edition, "title" | "parts" | 
   return join(...e.parts, `${e.caption}\n${link}`, e.hashtags);
 }
 
+// 스레드 첫 글에 함께 붙는 주제 태그(첫 해시태그). 카드에 보이는 것과 실제로 올리는 것이 같도록 여기서만 만든다
+export const threadsTopic = (hashtags: string) => (hashtags.trim().split(/\s+/)[0] ?? "").replace(/[#.&]/g, "").slice(0, 50);
+
 // 스레드와 X: 이어지는 글들. 마지막 글에 링크 문구와 추적 링크를 붙인다
 export function threadPosts(e: Pick<Edition, "parts" | "caption">, link: string): string[] {
   return [...e.parts, `${e.caption}\n${link}`.trim()];

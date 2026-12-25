@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_CHARS, CARD_TEXT_MAX, charCount, copyText, defaultHashtags, fitEdition, sentences, splitText, THREAD_CHARS, threadPosts, threadsCount, X_CHARS, xCount, type Draft, type Source } from "@/lib/marketing/editions";
+import { CARD_CHARS, CARD_TEXT_MAX, charCount, copyText, defaultHashtags, fitEdition, sentences, splitText, THREAD_CHARS, threadPosts, threadsCount, threadsTopic, X_CHARS, xCount, type Draft, type Source } from "@/lib/marketing/editions";
 
 const squash = (s: string) => s.replace(/\s+/g, "");
 const src: Source = {
@@ -12,6 +12,10 @@ const src: Source = {
 };
 
 describe("채널별 판", () => {
+  it("스레드 주제는 첫 해시태그에서 만든다", () => {
+    expect(threadsTopic("#벽화속의사냥꾼 #액션")).toBe("벽화속의사냥꾼");
+    expect(threadsTopic("")).toBe("");
+  });
   it("문장을 나눴다 붙이면 원문 그대로다", () => {
     const t = "첫 문장. 「둘째?」 셋째!\n넷째… 끝에 마침표 없음";
     expect(sentences(t).join("")).toBe(t);

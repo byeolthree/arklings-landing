@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { pullNow } from "@/app/actions/studio-channels";
 import { deletePost, makePosts, savePost, saveViews } from "@/app/actions/studio-marketing";
-import { charCount, copyText, POST_LIMIT, threadPosts, threadsCount, xCount } from "@/lib/marketing/editions";
+import { charCount, copyText, POST_LIMIT, threadPosts, threadsTopic, threadsCount, xCount } from "@/lib/marketing/editions";
 import { dayTimeText, num } from "@/lib/marketing/numbers";
 import { CHANNEL_LABEL, type Channel, type LastStat, type Post } from "@/lib/marketing/types";
 import { CopyButton, MkForm } from "./form";
@@ -193,7 +193,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
                   <div className="f" style={{ gap: 8 }}><input className="in" style={{ minWidth: 0 }} id={`${id}-w`} name="planned_at" type="datetime-local" defaultValue={planned} /><button className="btng" name="do" value="queue" disabled={blocked} style={{ flex: "none" }}>{queued ? "시각 바꾸기" : "예약하기"}</button></div>
                   {queued && <button className="btnq" name="do" value="unqueue">예약 거두기</button>}
                   {!queued && <button className="lk" name="do" value="posted">직접 올렸어요</button>}
-                  <p className="xs">{blocked ? "공개된 뒤에 올리거나 예약할 수 있어요." : `@${account}에 올라가요.`}</p>
+                  <p className="xs">{blocked ? "공개된 뒤에 올리거나 예약할 수 있어요." : `@${account}에 위의 글 ${thread.length}개가 누구나 볼 수 있게 올라가요.${threadsTopic(tags) ? ` 첫 글에는 주제 「${threadsTopic(tags)}」도 붙어요.` : ""}`}</p>
                 </div>
               ) : (
                 <>
