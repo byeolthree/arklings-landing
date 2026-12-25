@@ -15,7 +15,7 @@ export function OutboxTools({ style, threads, canConnect }: { style: MyStyle | n
           <p className="sm" style={{ marginTop: 4 }}>말투와 문체, 줄바꿈처럼 글 쓰는 방식을 적은 파일(스킬 파일)을 올리면 AI가 각색할 때 그대로 따라요. 나만 볼 수 있어요.</p>
         </div>
         {style && <p className="t sm" style={{ overflowWrap: "anywhere" }}><b>{style.name}</b> · {dayTimeText(style.updated_at)}에 저장</p>}
-        <MkForm action={saveStyle} className="f ac w" busyText="파일을 읽고 있어요…">
+        <MkForm key={style ? "change" : "first"} action={saveStyle} className="f ac w" busyText="파일을 읽고 있어요…">
           <input className="in" style={{ flex: "1 1 180px", minWidth: 0, paddingTop: 10 }} type="file" name="file" accept=".md,.markdown,.txt,.skill,.zip" aria-label="스타일 파일 고르기" required />
           <button className="btng" style={{ marginLeft: 8 }}>{style ? "바꾸기" : "올리기"}</button>
         </MkForm>
