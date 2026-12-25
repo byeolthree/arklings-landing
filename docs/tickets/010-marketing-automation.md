@@ -63,5 +63,5 @@
 - 스타일은 스킬 파일로 받는다(Claude가 고름). 한 번 올리면 모든 회차와 채널에 똑같이 적용되고, 쓰던 파일을 그대로 쓸 수 있기 때문이다.
 - 스레드: 계정 연결, 바로 올리기, 예약, 조회수·좋아요·댓글 가져오기. Meta 앱 등록과 `THREADS_APP_ID`·`THREADS_APP_SECRET`이 있어야 켜진다. 등록 전에는 진짜 스레드 서버로 시험할 수 없고, 흉내 낸 서버로만 확인했다.
 - Meta 앱에 넣는 주소: 돌아올 주소 `<사이트>/api/channels/threads/callback`, 제거·삭제 콜백 `<사이트>/api/channels/threads/removed`.
-- 순서: `0061` 실행 → 새 코드 배포 → `0062` 실행. main에 올린 뒤 `mkt_tick_target` 주소 바꾸기.
+- `0061`은 2026-12-25 실제 DB에 실행했고 진짜 OpenAI로 각색과 스타일 반영을 확인했다. `0062`는 스레드 앱이 등록된 뒤 실행한다. main에 올린 뒤 `mkt_tick_target` 주소 바꾸기.
 - 실제 사이트(production)에는 OpenAI 값이 없다. main에 올릴 때 넣어야 각색이 된다.

@@ -36,7 +36,7 @@ describe("채널별 판", () => {
     expect(charCount(fitEdition("youtube", src, draft({ title: "제".repeat(300) })).title)).toBe(100);
   });
   it("AI가 넣은 주소와 빈 글은 빼고, 한도 안의 글은 그대로 둔다", () => {
-    const e = fitEdition("threads", src, draft({ parts: ["첫 글이에요.\n\n둘째 문단.", "  ", "여기로 https://evil.test/x 오세요"] }));
+    const e = fitEdition("threads", src, draft({ parts: ["첫 글이에요.\n\n둘째 문단。", "  ", "여기로 https://evil.test/x 오세요"] }));
     expect(e.parts).toEqual(["첫 글이에요.\n\n둘째 문단.", "여기로  오세요"]);
   });
   it("저장한 규칙의 링크 문구와 해시태그가 AI보다 먼저다", () => {

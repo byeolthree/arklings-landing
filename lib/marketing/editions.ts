@@ -97,7 +97,7 @@ const cut = (s: string, n: number) => Array.from(s).slice(0, n).join("");
 // AI가 쓴 글을 채널 한도에 맞춘다: 주소와 쓸 수 없는 글자를 빼고, 한도를 넘는 글만 문장에서 나눈다.
 // 링크 문구와 해시태그는 창작자가 저장해 둔 채널 규칙(「다음에도 이렇게」)이 있으면 그것을 먼저 쓴다.
 export type Draft = { title: string; parts: string[]; caption: string; hashtags: string[] };
-const tidy = (s: string) => s.replace(/\r\n?/g, "\n").replace(/https?:\/\/\S+|www\.\S+/gi, "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+const tidy = (s: string) => s.replace(/\r\n?/g, "\n").replace(/。/g, ".").replace(/，/g, ",").replace(/https?:\/\/\S+|www\.\S+/gi, "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 export function fitEdition(channel: Channel, src: Pick<Source, "heading" | "workTitle" | "genres">, d: Draft, rule?: Pick<ChannelRule, "link_text" | "hashtags">): Edition {
   const parts = d.parts.map(tidy).filter(Boolean);
   const each = (limit: number, max: number, count = charCount) => parts.flatMap((p) => splitText(p.split(/\n{2,}/), limit, count)).slice(0, max);
