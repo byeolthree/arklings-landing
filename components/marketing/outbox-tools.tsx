@@ -39,6 +39,7 @@ export function OutboxTools({ style, threads, canConnect }: { style: MyStyle | n
         ) : (
           <>
             <p className="sm">연결하면 배포함에서 바로 올리거나 예약하고, 조회수와 좋아요, 댓글 수를 아클링스가 가져와요. 올리거나 예약한 글만 올라가요.</p>
+            {(!threads || threads.broken) && <p className="xs">이 브라우저에서 로그인해 둔 스레드 계정으로 연결돼요. 허용하기 전에 화면에 나온 아이디를 확인해 주세요. 연결한 뒤에는 이 칸에 아이디가 나와요.</p>}
             <div className="f w" style={{ gap: 8 }}>
               {(!threads || threads.broken) && <MkForm action={connectThreads} busyText="스레드로 옮겨 가고 있어요…"><button className="btnp">{threads ? "다시 연결하기" : "스레드 계정 연결하기"}</button></MkForm>}
               {threads && <MkForm action={disconnectThreads} confirmText={{ default: "스레드 연결을 끊을까요? 예약한 글은 올라가지 않아요." }}><button className="btnq">연결 끊기</button></MkForm>}
