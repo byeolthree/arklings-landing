@@ -152,10 +152,17 @@ describe("시험으로 다시 보내기", () => {
     const live = fakeThreads();
     const { sb, tables } = fakeDb(newPost({ status: "posted", pub_ids: ["old"] }));
     const before = JSON.stringify(tables.mkt_posts);
-    expect((await sendTrial(sb, "me", "p", 1)).ok).toBe(true);
+    expect((await sendTrial(sb, "me", "p", { pace: 1 })).ok).toBe(true);
     expect(live.map((x) => x.reply)).toEqual([undefined, "m1", "m2"]);
     expect(live[0].text).toContain("https://arklings-main-deploy-dev.vercel.app/go/abcdefg");
     expect(JSON.stringify(tables.mkt_posts)).toBe(before);
+  });
+  it("하나만 보낼 때는 이어지는 글 없이 링크만 붙인다", async () => {
+    const live = fakeThreads();
+    const { sb } = fakeDb(newPost({ status: "posted", pub_ids: ["old"] }));
+    expect((await sendTrial(sb, "me", "p", { one: true, pace: 1 })).ok).toBe(true);
+    expect(live).toHaveLength(1);
+    expect(live[0].text).toMatch(/시험 글이에요.*\n\nhttps:\/\/arklings-main-deploy-dev\.vercel\.app\/go\/abcdefg$/);
   });
 });
 

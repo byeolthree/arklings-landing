@@ -121,6 +121,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
                   <p className="sm">위의 글 {thread.length}개를 작품 링크까지 그대로 @{account}에 보내요. 계정을 비공개로 바꿔도 팔로워에게는 보여요.</p>
                   <label className="f ac sm" style={{ gap: 8, minHeight: 44 }}><input type="checkbox" name="private" required />계정을 비공개로 바꿨어요</label>
                   <button className="btng">다시 보내기</button>
+                  <button className="btnq" name="do" value="one">짧은 글 하나에 링크만 붙여 보내기</button>
                 </MkForm>
               </details>
             )}

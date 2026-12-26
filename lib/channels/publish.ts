@@ -164,14 +164,17 @@ export async function publishPost(sb: SupabaseClient, id: string, base: string, 
 }
 
 // 시험: 마지막으로 보냈던 글을 원래 모양(작품 링크, 이어지는 글) 그대로 한 번 더 보낸다. 배포함 기록은 바꾸지 않는다.
+// one이면 짧은 글 하나에 작품 링크만 붙여 보낸다(이어지는 글·주제 태그 없이 링크만 다를 때 보이는지 가리려고).
 // 링크는 계정 이름이 들어 있지 않은 미리보기 주소로 붙인다(실제 사이트에는 아직 이 링크를 받는 화면이 없다)
 export const TRIAL_BASE = "https://arklings-main-deploy-dev.vercel.app";
-export async function sendTrial(sb: SupabaseClient, owner: string, id: string, pace = 1500): Promise<{ ok: boolean; message: string }> {
+export async function sendTrial(sb: SupabaseClient, owner: string, id: string, { one = false, pace = 1500 }: { one?: boolean; pace?: number } = {}): Promise<{ ok: boolean; message: string }> {
   const p = (await sb.from("mkt_posts").select(COLS).eq("id", id).eq("channel", "threads").eq("status", "posted").limit(1)).data?.[0] as Row | undefined;
   if (!p) return { ok: false, message: "보냈던 글을 찾지 못했어요." };
   const acc = await openAccount(sb, owner);
   if (!acc) return { ok: false, message: PUBLISH_MESSAGE.account };
-  const texts = threadPosts("threads", p, `${TRIAL_BASE}/go/${p.code}`);
+  const link = `${TRIAL_BASE}/go/${p.code}`;
+  const clock = new Date().toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit" });
+  const texts = one ? [`아클링스에서 보낸 비공개 시험 글이에요. (${clock})\n\n${link}`] : threadPosts("threads", p, link);
   if (texts.some((t) => EXPOSING_HOST.test(t))) return { ok: false, message: PUBLISH_MESSAGE.address };
   const ids: string[] = [];
   const sent = async () => {
@@ -180,7 +183,7 @@ export async function sendTrial(sb: SupabaseClient, owner: string, id: string, p
   };
   try {
     for (const text of texts) {
-      const box = await api.createText(acc, { text, replyTo: ids.at(-1), topic: ids.length ? undefined : threadsTopic(p.hashtags) });
+      const box = await api.createText(acc, { text, replyTo: ids.at(-1), topic: one || ids.length ? undefined : threadsTopic(p.hashtags) });
       let st = await api.containerStatus(acc, box);
       for (let n = 0; st === "IN_PROGRESS" && n < 20; n++) {
         await wait(pace);

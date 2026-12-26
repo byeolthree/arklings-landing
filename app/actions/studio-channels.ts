@@ -86,7 +86,7 @@ export async function tryThreads(_p: AdminState, fd: FormData): Promise<AdminSta
   const id = str(fd, "id");
   const admin = createAdminClient();
   if (!UUID.test(id) || (await ownerOfPost(admin, id))?.owner !== g.userId) return bad("내 작품의 글만 보낼 수 있어요.");
-  const r = await sendTrial(admin, g.userId, id);
+  const r = await sendTrial(admin, g.userId, id, { one: str(fd, "do") === "one" });
   return r.ok ? { ok: true, message: r.message } : bad(r.message);
 }
 
