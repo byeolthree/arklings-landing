@@ -49,18 +49,22 @@
 .rd-pager button{min-width:44px;min-height:44px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer;padding:0 8px;border:1px solid #e8dfe3;background:#fff;color:#574a50}
 .rd-pager button[aria-current="page"]{border-color:#574a50;background:#574a50;color:#fff;font-weight:700}
 .rd-note{max-width:680px;margin:0 auto;padding:24px 20px;color:#574a50}
+.rd-toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#2a2025;color:#fff;border-radius:999px;font-size:13px;white-space:nowrap;z-index:20}
 @media (max-width:899px){
   .rd-hero .back>div{padding:0 16px}
   .rd-hero .ttl{padding:48px 16px 28px}.rd-hero h1{font-size:26px}
-  .rd-bar .crumb{padding:0 16px}.rd-bar .prog{padding:0 104px 10px 16px}
+  .rd-bar .crumb{padding:0 16px}.rd-bar .prog{padding:0 16px 10px}
   .rd-body{padding:28px 16px 48px;gap:0;display:block}
   .rd-body>.sp{display:none}
   .rd-body>.side{position:static;width:auto;display:block}
-  /* 좁은 화면: 오른쪽 메뉴는 폭을 줄여(52px) 오른쪽 가장자리에 붙이고, 글과 다음 회차 카드는 그 폭만큼 비켜 둔다 */
-  .rd-side{top:84px;right:8px}
-  .rd-article,.rd-next{padding-right:0}
-  .rd-article{margin-right:88px}
-  .rd-next{padding:0 104px 56px 16px;margin-top:8px}
+  /* 휴대폰: 오른쪽 메뉴를 화면 아래에 붙은 가로 막대로 바꾼다(2026-12-26 아키텍터 지시). 글과 카드는 화면 폭을 다 쓴다 */
+  .rd-side{top:auto;left:0;right:0;bottom:0;flex-direction:row;justify-content:space-around;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgba(42,32,37,.08)}
+  .rd-side .it{flex:1 1 0;max-width:96px;width:auto;min-height:52px}
+  .rd-side .nx{min-height:52px;margin-top:0}
+  .rd-toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+  /* 맨 아래까지 내렸을 때 막대가 사이트 하단을 덮지 않게 비워 둔다 */
+  body:has(.rd-side){padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  .rd-next{padding:0 16px 56px;margin-top:8px}
   .rd-next .badge{width:44px;height:44px;font-size:13px}
   .rd-next .row{gap:10px}
   .rd-pager{gap:2px}.rd-pager button{min-width:36px;min-height:44px;padding:0 4px;font-size:13px}
