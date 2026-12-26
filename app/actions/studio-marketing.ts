@@ -145,18 +145,6 @@ export async function deletePost(_p: AdminState, fd: FormData): Promise<AdminSta
   return done("지웠어요.");
 }
 
-// 채널이 보여 주는 조회수를 직접 적는다. 적을 때마다 한 줄씩 쌓아 기간별로 견준다.
-export async function saveViews(_p: AdminState, fd: FormData): Promise<AdminState> {
-  const g = await studioGate();
-  if ("error" in g) return bad(g.error);
-  const id = str(fd, "post_id");
-  const v = str(fd, "views").replace(/[,\s]/g, "");
-  if (!UUID.test(id)) return bad("게시물을 찾지 못했어요.");
-  if (!/^\d{1,9}$/.test(v)) return bad("조회수를 숫자로 적어 주세요.");
-  const r = await g.sb.from("mkt_stats").insert({ post_id: id, views: Number(v) });
-  return r.error ? db(r.error.message) : done("조회수를 적었어요.");
-}
-
 export async function saveGoals(_p: AdminState, fd: FormData): Promise<AdminState> {
   const g = await studioGate();
   if ("error" in g) return bad(g.error);

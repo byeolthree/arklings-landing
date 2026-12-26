@@ -66,7 +66,7 @@ export type Report = {
   wentNext: number;
   joined: number;
   again: number;
-  views: number | null; // 적어 둔 조회수가 하나도 없으면 null(0이 아니다)
+  views: number | null; // 조회수가 하나도 없으면 null(0이 아니다)
   viewVisits: number;
   channels: { channel: Channel | null; visits: number; finished: number; joined: number; views: number | null; viewVisits: number }[];
   posts: { id: string; visits: number; opened: number; finished: number; wentNext: number; joined: number }[];

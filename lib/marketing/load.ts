@@ -172,12 +172,12 @@ export const loadPosts = (f: PostFilter) =>
     return must(await q) as Post[];
   });
 
-// 게시물마다 마지막으로 적거나 가져온 성적
+// 게시물마다 마지막으로 채널에서 가져온 성적. 손으로 적은 숫자는 보여 주지 않는다(2026-12-26 아키텍터 지적: 조작할 수 있다)
 export const loadLastViews = (postIds: string[]) =>
   attempt(async (sb) => {
     const out: Record<string, LastStat> = {};
     for (let i = 0; i < postIds.length; i += 100) {
-      const rows = must(await sb.from("mkt_stats").select("post_id, views, likes, replies, shares, measured_at").in("post_id", postIds.slice(i, i + 100)).order("measured_at", { ascending: false }).limit(1000)) as (Omit<LastStat, "at"> & { post_id: string; measured_at: string })[];
+      const rows = must(await sb.from("mkt_stats").select("post_id, views, likes, replies, shares, measured_at").eq("source", "api").in("post_id", postIds.slice(i, i + 100)).order("measured_at", { ascending: false }).limit(1000)) as (Omit<LastStat, "at"> & { post_id: string; measured_at: string })[];
       for (const { post_id, measured_at, ...n } of rows) out[post_id] ??= { ...n, at: measured_at };
     }
     return out;

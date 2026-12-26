@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { confirmDeleted, markSeen, pullNow, tryThreads } from "@/app/actions/studio-channels";
-import { deletePost, makePosts, savePost, saveViews } from "@/app/actions/studio-marketing";
+import { deletePost, makePosts, savePost } from "@/app/actions/studio-marketing";
 import { charCount, copyText, POST_LIMIT, threadPosts, threadsHandle, threadsTopic, threadsCount, xCount } from "@/lib/marketing/editions";
 import { dayTimeText, num } from "@/lib/marketing/numbers";
 import { CHANNEL_LABEL, postState, SEEN, type Channel, type LastStat, type Post } from "@/lib/marketing/types";
@@ -172,14 +172,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
           </MkForm>
         ) : posted ? (
           <>
-            {!byUs && <MkForm action={saveViews} hidden={{ post_id: post.id }} className="c">
-              <label className="lb" htmlFor={`${id}-v`}>{CHANNEL_LABEL[ch]}에서 보이는 조회수</label>
-              <div className="f" style={{ gap: 8 }}>
-                <input className="in" id={`${id}-v`} name="views" inputMode="numeric" placeholder="예: 1200" />
-                <button className="btnp" type="submit" style={{ flex: "none" }}>적기</button>
-              </div>
-              <p className="hint">{views ? `마지막으로 적은 값은 ${num(views.views)}번이에요 (${dayTimeText(views.at)})` : "적어 두면 본 횟수 중 몇 번이 방문으로 이어졌는지 나와요"}</p>
-            </MkForm>}
+            {!byUs && <p className="hint">직접 올린 글은 조회수를 가져올 수 없어 비워 둬요. 링크로 들어온 방문은 아클링스가 세요.</p>}
             <MkForm action={savePost} hidden={{ id: post.id }} className="c" confirmText={{ undo: "올리기 전으로 되돌릴까요? 링크로 들어온 방문 기록은 그대로 남아요." }}>
               <label className="lb" htmlFor={`${id}-u`} style={{ marginTop: 8 }}>올린 글 주소</label>
               <div className="f" style={{ gap: 8 }}>
