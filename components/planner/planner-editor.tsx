@@ -383,7 +383,7 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, plan
     clearLocal(localKey(planId));
     clearLocal(LOCAL_BASE);
     leaveNote(`「${lastSaved?.title.trim() || lastSaved?.slots[0].trim().slice(0, 30) || "제목 없는 기획안"}」 기획안을 지웠어요.`);
-    router.replace("/planner"); // 내 기획안 목록이 있는 화면
+    window.location.replace("/planner"); // 내 기획안 목록이 있는 화면. 새로 열어야 지운 내용이 화면에 남지 않는다
   }
 
   // 「포트폴리오 작성하기」: 바로 올리지 않는다. 이 기획안이 붙은 작품(비공개)을 만들고 마이페이지의 포트폴리오 등록으로 넘어가 마저 쓴 뒤 거기서 올린다.

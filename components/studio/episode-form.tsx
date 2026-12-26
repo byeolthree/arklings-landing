@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveStudioEpisode, type WorkState } from "@/app/actions/studio-works";
 import { MkForm } from "@/components/marketing/form";
@@ -28,6 +28,7 @@ export function EpisodeForm({ workId, workTitle, no: firstNo, ep, admin, first, 
   const [savedAt, setSavedAt] = useState(0);
   const [old, setOld] = useState(false);
   const [auto, setAuto] = useState<"" | "on" | "fail">("");
+  const [tried, setTry] = useState(0); // 올리지 못하고 돌아온 횟수. 다시 저절로 저장을 시작하게 한다
   const [leave, setLeave] = useState<{ href: string | null } | null>(null);
   const no = made?.no ?? firstNo;
   const [show, setShow] = useState(false);
@@ -63,17 +64,25 @@ export function EpisodeForm({ workId, workTitle, no: firstNo, ep, admin, first, 
   }, [workId]);
 
   const send = useCallback((prev: WorkState, fd: FormData): Promise<WorkState> => {
+    const act = String(fd.get("do"));
+    if (act === "publish") away.current = true; // 누른 순간부터 저절로 저장하지 않는다(올린 회차가 한 번 더 생기지 않게)
     const run = line.current.then(async () => {
       if (id.current) fd.set("episode_id", id.current);
-      const act = String(fd.get("do"));
       const snap = JSON.stringify([String(fd.get("title") ?? ""), String(fd.get("body") ?? "").replace(/\r\n/g, "\n"), String(fd.get("access") ?? "free")]);
-      if (act === "publish") away.current = true;
-      const r = await saveStudioEpisode(prev, fd);
-      away.current = false;
+      let r: WorkState;
+      try {
+        r = await saveStudioEpisode(prev, fd);
+      } catch (e) {
+        unstable_rethrow(e); // 올리고 다른 화면으로 옮겨 가는 중이다. 이때는 계속 막아 둔다
+        away.current = false;
+        setTry((n) => n + 1);
+        throw e;
+      }
+      if (act === "publish") { away.current = false; setTry((n) => n + 1); }
       if (act === "draft") { done(r, snap); if (r.ok) setAuto(""); }
       return r;
     });
-    line.current = run.catch(() => { away.current = false; });
+    line.current = run.catch(() => {});
     return run;
   }, [done]);
 
@@ -95,9 +104,9 @@ export function EpisodeForm({ workId, workTitle, no: firstNo, ep, admin, first, 
   // 손을 멈추고 2초 뒤에 저절로 임시저장
   useEffect(() => {
     if (!dirty || !canAuto || auto) return;
-    const t = window.setTimeout(() => void autosave(now), 2000);
+    const t = window.setTimeout(() => { if (!away.current) void autosave(now); }, 2000);
     return () => window.clearTimeout(t);
-  }, [dirty, canAuto, auto, now, autosave]);
+  }, [dirty, canAuto, auto, now, autosave, tried]);
   useEffect(() => {
     if (!savedAt) return;
     const t = window.setTimeout(() => setOld(true), 60_000);
