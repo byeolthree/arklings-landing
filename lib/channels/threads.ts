@@ -56,6 +56,15 @@ export const createText = async (a: Account, p: { text: string; replyTo?: string
 export const containerStatus = async (a: Account, id: string) => (await call<{ status?: string }>(`${API}/${id}`, { fields: "status", access_token: a.token })).status ?? "";
 export const publishContainer = async (a: Account, id: string) => (await call<{ id: string }>(`${API}/${a.id}/threads_publish`, { creation_id: id, access_token: a.token }, "POST")).id;
 export const readPermalink = async (a: Account, id: string) => (await call<{ permalink?: string }>(`${API}/${id}`, { fields: "permalink", access_token: a.token })).permalink ?? null;
+// 글이 아직 스레드에 있는지. 스레드가 그런 글은 없다고 답할 때만 false이고, 답을 못 받으면 그대로 오류를 낸다
+export async function stillThere(a: Account, id: string): Promise<boolean> {
+  try {
+    return (await call<{ id?: string }>(`${API}/${id}`, { fields: "id", access_token: a.token })).id !== undefined;
+  } catch (e) {
+    if (e instanceof ThreadsError && e.kind === "refused") return false;
+    throw e;
+  }
+}
 // 최근에 올라간 내 글(또는 내 답글) 가운데 같은 글을 찾는다. 올렸는지 답을 못 받았을 때만 쓴다
 export async function findPublished(a: Account, text: string, reply: boolean): Promise<string | null> {
   const r = await call<{ data?: { id: string; text?: string }[] }>(`${API}/${a.id}/${reply ? "replies" : "threads"}`, { fields: "id,text", limit: "10", access_token: a.token });

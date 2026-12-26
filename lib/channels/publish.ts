@@ -2,14 +2,15 @@
 // 같은 글이 두 번 올라가지 않게: ① 한 줄을 차지한 쪽만 올리고 ② 이어지는 글은 하나 올릴 때마다 번호를 적어 끊긴 곳부터 잇고
 // ③ 공개하기 전에 넣어 둔 번호(pub_container)를 먼저 적어, 답을 못 받았으면 다음에 올라갔는지부터 확인한다.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { threadPosts, threadsCount, threadsTopic } from "@/lib/marketing/editions";
+import { threadPosts, threadsCount, threadsHandle, threadsTopic } from "@/lib/marketing/editions";
+import { EXPOSING_HOST } from "@/lib/marketing/link";
 import type { Post } from "@/lib/marketing/types";
 import { lock, unlock } from "./crypt";
 import * as api from "./threads";
 import { threadsApp, ThreadsError, type Account, type FailKind } from "./threads";
 
 const STALE_MS = 10 * 60_000; // 서버가 도중에 멈춘 것으로 보는 시간(함수 한 번은 5분을 넘지 못한다)
-export const PUBLISH_MESSAGE: Record<FailKind | "account" | "hidden" | "creator" | "long" | "text" | "slow", string> = {
+export const PUBLISH_MESSAGE: Record<FailKind | "account" | "hidden" | "creator" | "long" | "text" | "slow" | "start" | "address", string> = {
   token: "스레드 연결이 끊겼어요. 계정을 다시 연결한 뒤 올려 주세요.",
   limit: "스레드가 하루에 받는 글 수를 넘었어요. 내일 다시 올려 주세요.",
   refused: "스레드가 이 글을 받지 않았어요. 글을 확인한 뒤 다시 올려 주세요.",
@@ -19,6 +20,8 @@ export const PUBLISH_MESSAGE: Record<FailKind | "account" | "hidden" | "creator"
   creator: "공인한 크리에이터만 올릴 수 있어요.",
   long: "500자를 넘는 글이 있어요. 줄인 뒤 다시 올려 주세요.",
   text: "올릴 글이 비어 있어요.",
+  start: "아클링스 서버에 문제가 생겨 올리기를 시작하지 못했어요. 새로 올라간 글은 없어요. 잠시 뒤 다시 눌러 주세요.",
+  address: "글 속에 밖으로 내보내면 안 되는 미리보기 주소가 있어 올리지 않았어요. 실제 사이트의 배포함에서 올려 주세요.",
   slow: "시간이 오래 걸려 멈췄어요. 다시 누르면 이어서 올려요.",
 };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -64,7 +67,12 @@ export async function publishPost(sb: SupabaseClient, id: string, base: string, 
   const start = Date.now();
   const now = new Date(start).toISOString();
   // 지금 상태를 읽고, 그 상태가 그대로일 때만 바꾼다. 동시에 눌러도 한쪽만 차지한다
-  const cur = (await sb.from("mkt_posts").select("pub_state, pub_at, planned_at").eq("id", id).eq("channel", "threads").eq("status", "ready").limit(1)).data?.[0] as Pick<Post, "pub_state" | "pub_at" | "planned_at"> | undefined;
+  const read = await sb.from("mkt_posts").select("pub_state, pub_at, planned_at").eq("id", id).eq("channel", "threads").eq("status", "ready").limit(1);
+  if (read.error) {
+    console.error("[threads] 게시물을 읽지 못했습니다.", read.error.message);
+    return { ok: false, message: PUBLISH_MESSAGE.start };
+  }
+  const cur = read.data?.[0] as Pick<Post, "pub_state" | "pub_at" | "planned_at"> | undefined;
   if (!cur) return { busy: true };
   const stale = cur.pub_state === "sending" && new Date(cur.pub_at ?? 0).getTime() < start - STALE_MS;
   const free = due ? cur.pub_state === "queued" && !!cur.planned_at && new Date(cur.planned_at).getTime() <= start : cur.pub_state !== "sending";
@@ -74,8 +82,11 @@ export async function publishPost(sb: SupabaseClient, id: string, base: string, 
   q = cur.pub_at ? q.eq("pub_at", cur.pub_at) : q.is("pub_at", null);
   const mine = await q.select(COLS);
   const p = mine.data?.[0] as Row | undefined;
-  if (mine.error) console.error("[threads] 게시물을 차지하지 못했습니다.", mine.error.message);
-  if (mine.error || !p) return { busy: true };
+  if (mine.error) {
+    console.error("[threads] 게시물을 차지하지 못했습니다.", mine.error.message);
+    return { ok: false, message: PUBLISH_MESSAGE.start };
+  }
+  if (!p) return { busy: true };
 
   let owner = "";
   const save = async (v: Record<string, unknown>) => {
@@ -95,6 +106,7 @@ export async function publishPost(sb: SupabaseClient, id: string, base: string, 
     if (!acc) return stop("account");
     if (!p.parts.some((x) => x.trim())) return stop("text");
     const texts = threadPosts("threads", p, `${base}/go/${p.code}`);
+    if (texts.some((t) => EXPOSING_HOST.test(t))) return stop("address"); // 앞에서 못 걸러도 여기서 멈춘다
     if (texts.some((t) => threadsCount(t) > 500)) return stop("long");
     const topic = threadsTopic(p.hashtags);
 
@@ -141,6 +153,26 @@ export async function publishPost(sb: SupabaseClient, id: string, base: string, 
   }
 }
 
+// 주인이 스레드에서 직접 지운 글을 「올리기 전」으로 되돌린다. 올린 계정으로 연결돼 있고 글이 모두 없어진 것을 확인했을 때만 한다(남은 글이 있으면 같은 글이 두 번 올라간다)
+export async function resetDeleted(sb: SupabaseClient, id: string, owner: string): Promise<{ ok: boolean; message: string }> {
+  const p = (await sb.from("mkt_posts").select("pub_ids, external_url").eq("id", id).eq("status", "posted").limit(1)).data?.[0] as { pub_ids: string[]; external_url: string | null } | undefined;
+  if (!p?.pub_ids.length) return { ok: false, message: "아클링스가 올린 글만 확인할 수 있어요." };
+  const acc = await openAccount(sb, owner);
+  if (!acc) return { ok: false, message: "스레드 계정을 다시 연결한 뒤 눌러 주세요." };
+  try {
+    const me = await api.readMe(acc.token);
+    const by = threadsHandle(p.external_url);
+    if (!by || by.toLowerCase() !== (me.username ?? "").toLowerCase()) return { ok: false, message: by ? `이 글을 올린 계정은 @${by}예요. 그 계정으로 연결해야 지워졌는지 확인할 수 있어요.` : "올린 글 주소가 없어 어느 계정의 글인지 확인할 수 없어요. 주소를 저장한 뒤 다시 눌러 주세요." };
+    const left = (await Promise.all(p.pub_ids.map((x) => api.stillThere(acc, x)))).filter(Boolean).length;
+    if (left) return { ok: false, message: `글 ${p.pub_ids.length}개 가운데 ${left}개가 아직 스레드에 있어요. 남은 글도 지운 뒤 다시 눌러 주세요.` };
+  } catch (e) {
+    if (e instanceof ThreadsError && e.kind === "token") await markBroken(sb, owner);
+    return { ok: false, message: e instanceof ThreadsError && e.kind === "token" ? PUBLISH_MESSAGE.token : "스레드에서 답을 받지 못해 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요." };
+  }
+  const r = await sb.from("mkt_posts").update({ status: "ready", posted_at: null, external_url: null, pub_state: null, pub_at: null, pub_error: "", pub_ids: [], pub_container: null }).eq("id", id).eq("status", "posted").select("id");
+  return r.error || !r.data?.length ? { ok: false, message: "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요." } : { ok: true, message: "스레드에서 글이 지워진 것을 확인했어요. 고쳐서 다시 올릴 수 있어요." };
+}
+
 // 올린 글 하나의 조회수·좋아요·댓글을 가져와 한 줄 쌓는다
 export async function pullStats(sb: SupabaseClient, post: { id: string; root: string }, owner: string, acc: Account): Promise<boolean> {
   try {
@@ -154,14 +186,15 @@ export async function pullStats(sb: SupabaseClient, post: { id: string; root: st
 }
 
 const HOUR = 3600_000;
+// base가 null이면(미리보기 사이트) 글은 올리지 않고 성적만 가져온다.
 // 5분마다: 때가 된 예약 글 올리기 → 성적 가져오기(첫날은 1시간마다, 그 뒤 30일까지 6시간마다) → 오래된 출입증 새로 받기
-export async function runTick(sb: SupabaseClient, base: string): Promise<{ sent: number; stats: number; renewed: number }> {
+export async function runTick(sb: SupabaseClient, base: string | null): Promise<{ sent: number; stats: number; renewed: number }> {
   const now = Date.now();
   const iso = (t: number) => new Date(t).toISOString();
   const out = { sent: 0, stats: 0, renewed: 0 };
   const due = await sb.from("mkt_posts").select("id").eq("channel", "threads").eq("status", "ready").or(`and(pub_state.eq.queued,planned_at.lte.${iso(now)}),and(pub_state.eq.sending,pub_at.lt.${iso(now - STALE_MS)})`).order("planned_at").limit(4);
-  for (const p of due.data ?? []) {
-    const r = await publishPost(sb, p.id, base, { due: true, budget: 40_000 });
+  for (const p of base ? (due.data ?? []) : []) {
+    const r = await publishPost(sb, p.id, base!, { due: true, budget: 40_000 });
     if ("ok" in r && r.ok) out.sent += 1;
   }
 

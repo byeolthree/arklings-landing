@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { pullNow } from "@/app/actions/studio-channels";
+import { confirmDeleted, pullNow } from "@/app/actions/studio-channels";
 import { deletePost, makePosts, savePost, saveViews } from "@/app/actions/studio-marketing";
-import { charCount, copyText, POST_LIMIT, threadPosts, threadsTopic, threadsCount, xCount } from "@/lib/marketing/editions";
+import { charCount, copyText, POST_LIMIT, threadPosts, threadsHandle, threadsTopic, threadsCount, xCount } from "@/lib/marketing/editions";
 import { dayTimeText, num } from "@/lib/marketing/numbers";
 import { CHANNEL_LABEL, type Channel, type LastStat, type Post } from "@/lib/marketing/types";
 import { CopyButton, MkForm } from "./form";
@@ -68,6 +68,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
   const stuck = !posted && post.pub_state === "failed" && byUs; // 일부만 올라간 글: 고치지 않고 이어서 올린다
   const sending = post.pub_state === "sending";
   const queued = post.pub_state === "queued";
+  const by = posted && ch === "threads" ? threadsHandle(post.external_url) : null; // 글이 올라가 있는 계정
   const state = posted ? "올림" : sending ? "올리는 중" : queued ? "예약됨" : post.pub_state === "failed" ? "못 올림" : "올리기 전";
 
   return (
@@ -104,6 +105,21 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
             <div className="said">{copyText(ch, e, link)}</div>
           </div>
         )}
+        {posted && byUs && (
+          <div className="c" style={{ gap: 8 }}>
+            <p className="t"><b>{by ? `@${by}에 올라가 있어요` : "스레드에 올라가 있어요"}</b></p>
+            {post.external_url && <div className="f w" style={{ gap: 8 }}><a className="btnp" style={{ flex: "1 1 160px" }} href={post.external_url} target="_blank" rel="noreferrer">스레드에서 글 열기</a><CopyButton text={post.external_url} label="글 주소 복사하기" /></div>}
+            <p className="sm">휴대폰에서 볼 때는 스레드 앱을 열어 주세요. 인스타그램 앱에는 나오지 않아요. 프로필에 고정한 글이 있으면 그 아래에 있어요.</p>
+            <details>
+              <summary className="lk">글 고치기·지우기</summary>
+              <div className="c" style={{ gap: 10 }}>
+                <p className="sm">스레드에서 글을 열고 오른쪽 위 점 세 개(⋯)를 누르면 고치거나 지울 수 있어요. 이어진 글 {post.pub_ids.length}개가 모두 지워졌는지 확인해 주세요.</p>
+                <MkForm action={confirmDeleted} hidden={{ id: post.id }} busyText="스레드에서 확인하고 있어요…"><button className="btnq" style={{ width: "100%" }}>스레드에서 다 지웠어요</button></MkForm>
+                <p className="xs">지워진 것을 확인하면 이 글이 「올리기 전」으로 돌아가고, 고쳐서 다시 올릴 수 있어요.</p>
+              </div>
+            </details>
+          </div>
+        )}
         {posted && (
           <div className="tiles">
             <div className="tile" style={{ background: "var(--bg)" }}><span className="xs">조회</span><p className="num">{views ? num(views.views) : "-"}</p></div>
@@ -136,7 +152,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
         ) : stuck ? (
           <MkForm action={savePost} hidden={{ id: post.id }} className="c" busyText="스레드에 올리고 있어요. 창을 닫지 마세요…" confirmText={{ posted: "스레드에서 글이 다 올라간 것을 직접 확인하셨나요?" }}>
             <p className="sm" style={{ marginBottom: 10 }}>글 {thread.length}개 가운데 {post.pub_ids.length}개가 올라갔어요.</p>
-            <button className="btnp" name="do" value="publish" disabled={!direct}>이어서 올리기</button>
+            <button className="btnp" name="do" value="publish" disabled={!direct || preview}>이어서 올리기</button>
             <button className="lk" name="do" value="posted">직접 마저 올렸어요</button>
           </MkForm>
         ) : posted ? (
@@ -156,7 +172,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
                 <button className="btnq" name="do" value="url" style={{ flex: "none" }}>저장</button>
               </div>
               <div className="f w" style={{ gap: "0 16px" }}>
-                {post.external_url && <a className="lk" href={post.external_url} target="_blank" rel="noreferrer">올린 글 보기</a>}
+                {!byUs && post.external_url && <a className="lk" href={post.external_url} target="_blank" rel="noreferrer">올린 글 보기</a>}
                 {!byUs && <button className="lk" name="do" value="undo">올리기 전으로</button>}
               </div>
             </MkForm>
@@ -166,7 +182,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
           </>
         ) : (
           <>
-            <MkForm action={savePost} hidden={{ id: post.id, parts: String(parts.length) }} className="c" busyText={direct ? "처리하고 있어요. 올리는 데 몇 분 걸릴 수 있으니 창을 닫지 마세요…" : undefined} confirmText={{ publish: `스레드 @${account}에 글 ${thread.length}개를 지금 올릴까요?${preview ? " 여기는 미리보기 사이트라 글 속 링크도 미리보기 주소예요." : ""}` }}>
+            <MkForm action={savePost} hidden={{ id: post.id, parts: String(parts.length) }} className="c" busyText={direct ? "처리하고 있어요. 올리는 데 몇 분 걸릴 수 있으니 창을 닫지 마세요…" : undefined} confirmText={{ publish: `스레드 @${account}에 글 ${thread.length}개를 지금 올릴까요?` }}>
               <details style={{ marginBottom: 14 }}>
                 <summary className="lk">글 고치기</summary>
                 <div className="c" style={{ gap: 14 }}>
@@ -188,12 +204,13 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
               </details>
               {direct ? (
                 <div className="c" style={{ gap: 8 }}>
-                  <button className="btnp" name="do" value="publish" disabled={blocked}>스레드에 지금 올리기</button>
+                  <p className="t">올라갈 계정 <a className="lk" style={{ display: "inline" }} href={`https://www.threads.com/@${encodeURIComponent(account)}`} target="_blank" rel="noreferrer">@{account}</a></p>
+                  <button className="btnp" name="do" value="publish" disabled={blocked || preview}>스레드에 지금 올리기</button>
                   <label className="lb" htmlFor={`${id}-w`} style={{ margin: "8px 0 0" }}>올릴 시각</label>
-                  <div className="f" style={{ gap: 8 }}><input className="in" style={{ minWidth: 0 }} id={`${id}-w`} name="planned_at" type="datetime-local" defaultValue={planned} /><button className="btng" name="do" value="queue" disabled={blocked} style={{ flex: "none" }}>{queued ? "시각 바꾸기" : "예약하기"}</button></div>
+                  <div className="f" style={{ gap: 8 }}><input className="in" style={{ minWidth: 0 }} id={`${id}-w`} name="planned_at" type="datetime-local" defaultValue={planned} /><button className="btng" name="do" value="queue" disabled={blocked || preview} style={{ flex: "none" }}>{queued ? "시각 바꾸기" : "예약하기"}</button></div>
                   {queued && <button className="btnq" name="do" value="unqueue">예약 거두기</button>}
                   {!queued && <button className="lk" name="do" value="posted">직접 올렸어요</button>}
-                  <p className="xs">{blocked ? "공개된 뒤에 올리거나 예약할 수 있어요." : `@${account}에 위의 글 ${thread.length}개가 누구나 볼 수 있게 올라가요.${threadsTopic(tags) ? ` 첫 글에는 주제 「${threadsTopic(tags)}」도 붙어요.` : ""}`}</p>
+                  <p className="xs">{preview ? "미리보기 사이트에서는 올라가지 않아요. 실제 사이트에서 올릴 수 있어요." : blocked ? "공개된 뒤에 올리거나 예약할 수 있어요." : `@${account}에 위의 글 ${thread.length}개가 누구나 볼 수 있게 올라가요.${threadsTopic(tags) ? ` 첫 글에는 주제 「${threadsTopic(tags)}」도 붙어요.` : ""}`}</p>
                 </div>
               ) : (
                 <>

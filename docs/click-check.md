@@ -1,6 +1,6 @@
 # 미리보기 클릭 확인표 (dev 브랜치)
 
-미리보기 주소: https://arklings-main-deploy-git-dev-chongaaa19-7825s-projects.vercel.app
+미리보기 주소: (dev 가지의 고정 미리보기 주소. 계정 이름이 들어 있어 적지 않음)
 (Vercel 로그인 보호가 걸려 있으면 Vercel에 로그인한 브라우저에서 여세요.)
 
 ## 확인된 사실 (아키텍터 확인, 이 표의 전제)

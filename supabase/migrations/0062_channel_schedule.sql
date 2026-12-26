@@ -1,7 +1,6 @@
 -- 예약한 글 올리기와 성적 가져오기를 5분마다 깨운다. 0061과 새 코드(/api/channels/tick)가 배포된 뒤에 실행한다. 여러 번 실행해도 안전하다.
 -- Vercel 예약 작업은 하루 한 번이라 데이터베이스의 일정(pg_cron)과 주소 부르기(pg_net)를 쓴다. 새 비밀값은 필요 없다.
--- 부르는 주소는 mkt_tick_target 한 줄에 있다. main에 올린 뒤에는 그 줄을 실제 사이트 주소로 바꾼다:
---   update public.mkt_tick_target set url = 'https://arklings-main-deploy.vercel.app/api/channels/tick';
+-- 부르는 주소는 mkt_tick_target 한 줄(실제 사이트)에 있다. 새 코드를 main에 올린 뒤에 실행한다. 미리보기 주소에는 계정 이름이 들어 있어 쓰지 않는다.
 -- 멈출 때: select cron.unschedule('channel-tick');
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
@@ -9,7 +8,7 @@ create extension if not exists pg_net;
 create table if not exists public.mkt_tick_target (id boolean primary key default true check (id), url text not null check (url ~ '^https://'));
 alter table public.mkt_tick_target enable row level security;
 revoke all on public.mkt_tick_target from anon, authenticated;
-insert into public.mkt_tick_target (url) values ('https://arklings-main-deploy-git-dev-chongaaa19-7825s-projects.vercel.app/api/channels/tick') on conflict do nothing;
+insert into public.mkt_tick_target (url) values ('https://arklings-main-deploy.vercel.app/api/channels/tick') on conflict do nothing;
 
 create or replace function public._mkt_tick() returns void
 language plpgsql security definer set search_path = ''

@@ -6,7 +6,7 @@ import { Bar, ChannelIcon, LoadFail, MK, MkPage } from "@/components/marketing/b
 import { DecideForm, DemandCreate, DemandEdit } from "@/components/marketing/demand-forms";
 import { CopyButton, MkForm } from "@/components/marketing/form";
 import { requireUser } from "@/lib/auth";
-import { linkBase } from "@/lib/marketing/link";
+import { publicBase } from "@/lib/marketing/link";
 import { loadDemand, loadDemands, loadMyWorks } from "@/lib/marketing/load";
 import { dayText, daysBetween, MIN_BASE, num, rate, rateText } from "@/lib/marketing/numbers";
 import { CHANNEL_LABEL, DECISION_LABEL, type Demand } from "@/lib/marketing/types";
@@ -39,12 +39,12 @@ export default async function DemandPage({ searchParams }: { searchParams: Promi
       </MkPage>
     );
 
-  const [res, works, base] = await Promise.all([loadDemand(id), loadMyWorks(), linkBase()]);
+  const [res, works, site] = await Promise.all([loadDemand(id), loadMyWorks(), publicBase()]);
   if (!res.ok) return <MkPage {...head}><LoadFail message={res.message} /></MkPage>;
   if (!res.data) notFound();
   const { demand: d, angles, decisions, report: r } = res.data;
   const angle = angles.find((a) => a.is_current) ?? angles[angles.length - 1];
-  const page = `${base}/soon/${d.id}`;
+  const page = `${site.url}/soon/${d.id}`;
   const goal = d.goal ?? 0;
   const early = r.visitors < MIN_BASE;
   // eslint-disable-next-line react-hooks/purity -- 서버에서 요청마다 한 번 그린다

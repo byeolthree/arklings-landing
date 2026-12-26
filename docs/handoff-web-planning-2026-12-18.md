@@ -54,6 +54,6 @@
 
 ## 7. 주소
 
-- 웹 미리보기(dev): https://arklings-main-deploy-git-dev-chongaaa19-7825s-projects.vercel.app (아키텍터에게 알려 주는 미리보기 주소는 이것 하나)
+- 웹 미리보기(dev): (dev 가지의 고정 미리보기 주소. 계정 이름이 들어 있어 적지 않음) (아키텍터에게 알려 주는 미리보기 주소는 이것 하나)
 - 웹 운영: https://arklings-main-deploy.vercel.app (main, 승인 없이 올리지 않음)
 - 앱 운영: https://arklings-app.vercel.app

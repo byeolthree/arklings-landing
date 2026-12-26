@@ -132,3 +132,6 @@ export function threadPosts(channel: Channel, e: Pick<Edition, "parts" | "captio
   const parts = channel === "threads" ? e.parts.map((p, i) => (i ? p : `${p}\n\n${link}`)) : e.parts;
   return [...parts, `${e.caption}\n${link}`.trim()];
 }
+
+// 올린 글 주소에서 계정 이름(@ 없이). 스레드 글 주소가 아니면 null
+export const threadsHandle = (url: string | null): string | null => /^https:\/\/(?:www\.)?threads\.(?:com|net)\/@([A-Za-z0-9._]{1,60})\/post\//.exec(url ?? "")?.[1] ?? null;

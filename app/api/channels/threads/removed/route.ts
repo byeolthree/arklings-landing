@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readSignedRequest, threadsApp } from "@/lib/channels/threads";
-import { linkBase } from "@/lib/marketing/link";
+import { publicBase } from "@/lib/marketing/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -14,5 +14,5 @@ export async function POST(req: NextRequest) {
   if (!id) return NextResponse.json({ ok: false }, { status: 400 });
   const { error } = await createAdminClient().from("mkt_accounts").delete().eq("channel", "threads").eq("account_id", id);
   if (error) return NextResponse.json({ ok: false }, { status: 500 });
-  return NextResponse.json({ url: `${await linkBase()}/privacy`, confirmation_code: crypto.randomUUID() });
+  return NextResponse.json({ url: `${(await publicBase()).url}/privacy`, confirmation_code: crypto.randomUUID() });
 }

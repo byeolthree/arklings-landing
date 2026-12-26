@@ -6,7 +6,7 @@ import { intOr, kstToIso, str, UUID, type AdminState } from "@/lib/admin/gate";
 import { ownerOfPost, publishPost } from "@/lib/channels/publish";
 import { ADAPT_FAIL, distribute } from "@/lib/marketing/distribute";
 import { defaultHashtags, POST_LIMIT, threadPosts } from "@/lib/marketing/editions";
-import { linkBase } from "@/lib/marketing/link";
+import { publicBase } from "@/lib/marketing/link";
 import { loadSource, POST_COLS } from "@/lib/marketing/load";
 import { startMail } from "@/lib/marketing/mail";
 import { dayTimeText, isQuietHour } from "@/lib/marketing/numbers";
@@ -76,16 +76,18 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
     const r = await g.sb.from("mkt_posts").update({ pub_state: null }).eq("id", id).eq("pub_state", "queued").select("id");
     return r.error ? db(r.error.message) : r.data?.length ? done("예약을 거뒀어요.") : bad("이미 올리기 시작했어요. 화면을 새로 열어 확인해 주세요.");
   }
-  const publish = async (): Promise<AdminState> => {
+  const publish = async (site: { url: string }): Promise<AdminState> => {
     const admin = createAdminClient();
     if ((await ownerOfPost(admin, id))?.owner !== g.userId) return bad("내 작품의 글만 올릴 수 있어요.");
-    const r = await publishPost(admin, id, await linkBase());
+    const r = await publishPost(admin, id, site.url);
     revalidatePath(BASE, "layout");
     if ("busy" in r) return bad("이미 올리고 있거나 올린 글이에요. 화면을 새로 열어 확인해 주세요.");
-    return r.ok ? done("스레드에 올렸어요. 조회수와 좋아요, 댓글 수는 아클링스가 가져와요.") : bad(r.message);
+    return r.ok ? done("스레드에 올렸어요. 「스레드에서 글 열기」를 눌러 직접 확인해 주세요.") : bad(r.message);
   };
   if ((act === "publish" || act === "queue") && post.channel !== "threads") return bad("바로 올리기는 지금 스레드에서만 돼요.");
-  if (act === "publish" && post.pub_state === "failed" && post.pub_ids.length) return publish(); // 일부가 올라간 글은 그대로 이어서 올린다
+  const site = await publicBase();
+  if ((act === "publish" || act === "queue") && !site.live) return bad("여기는 미리보기 사이트라 채널에 올리지 않아요. 실제 사이트의 배포함에서 올릴 수 있어요.");
+  if (act === "publish" && post.pub_state === "failed" && post.pub_ids.length) return publish(site); // 일부가 올라간 글은 그대로 이어서 올린다
   if (act === "posted" && post.pub_state === "failed") {
     const r = await g.sb.from("mkt_posts").update({ status: "posted", posted_at: new Date().toISOString(), external_url: url || null }).eq("id", id);
     return r.error ? db(r.error.message) : done("올린 것으로 적었어요.");
@@ -102,7 +104,7 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
   if (post.channel === "youtube" && len(title) > 100) return bad("유튜브 제목은 100자까지 쓸 수 있어요.");
   if (len(caption) > 5000 || len(hashtags) > 500) return bad("소개 문구나 해시태그가 너무 길어요.");
   const limit = POST_LIMIT[post.channel];
-  const long = limit ? threadPosts(post.channel, { parts, caption }, `${await linkBase()}/go/0000000`).findIndex((p) => limit.count(p) > limit.max) : -1;
+  const long = limit ? threadPosts(post.channel, { parts, caption }, `${site.url}/go/0000000`).findIndex((p) => limit.count(p) > limit.max) : -1;
   if (long >= 0) return bad(post.channel === "x" ? `${long + 1}번째 글이 너무 길어요. X는 글 하나에 한글 140자까지 올릴 수 있어요.` : `${long + 1}번째 글이 500자를 넘어요. 스레드는 글 하나에 링크를 포함해 500자까지 올릴 수 있어요.`);
 
   const edit = { title, parts, caption, hashtags, planned_at: planned, updated_at: new Date().toISOString() };
@@ -117,7 +119,7 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
   const r = await g.sb.from("mkt_posts").update({ ...edit, ...extra }).eq("id", id).select("id");
   if (r.error) return db(r.error.message);
   if (!r.data?.length) return bad("게시물을 찾지 못했어요.");
-  if (act === "publish") return publish();
+  if (act === "publish") return publish(site);
   if (act === "queue") return done(`${dayTimeText(planned!)}에 올리도록 예약했어요. 5분쯤 늦을 수 있어요.`);
 
   if (act === "rule") {
@@ -366,6 +368,7 @@ export async function sendStartNews(_p: AdminState, fd: FormData): Promise<Admin
   if ("error" in g) return bad(g.error);
   const id = str(fd, "id");
   if (!UUID.test(id)) return bad("소개 페이지를 찾지 못했어요.");
+  if (!(await publicBase()).live) return bad("여기는 미리보기 사이트라 소식을 보내지 않아요. 실제 사이트에서 보낼 수 있어요.");
   if (isQuietHour()) return bad("홍보성 소식은 밤 9시부터 아침 8시까지 보낼 수 없어요. 아침 8시 뒤에 다시 눌러 주세요.");
   if (!isMailConfigured()) return bad("메일 설정이 아직 없어 보내지 못했어요.");
   const note = text(fd, "note");

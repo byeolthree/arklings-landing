@@ -4,7 +4,7 @@ import { ChannelIcon, LoadFail, MkPage } from "@/components/marketing/bits";
 import { CopyButton, MkForm } from "@/components/marketing/form";
 import { LinkPageBody } from "@/components/studio/link-page";
 import { requireUser } from "@/lib/auth";
-import { linkBase } from "@/lib/marketing/link";
+import { publicBase } from "@/lib/marketing/link";
 import { ensureLinkSlug, loadLinkItems } from "@/lib/marketing/load";
 import { CHANNEL_LABEL, CHANNELS } from "@/lib/marketing/types";
 
@@ -16,8 +16,8 @@ export default async function StudioLinksPage() {
   const head = { tab: "links", title: "프로필 링크", desc: "채널 프로필에 이 주소를 걸어 두세요" } as const;
   const slug = await ensureLinkSlug();
   if (!slug.ok) return <MkPage {...head}><LoadFail message={slug.message} /></MkPage>;
-  const [base, page] = await Promise.all([linkBase(), loadLinkItems(slug.data, null)]);
-  const url = `${base}/links/${slug.data}`;
+  const [site, page] = await Promise.all([publicBase(), loadLinkItems(slug.data, null)]);
+  const url = `${site.url}/links/${slug.data}`;
   return (
     <MkPage {...head}>
       <div className="st-links">
@@ -25,6 +25,7 @@ export default async function StudioLinksPage() {
           <section className="card pad">
             <h2 className="h2" style={{ marginBottom: 14 }}>채널마다 주소가 달라요</h2>
             {CHANNELS.map((c) => <div key={c} className="st-ch"><ChannelIcon channel={c} /><span style={{ flex: 1, minWidth: 0 }}><b className="t" style={{ fontSize: 15 }}>{CHANNEL_LABEL[c]}</b><span className="sm" style={{ display: "block", color: "var(--teal)", overflowWrap: "anywhere" }}>{`${url}?c=${c}`.replace(/^https?:\/\//, "")}</span></span><CopyButton text={`${url}?c=${c}`} label="주소 복사" className={c === "instagram" ? "btnp" : "btng"} style={{ flex: "none" }} /></div>)}
+            {!site.live && <p className="hint">여기는 미리보기 사이트예요. 이 주소는 이 기능이 실제 사이트에 공개된 뒤부터 열려요.</p>}
           </section>
           <section className="card pad">
             <MkForm action={saveSlug} className="f w jb">

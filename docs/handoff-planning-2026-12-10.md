@@ -20,7 +20,7 @@ Claude 프로젝트 문서(`단계표.md`, 앱 인계서)는 그록이 읽을 �
 | 접근 규칙 | 이번 기능의 표 14개 모두 RLS가 켜져 있다. 로그인 안 한 사용자는 작품·회차·본문·크레딧 표에 쓰기 권한이 없다. 쓰기 함수(`open_episode`·`recommend_work`·`save_reading_progress`)는 로그인과 이메일 확인을 검사한다 |
 | 작품·회차·본문 쓰기 | 운영자(`app_is_admin()`)만 할 수 있다 |
 | 웹 `dev` | 마이그레이션이 `0037`에서 끝난다. 웹 코드에 `story_*` 표를 읽거나 쓰는 파일이 없다. 웹이 서울 DB를 가리키는지는 아무도 확인하지 않았다(티켓 008 시작 전 확인 1번) |
-| 앱 | 저장소 `byeolthree/arklings-app`, 가지 `feature/app-foundation`. 커밋 `1f8217f`에서 서울 DB 읽기에 연결됨. 환경 변수 `EXPO_PUBLIC_SUPABASE_URL`·`EXPO_PUBLIC_SUPABASE_ANON_KEY`는 Vercel Preview 환경에만 있다. 미리보기 홈: `https://arklings-app-git-feature-app-f-d39bc0-chongaaa19-7825s-projects.vercel.app/home` |
+| 앱 | 저장소 `byeolthree/arklings-app`, 가지 `feature/app-foundation`. 커밋 `1f8217f`에서 서울 DB 읽기에 연결됨. 환경 변수 `EXPO_PUBLIC_SUPABASE_URL`·`EXPO_PUBLIC_SUPABASE_ANON_KEY`는 Vercel Preview 환경에만 있다. 미리보기 홈: `(앱의 미리보기 주소. 계정 이름이 들어 있어 적지 않음)home` |
 
 ## 점검에서 나온 문제 (앱 `1f8217f`·웹 `dev`·서울 DB)
 

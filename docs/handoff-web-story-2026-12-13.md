@@ -4,7 +4,7 @@
 
 공통 원칙: 서울 DB(마이그레이션 0038~0043)를 로그인한 본인 연결(`createAuthClient`)로 읽는다. `SUPABASE_SERVICE_ROLE_KEY`는 쓰지 않았고, 표·열은 바꾸지 않았고, 서울 DB에 시험 자료를 넣지 않았다. DB가 비었거나 못 읽히면 빈 상태·오류 안내를 보이고 샘플로 채우지 않는다. 기존 그록 화면(`components/story-kingdom/`, `app/dev-preview/`)은 손대지 않았다.
 
-미리보기 주소: `https://arklings-main-deploy-git-dev-chongaaa19-7825s-projects.vercel.app`
+미리보기 주소: `(dev 가지의 고정 미리보기 주소. 계정 이름이 들어 있어 적지 않음)`
 
 ## 1. 화면별 완료 상태와 커밋
 

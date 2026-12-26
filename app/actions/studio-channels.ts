@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { str, UUID, type AdminState } from "@/lib/admin/gate";
 import { THREADS_CALLBACK, THREADS_STATE } from "@/lib/channels/connect";
-import { openAccount, ownerOfPost, pullStats } from "@/lib/channels/publish";
+import { openAccount, ownerOfPost, pullStats, resetDeleted } from "@/lib/channels/publish";
 import { authorizeUrl, threadsApp } from "@/lib/channels/threads";
 import { linkBase } from "@/lib/marketing/link";
 import { cleanStyle, readStyleFile } from "@/lib/marketing/style-file";
@@ -74,4 +74,16 @@ export async function pullNow(_p: AdminState, fd: FormData): Promise<AdminState>
   const acc = await openAccount(admin, g.userId);
   if (!acc) return bad("스레드 계정을 다시 연결해 주세요.");
   return (await pullStats(admin, { id, root: p.pub_ids[0] }, g.userId, acc)) ? done("성적을 가져왔어요.") : bad("스레드에서 성적을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+}
+
+// 스레드에서 직접 지운 글: 정말 없어졌는지 스레드에 물어보고 「올리기 전」으로 되돌린다. 아클링스가 글을 지우지는 않는다
+export async function confirmDeleted(_p: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await studioGate();
+  if ("error" in g) return bad(g.error);
+  const id = str(fd, "id");
+  if (!UUID.test(id)) return bad("게시물을 찾지 못했어요.");
+  const admin = createAdminClient();
+  if ((await ownerOfPost(admin, id))?.owner !== g.userId) return bad("내 작품의 글만 되돌릴 수 있어요.");
+  const r = await resetDeleted(admin, id, g.userId);
+  return r.ok ? done(r.message) : bad(r.message);
 }

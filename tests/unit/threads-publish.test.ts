@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lock, unlock } from "@/lib/channels/crypt";
-import { publishPost } from "@/lib/channels/publish";
+import { publishPost, resetDeleted } from "@/lib/channels/publish";
 import { readSignedRequest } from "@/lib/channels/threads";
 
 const SECRET = "test-secret";
@@ -65,6 +65,8 @@ function fakeThreads(fail?: (step: string, n: number) => "lost-after" | "error" 
     }
     const last = url.pathname.split("/").pop()!;
     if (last === "threads" || last === "replies") return json({ data: live.filter((x) => !!x.reply === (last === "replies")) });
+    if (last === "me") return json({ id: "77", username: "t" });
+    if (url.searchParams.get("fields") === "id") return live.some((x) => x.id === last) ? json({ id: last }) : json({ error: { code: 100 } }, 400);
     return json(boxes.has(last) ? { status: boxes.get(last)!.status } : { permalink: `https://www.threads.com/@t/post/${last}` });
   });
   return live;
@@ -79,6 +81,15 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe("스레드에 올리기", () => {
+  it("글이나 링크에 미리보기 주소가 있으면 하나도 올리지 않는다", async () => {
+    const live = fakeThreads();
+    const a = fakeDb(newPost());
+    expect(await publishPost(a.sb, "p", "https://site-git-dev-someone-projects.vercel.app", { pace: 1 })).toMatchObject({ ok: false });
+    const b = fakeDb(newPost({ parts: ["보기 https://x-someone-projects.vercel.app/a"] }));
+    expect(await go(b.sb)).toMatchObject({ ok: false });
+    expect(live).toHaveLength(0);
+    expect(a.tables.mkt_posts[0]).toMatchObject({ pub_state: "failed", pub_ids: [] });
+  });
   it("이어지는 글을 차례로 올리고 첫 글과 마지막 글에 추적 링크를 붙인다", async () => {
     const live = fakeThreads();
     const { sb, tables } = fakeDb(newPost());
@@ -130,5 +141,40 @@ describe("출입증과 서명", () => {
     expect(readSignedRequest(`${sig}.${body}`, SECRET)).toBe("123");
     expect(readSignedRequest(`${sig}.${body}x`, SECRET)).toBeNull();
     expect(readSignedRequest("x", SECRET)).toBeNull();
+  });
+});
+
+describe("스레드에서 직접 지운 글 되돌리기", () => {
+  const put = async () => {
+    const live = fakeThreads();
+    const db = fakeDb(newPost());
+    await go(db.sb);
+    return { live, ...db };
+  };
+  it("글이 하나라도 남아 있으면 되돌리지 않는다", async () => {
+    const { live, sb, tables } = await put();
+    live.splice(0, 1);
+    const r = await resetDeleted(sb, "p", "me");
+    expect(r.ok).toBe(false);
+    expect(r.message).toContain("3개 가운데 2개");
+    expect(tables.mkt_posts[0].status).toBe("posted");
+  });
+  it("모두 지워졌으면 올리기 전으로 되돌리고 다시 올릴 수 있다", async () => {
+    const { live, sb, tables } = await put();
+    live.splice(0);
+    expect((await resetDeleted(sb, "p", "me")).ok).toBe(true);
+    expect(tables.mkt_posts[0]).toMatchObject({ status: "ready", pub_ids: [], external_url: null });
+    expect(await go(sb)).toEqual({ ok: true });
+    expect(live).toHaveLength(3);
+  });
+  it("다른 계정으로 바뀌었거나 답을 못 받으면 지워진 것으로 보지 않는다", async () => {
+    const { live, sb, tables } = await put();
+    live.splice(0);
+    tables.mkt_posts[0].external_url = "https://www.threads.com/@other/post/m1";
+    expect((await resetDeleted(sb, "p", "me")).message).toContain("@other");
+    tables.mkt_posts[0].external_url = "https://www.threads.com/@t/post/m1";
+    vi.stubGlobal("fetch", async () => { throw new Error("socket"); });
+    expect((await resetDeleted(sb, "p", "me")).ok).toBe(false);
+    expect(tables.mkt_posts[0].status).toBe("posted");
   });
 });

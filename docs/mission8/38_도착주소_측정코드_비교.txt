@@ -10,7 +10,7 @@ HTTP 응답: 200
 외부 script src: /_vercel/insights/script.js
 인라인 script 5개에서도 GTM/GA4/Amplitude/home_view 관련 문자열을 찾지 못함.
 
-확인용 주소: https://arklings-main-deploy-git-dev-chongaaa19-7825s-projects.vercel.app/
+확인용 주소: (dev 가지의 고정 미리보기 주소. 계정 이름이 들어 있어 적지 않음)
 HTTP 응답: 200
 받은 홈 HTML의 GTM-PDST838C: 있음
 받은 홈 HTML의 home_view: 있음
