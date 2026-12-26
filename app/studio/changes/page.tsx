@@ -93,7 +93,7 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
         {rows.length > 0 && <Link className={making ? "btnq" : "btnp"} href={`${MK}/changes?work=${work.id}${making ? "" : "&new=1"}`}>{making ? "닫기" : "새로 바꾸기"}</Link>}
       </div>
       <div className="c" style={{ gap: 24 }}>
-        {fresh && <p role="status" className="note mk-done"><b>「{name(fresh.c)}」을 기록했어요.</b> {dayText(fresh.a.to)}부터 전과 후를 보고 결정할 수 있어요.</p>}
+        {fresh && <p role="status" className="note mk-done"><b>「{name(fresh.c)}」 기록을 남겼어요.</b> {dayText(fresh.a.to)}부터 전과 후를 보고 결정할 수 있어요.</p>}
         {fresh && restList}
         {making && (
           <section className="panel pad">

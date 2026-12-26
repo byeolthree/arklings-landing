@@ -68,7 +68,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
   return (
     <>
       <TrackOnMount event="planner_open" />
-      <PlannerEditor key={planParam ?? "new"} loggedIn displayName={displayName} panel={panel} plans={plans} workId={workId} workPublic={workPublic} initialStep={panel && stepParam === "2" ? 2 : 1} evalRemaining={evalRemaining} />
+      <PlannerEditor loggedIn displayName={displayName} panel={panel} plans={plans} workId={workId} workPublic={workPublic} initialStep={panel && stepParam === "2" ? 2 : 1} evalRemaining={evalRemaining} />
     </>
   );
 }

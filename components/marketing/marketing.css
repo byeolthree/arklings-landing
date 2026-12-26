@@ -46,7 +46,7 @@
 .mk .hint { font-size: 12px; margin-top: 8px; }
 .mk .f { display: flex; } .mk .c { display: flex; flex-direction: column; } .mk .w { flex-wrap: wrap; } .mk .ac { align-items: center; } .mk .jb { justify-content: space-between; } .mk .g { display: grid; }
 .mk .bar { display: block; height: 10px; border-radius: 5px; background: var(--tint); position: relative; } .mk .bar i { display: block; height: 100%; border-radius: 5px; background: var(--jaju); max-width: 100%; }
-.mk .two { display: grid; gap: 24px; align-items: start; } @media (min-width: 1100px) { .mk .two { grid-template-columns: minmax(0, 1fr) 320px; } }
+.mk .two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; } @media (min-width: 1100px) { .mk .two { grid-template-columns: minmax(0, 1fr) 320px; } }
 .mk .half { display: grid; gap: 18px; } @media (min-width: 768px) { .mk .half { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .mk .note { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 20px; }
 .mk .warn { background: #fbf1de; border-radius: 16px; padding: 14px 20px; color: var(--title); }

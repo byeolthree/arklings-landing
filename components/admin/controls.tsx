@@ -108,6 +108,7 @@ export function LiveRows({ rows, gone, added, jump = true, className, label }: {
     const more = rows.find((r) => !was.has(r.id));
     if (at >= 0) { setLost({ name: prev[at].name, before: prev.slice(at + 1).find((r) => now.has(r.id))?.id ?? null }); setFresh(null); }
     else if (more) { setFresh(more.id); setLost(null); }
+    else setFresh(null); // 줄을 고치거나 숨기면 「방금 더했어요」 표시는 거둔다
     setPrev(rows);
   }
   useEffect(() => {

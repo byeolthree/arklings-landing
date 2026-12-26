@@ -149,7 +149,15 @@ function YesNo({ idx, label, value, onPick }: { idx: number; label: string; valu
 }
 
 
-export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, plans = [], workId = null, workPublic = false, initialStep = 1, evalRemaining = null }: Props) {
+// 다른 기획안을 열면 편집 화면을 새로 만든다. 다만 새 기획안을 방금 저장해 번호가 생긴 것은 같은 글이므로 그대로 둔다(새로 만들면 「저장했어요」가 바로 사라진다).
+export function PlannerEditor(props: Props) {
+  const id = props.panel?.plan.id ?? "";
+  const [at, setAt] = useState({ id, n: 0, saved: "" });
+  if (at.id !== id) setAt({ id, n: id && at.saved === id ? at.n : at.n + 1, saved: "" });
+  return <Editor key={at.n} {...props} onFirstSave={(saved) => setAt((x) => ({ ...x, saved }))} />;
+}
+
+function Editor({ onFirstSave, loggedIn, displayName, panel: initialPanel, plans = [], workId = null, workPublic = false, initialStep = 1, evalRemaining = null }: Props & { onFirstSave: (id: string) => void }) {
   const router = useRouter();
   const [panel, setPanel] = useState<PlanPanel | null>(initialPanel);
   // 화면을 연 뒤에 다른 창에서 로그인했을 수 있다. 열 때의 값(loggedIn)만 믿지 않고, 서버가 로그인했다고 답하면 이 값을 맞춘다.
@@ -281,6 +289,13 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, plan
     }
   }
 
+  // 새 기획안을 저장하면 화면은 그대로 두고 주소에 번호만 붙인다(새로 열어도 같은 기획안이 나오게). Next가 바꿔 둔 window.history.replaceState를 쓰면
+  // 화면을 다시 읽느라 잠깐 비고 맨 위로 올라가서 브라우저의 원래 함수를 쓴다. Next가 주소를 되돌려 놓을 수 있어 그릴 때마다 맞춘다.
+  useEffect(() => {
+    if (!authed || !planId || window.location.pathname !== "/planner" || new URLSearchParams(window.location.search).get("plan") === planId) return;
+    History.prototype.replaceState.call(window.history, window.history.state, "", `/planner?plan=${planId}${step === 2 ? "&step=2" : ""}`);
+  });
+
   // 서버가 로그인했다고 답했는데 화면은 아직 로그아웃으로 알고 있으면 맞춘다. 이름·프로필 상태는 서버에서 다시 읽는다.
   function syncLogin() {
     if (authed) return;
@@ -318,12 +333,14 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, plan
       return;
     }
     if (r.panel) setPanel(r.panel);
-    if (!planId) clearLocal(LOCAL_BASE);
+    if (!planId) {
+      clearLocal(LOCAL_BASE);
+      onFirstSave(r.planId);
+    }
     setEditingRev(null);
     const when = r.panel?.revisions.find((x) => x.id === r.revisionId)?.createdAt ?? "";
     setFresh({ id: r.revisionId, text: changed ? `바뀐 칸: ${changed}` : "바뀐 칸 없이 그대로 저장했어요" });
     setMsg({ text: `기획안을 저장했어요${when ? ` · ${when}` : ""}. ${changed ? `바뀐 칸: ${changed}` : "바뀐 칸은 없어요."}` });
-    window.history.replaceState(null, "", `/planner?plan=${r.planId}`); // 화면은 옮기지 않고 주소만 맞춘다
   }
 
   async function onOverwrite() {

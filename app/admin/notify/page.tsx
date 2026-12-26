@@ -8,7 +8,7 @@ import { AUDIENCE, notifyStatus } from "@/lib/admin/notify";
 import { parseTable } from "@/lib/admin/table";
 import { formatKstShort } from "@/lib/time";
 import { deleteNotification, saveNotification, sendNotification, sendTestToMe } from "@/app/actions/admin-notify";
-import { ActionButton, AdminForm } from "@/components/admin/controls";
+import { ActionButton, AdminForm, LiveRows } from "@/components/admin/controls";
 import { NotifyPreview } from "@/components/admin/notify-preview";
 import { area, card, input, label, Notice, Page, PageHead, Pager } from "@/components/admin/ui";
 
@@ -65,12 +65,11 @@ export default async function AdminNotifyPage({ searchParams }: { searchParams: 
       </section>
       <section className={card} aria-labelledby="hl-h">
         <h2 id="hl-h" className="mb-3 text-[16px] font-bold text-title">알림 이력 ({list.count ?? 0})</h2>
-        {rows.length === 0 ? <p className="text-[13px]">아직 알림이 없어요.</p> : (
-          <ul className="divide-y divide-[#e8dfe3] border-y border-[#e8dfe3]">
-            {rows.map((r, i) => {
+        {rows.length === 0 ? <p className="text-[13px]">아직 알림이 없어요.</p> : null}
+          <LiveRows key={q.page} className="divide-y divide-[#e8dfe3] border-y border-[#e8dfe3] empty:border-0" gone="알림을 지웠어요" jump={false} rows={rows.map((r, i) => {
               const st = notifyStatus(r, now);
-              return (
-                <li key={r.id} className="grid gap-3 py-4">
+              return { id: String(r.id), name: r.title, node: (
+                <div className="grid gap-3 py-4">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="text-[14px] font-medium text-title">{r.title}</span>
                     <span className={`rounded-full px-2.5 py-0.5 text-[11px] ${st === "보냄" ? "bg-[#16794b] text-white" : st === "적어 둔 시각 지남" ? "bg-[#D89A24] text-title" : "border border-[#e8dfe3] text-body"}`}>{st}</span>
@@ -86,11 +85,9 @@ export default async function AdminNotifyPage({ searchParams }: { searchParams: 
                         <div className="mt-3"><EditForm r={r} works={wk} /></div></details>
                     </>
                   ) : <p className="whitespace-pre-wrap text-[12px] leading-5">{r.body}</p>}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                </div>
+              ) };
+            })} />
       </section>
       <Pager base={base} q={q} total={list.count ?? 0} size={SIZE} />
     </Page>

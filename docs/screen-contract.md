@@ -238,3 +238,15 @@
 | 작품 소개(시작 전) | `/soon/<id>`, `/soon/confirm?t=`, `/soon/stop?t=` | 아니오 | `setInterest`, `sendAnswer`, `requestSignup`, `finishToken`(`app/actions/soon.ts`) | `id`, `on`, `body`(300자), `email`, `consent`, `extra_note`(숨은 칸), `t` | `mkt_public_demand`(SQL 함수) | 이은 작품이 공개되면 `/stories/<id>`로 |
 | 프로필 링크 모음 | `/links/<창작자 글자>?c=<채널>` | 아니오 | 없음 | 없음 | `mkt_link_page`(SQL 함수, 올림 표시한 게시물만) | 누르면 `/go/<code>` |
 | 추적 링크 | `/go/<code>`(화면 없음, GET), 방문 기록 `POST /api/story-events` | 아니오 | `mkt_open_link`, `mkt_record_work`, `mkt_record_demand`(SQL 함수) | 없음 | `mkt_hits`(로봇·추적 안 함·운영자는 세지 않는다) | 회차·작품·소개 페이지로 307. 모르는 코드는 `/stories` |
+
+## 눌러도 결과를 알 수 없던 곳 49곳을 고치며 바뀐 계약 (2026-12-26)
+
+위 표와 다르면 이 표를 따른다. 입력 칸 이름과 DB는 그대로다.
+
+| 화면 | 바뀐 것 |
+|---|---|
+| 기획안 `/planner` | `PlannerEditor`에 `plans`(내 기획안 목록, `loadMyPlans`)가 더해졌다. 임시저장한 뒤 다른 화면으로 옮기지 않고 그 자리에서 결과를 보여 준다. 기획안을 지우면 `/mypage`가 아니라 `/planner`로 가고, 거기에 남은 기획안 목록이 보인다 |
+| 포트폴리오 등록 `/portfolio/new` | 저장한 뒤 같은 화면에 내 포트폴리오 목록과 방금 저장한 줄 표시가 나온다 |
+| 킹덤 글쓰기 `/kingdom/write` | `createPost`가 성공하면 `/kingdom?posted=<글 번호>`로 간다. 목록이 그 글을 맨 위에 표시한다 |
+| 회차 올리기 `/studio/works/<id>/episode` | `saveStudioEpisode`의 `do=draft`는 `{ ok, id, no, message }`를 돌려주고 화면에 남는다. 공개한 적 없는 회차는 2초 쉬면 저절로 `draft`로 저장한다. `do=publish`는 채널을 골랐으면 `/studio/outbox?work=&ep=&done=open\|ask`, 아니면 `/studio?work=&ep=&done=`으로 간다 |
+| 운영자 공통 폼 `AdminForm` | 서버 동작이 `errors`(칸 이름 → 이유)를 돌려주면 그 칸 아래에 적고 적던 값을 지우지 않는다. 성공했을 때만 비운다 |
