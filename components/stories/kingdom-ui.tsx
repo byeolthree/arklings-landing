@@ -5,7 +5,7 @@ import { conditionHref, LEAD_LABEL, type CondDrop, type Conditions } from "@/lib
 import { ago, AVATAR_BG, NATION_FILL, NATION_STYLE, ytThumb } from "@/components/stories/shared";
 import { FlashParent } from "@/components/feedback";
 import { PostActions } from "@/components/stories/post-actions";
-import { kingdomMediaUrl } from "@/lib/story-files";
+import { kingdomMediaUrl, type ImageSize } from "@/lib/story-files";
 
 export const natColor = (n: Nation | null) => NATION_STYLE[n?.lineage ?? "etc"] ?? NATION_STYLE.etc;
 
@@ -27,11 +27,11 @@ export function Avatar({ n, cls = "kd-av" }: { n: Nation | null; cls?: string })
   return <span className={cls} aria-hidden="true" style={{ borderColor: c.c, background: AVATAR_BG[n?.lineage ?? "etc"] }} />;
 }
 
-export function PostMedia({ p, ratio }: { p: PostView; ratio?: string }) {
+export function PostMedia({ p, ratio, size = "thumb" }: { p: PostView; ratio?: string; size?: ImageSize }) {
   const m = p.media[0];
   if (!m) return null;
   const yt = m.kind === "video" && m.youtube_id ? ytThumb(m.youtube_id) : null;
-  const img = m.kind === "image" && m.file_path ? kingdomMediaUrl(m.file_path, "thumb") : null;
+  const img = m.kind === "image" && m.file_path ? kingdomMediaUrl(m.file_path, size) : null;
   const more = p.media.length - 1;
   const inner = yt || img ? (
     // eslint-disable-next-line @next/next/no-img-element
@@ -72,7 +72,7 @@ export function FeedPost({ p, viewerId, fresh }: { p: PostView; viewerId?: strin
           <span>· {ago(p.created_at)}</span>
         </p>
         {p.body && <p className="bd">{p.body}</p>}
-        <PostMedia p={p} />
+        <PostMedia p={p} size="full" />
         <div>
           <Tags p={p} />
         </div>

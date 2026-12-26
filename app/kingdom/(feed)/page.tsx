@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { KingdomSearch } from "@/components/stories/kingdom-filter";
 import { LoadError } from "@/components/stories/shared";
-import { Avatar, CondChips, FeedPost, natColor, NatChip, thumbFill, WriteLink } from "@/components/stories/kingdom-ui";
+import { Avatar, CondChips, FeedPost, natColor, PlusIcon } from "@/components/stories/kingdom-ui";
+import { KingdomSide, SideSection } from "@/components/stories/kingdom-side";
 import { getCurrentUser } from "@/lib/auth";
 import { loadKingdom } from "@/lib/kingdom";
 import { conditionHref, hasCond, parseConditions } from "@/lib/kingdom-conditions";
@@ -24,9 +25,10 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
   const r = await loadKingdom(c, posted || shared);
   const mineUp = r.ok && Boolean(posted) && r.data.posts[0]?.id === posted && r.data.posts[0].authorId === viewer?.id;
   const cond = hasCond(c);
+  const mine = r.ok ? r.data.mine : null;
   const top = r.ok ? (r.data.weekly[0]?.total ?? 0) : 0;
   return (
-    <div className="kd">
+    <div className="kd kd-home">
       <section className="kd-hero">
         <h1>킹덤</h1>
         <p>당신의 킹덤을 아클링스 위에 펼치세요!</p>
@@ -46,14 +48,31 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
             applyTo="/kingdom"
           />
           <main className="kd-main">
-            <aside className="kd-left" aria-label="진영전과 이야기">
-              <details className="kd-card kd-war" open>
-                <summary>
-                  <h2>이번 주 진영전</h2>
-                  {r.data.mine?.nation && <span className="mine">내 소속 · {r.data.mine.nation.name}</span>}
-                  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div className="rows">
+            <KingdomSide>
+              <SideSection id="kd-me" title="마이스탯" badge={mine?.nation ? `내 소속 · ${mine.nation.name}` : undefined} dark>
+                {mine ? (
+                  <>
+                    <div className="who">
+                      <Avatar n={mine.nation} />
+                      <b>{mine.nickname}</b>
+                      <Link href="/producers" className="go">내 프로필 보기</Link>
+                    </div>
+                    <dl>
+                      {([["올린 글", mine.posts], ["받은 좋아요", mine.likes], ["공유 수", mine.shares], ["추천한 크레딧", mine.credits]] as const).map(([k, v]) => (
+                        <div key={k}><dt>{k}</dt><dd>{v.toLocaleString("ko-KR")}</dd></div>
+                      ))}
+                    </dl>
+                    <Link href="/producers" className="go wide">내 프로필 보기</Link>
+                  </>
+                ) : (
+                  <>
+                    <p>{viewer ? "닉네임과 소속 나라를 정하면 여기에 보여요." : "로그인하면 내 활동이 여기에 보여요."}</p>
+                    {viewer ? <Link href="/producers/edit" className="go">프로필 만들기</Link> : <Link href="/login?next=%2Fkingdom" className="go">로그인하기</Link>}
+                  </>
+                )}
+              </SideSection>
+              <SideSection id="kd-war" title="이번 주 진영전" dark>
+                <div className="kd-war">
                   {r.data.weekly.slice(0, 3).map((w, i) => (
                     <div className="r" key={w.nation.id}>
                       <span className="nm"><b>{w.total > 0 ? r.data.weekly.filter((x) => x.total > w.total).length + 1 : "–"}</b>{w.nation.name}</span>
@@ -62,23 +81,23 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
                     </div>
                   ))}
                 </div>
-              </details>
-              <section className="kd-card kd-hot">
-                <h2>많이 이야기하는 스토리</h2>
-                {r.data.hot.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: 13 }}>글에 붙은 스토리가 아직 없어요.</p>
-                ) : (
-                  r.data.hot.map((w, i) => (
-                    <Link key={w.id} href={`/stories/${w.id}`}>
-                      <b>{i + 1}</b>
-                      <span className="tb" aria-hidden="true" style={{ background: thumbFill(i) }} />
-                      <span className="serif t">{w.title}</span>
-                      <span className="c">글 {w.count}</span>
-                    </Link>
-                  ))
-                )}
-              </section>
-            </aside>
+              </SideSection>
+              <SideSection id="kd-hot" title="많이 이야기하는 스토리" narrowOpen>
+                <div className="kd-hot">
+                  {r.data.hot.length === 0 ? (
+                    <p>글에 붙은 스토리가 아직 없어요.</p>
+                  ) : (
+                    r.data.hot.map((w, i) => (
+                      <Link key={w.id} href={`/stories/${w.id}`}>
+                        <b>{i + 1}</b>
+                        <span className="t">{w.title}</span>
+                        <span className="c">글 {w.count}</span>
+                      </Link>
+                    ))
+                  )}
+                </div>
+              </SideSection>
+            </KingdomSide>
             <div className="kd-feed">
               {mineUp && <p role="status" className="kd-posted"><b>글을 올렸어요.</b> 아래 맨 위에 있는 글이에요.</p>}
               {cond && (
@@ -106,32 +125,8 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
                 </div>
               )}
             </div>
-            <aside className="kd-right" aria-label="내 정보">
-              <div className="kd-card me">
-                <Avatar n={r.data.mine?.nation ?? null} cls="kd-av kd-av56" />
-                {r.data.mine ? (
-                  <>
-                    <b>{r.data.mine.nickname}</b>
-                    <NatChip n={r.data.mine.nation} />
-                    <Link href="/producers" className="go">내 프로필 보기</Link>
-                  </>
-                ) : viewer ? (
-                  <>
-                    <b>프로필이 아직 없어요</b>
-                    <span className="tip">닉네임과 소속 나라를 정하면 여기에 보여요.</span>
-                    <Link href="/producers/edit" className="go">프로필 만들기</Link>
-                  </>
-                ) : (
-                  <>
-                    <b>내 프로필</b>
-                    <span className="tip">로그인하면 내 닉네임과 소속 나라가 보여요.</span>
-                    <Link href="/login?next=%2Fkingdom" className="go">로그인하기</Link>
-                  </>
-                )}
-              </div>
-              <WriteLink />
-            </aside>
           </main>
+          <Link href="/kingdom/write" className="kd-fab"><PlusIcon /><span>글쓰기</span></Link>
         </>
       )}
     </div>

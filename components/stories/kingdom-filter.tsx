@@ -46,13 +46,14 @@ export function KingdomSearch({ c, nations, genres, eras, applyTo }: { c: Condit
       <form action="/kingdom/search" method="get" role="search">
         <label style={{ flex: 1, display: "flex" }}>
           <span style={{ position: "absolute", left: -9999 }}>킹덤 찾기</span>
+          <svg className="kd-sic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="10" r="7" /><path d="M21 21l-6-6" /></svg>
           <input name="q" defaultValue={c.q} placeholder="글이나 닉네임으로 찾기" maxLength={40} />
         </label>
         {/* 누른 단추의 주인공 값만 보낸다. 검색은 이미 적용한 값, 적용은 창에서 고른 값 */}
-        <button type="submit" name={c.lead ? "lead" : undefined} value={c.lead ?? undefined} className="kd-btn">검색</button>
+        <button type="submit" name={c.lead ? "lead" : undefined} value={c.lead ?? undefined} className="kd-btn go">검색</button>
         <button type="button" className="kd-btnf" aria-expanded={open} aria-controls="kd-filter-panel" onClick={() => setOpen((v) => !v)}>
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-          필터
+          <span>필터</span>
         </button>
         <section id="kd-filter-panel" className="kd-fpanel" hidden={!open} aria-label="필터">
           <div role="group" aria-label="주인공" className="kf-lead">
