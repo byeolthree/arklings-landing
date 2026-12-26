@@ -54,7 +54,7 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
       <div className="c" style={{ gap: 8 }}>
         <p className="sm"><b className="t">{which === "before" ? "전" : "후"}</b> · {rangeText(r[which === "before" ? "b" : "a"])}</p>
         <p className={`num big ${which === "after" ? "after" : ""}`}>{v?.pct == null ? "-" : v.enough ? rateText(v) : <span style={{ fontSize: 28 }}>{rateText(v)}</span>}</p>
-        <p className="sm">{v?.pct == null ? (r.c.metric === "inflow" ? "조회수를 적어 두지 않아 견줄 수 없어요" : "이 기간에는 기록이 없어요") : `${num(v.base)} 중 ${num(v.part)}`}</p>
+        <p className="sm">{v?.pct == null ? (r.c.metric === "inflow" ? "가져온 조회수가 없어 견줄 수 없어요" : "이 기간에는 기록이 없어요") : `${num(v.base)} 중 ${num(v.part)}`}</p>
         {text && <p className={`said ${which === "after" ? "new" : ""}`}>{text}</p>}
       </div>
     );

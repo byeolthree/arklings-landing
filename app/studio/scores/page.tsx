@@ -109,7 +109,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
                 {r.channels.map((c) => (
                   <div className="mk-src-row" key={c.channel ?? "none"}>
                     <ChannelIcon channel={c.channel} />
-                    <div style={{ minWidth: 0 }}><b className="t">{c.channel ? CHANNEL_LABEL[c.channel] : "알 수 없음"}</b><p className="xs">{!c.channel ? "주소를 직접 열었거나 다른 곳에서 온 방문" : c.views === null ? "조회수를 아직 적지 않았어요" : `적어 둔 조회 ${num(c.views)}번 중 ${num(c.viewVisits)}번`}</p></div>
+                    <div style={{ minWidth: 0 }}><b className="t">{c.channel ? CHANNEL_LABEL[c.channel] : "알 수 없음"}</b><p className="xs">{!c.channel ? "주소를 직접 열었거나 다른 곳에서 온 방문" : c.views === null ? "가져온 조회수가 없어요" : `조회 ${num(c.views)}번 중 ${num(c.viewVisits)}번`}</p></div>
                     <span className="barcell"><Bar value={c.visits} max={maxVisit} /></span>
                     <span className="n num" style={{ fontSize: 16 }}>{num(c.visits)}</span><span className="n">{num(c.finished)}</span><b className="n t">{num(c.joined)}</b>
                   </div>
