@@ -25,7 +25,7 @@ export default async function StudioLinksPage() {
           <section className="card pad">
             <h2 className="h2" style={{ marginBottom: 14 }}>채널마다 주소가 달라요</h2>
             {CHANNELS.map((c) => <div key={c} className="st-ch"><ChannelIcon channel={c} /><span style={{ flex: 1, minWidth: 0 }}><b className="t" style={{ fontSize: 15 }}>{CHANNEL_LABEL[c]}</b><span className="sm" style={{ display: "block", color: "var(--teal)", overflowWrap: "anywhere" }}>{`${url}?c=${c}`.replace(/^https?:\/\//, "")}</span></span><CopyButton text={`${url}?c=${c}`} label="주소 복사" className={c === "instagram" ? "btnp" : "btng"} style={{ flex: "none" }} /></div>)}
-            {!site.live && <p className="hint">여기는 미리보기 사이트예요. 이 주소는 이 기능이 실제 사이트에 공개된 뒤부터 열려요.</p>}
+            {!site.live && <p className="hint">여기는 미리보기 사이트예요. 위의 주소도 미리보기 사이트의 주소예요.</p>}
           </section>
           <section className="card pad">
             <MkForm action={saveSlug} className="f w jb">
