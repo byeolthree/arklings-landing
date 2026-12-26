@@ -163,6 +163,40 @@ export async function publishPost(sb: SupabaseClient, id: string, base: string, 
   }
 }
 
+// 시험: 마지막으로 보냈던 글을 원래 모양(작품 링크, 이어지는 글) 그대로 한 번 더 보낸다. 배포함 기록은 바꾸지 않는다.
+// 링크는 계정 이름이 들어 있지 않은 미리보기 주소로 붙인다(실제 사이트에는 아직 이 링크를 받는 화면이 없다)
+export const TRIAL_BASE = "https://arklings-main-deploy-dev.vercel.app";
+export async function sendTrial(sb: SupabaseClient, owner: string, id: string, pace = 1500): Promise<{ ok: boolean; message: string }> {
+  const p = (await sb.from("mkt_posts").select(COLS).eq("id", id).eq("channel", "threads").eq("status", "posted").limit(1)).data?.[0] as Row | undefined;
+  if (!p) return { ok: false, message: "보냈던 글을 찾지 못했어요." };
+  const acc = await openAccount(sb, owner);
+  if (!acc) return { ok: false, message: PUBLISH_MESSAGE.account };
+  const texts = threadPosts("threads", p, `${TRIAL_BASE}/go/${p.code}`);
+  if (texts.some((t) => EXPOSING_HOST.test(t))) return { ok: false, message: PUBLISH_MESSAGE.address };
+  const ids: string[] = [];
+  const sent = async () => {
+    const url = ids[0] ? await api.readPermalink(acc, ids[0]).catch(() => null) : null;
+    return `글 ${texts.length}개 가운데 ${ids.length}개를 보냈어요.${url ? ` ${url}` : ""}`;
+  };
+  try {
+    for (const text of texts) {
+      const box = await api.createText(acc, { text, replyTo: ids.at(-1), topic: ids.length ? undefined : threadsTopic(p.hashtags) });
+      let st = await api.containerStatus(acc, box);
+      for (let n = 0; st === "IN_PROGRESS" && n < 20; n++) {
+        await wait(pace);
+        st = await api.containerStatus(acc, box);
+      }
+      if (st !== "FINISHED") return { ok: false, message: `${PUBLISH_MESSAGE.refused} ${await sent()}` };
+      ids.push(await api.publishContainer(acc, box));
+    }
+    return { ok: true, message: await sent() };
+  } catch (e) {
+    const kind = e instanceof ThreadsError ? e.kind : "unknown";
+    console.error("[threads] 시험 글을 보내지 못했습니다.", { kind, code: e instanceof ThreadsError ? e.code : 0 });
+    return { ok: false, message: `${kind === "unknown" ? "스레드에서 답을 받지 못했어요. 스레드를 먼저 확인해 주세요." : PUBLISH_MESSAGE[kind]} ${await sent()}` };
+  }
+}
+
 // 주인이 스레드에서 직접 지운 글을 「올리기 전」으로 되돌린다. 올린 계정으로 연결돼 있고 글이 모두 없어진 것을 확인했을 때만 한다(남은 글이 있으면 같은 글이 두 번 올라간다)
 export async function resetDeleted(sb: SupabaseClient, id: string, owner: string): Promise<{ ok: boolean; message: string }> {
   const p = (await sb.from("mkt_posts").select("pub_ids, external_url").eq("id", id).eq("status", "posted").limit(1)).data?.[0] as { pub_ids: string[]; external_url: string | null } | undefined;

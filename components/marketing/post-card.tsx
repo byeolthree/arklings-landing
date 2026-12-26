@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { confirmDeleted, markSeen, pullNow } from "@/app/actions/studio-channels";
+import { confirmDeleted, markSeen, pullNow, tryThreads } from "@/app/actions/studio-channels";
 import { deletePost, makePosts, savePost, saveViews } from "@/app/actions/studio-marketing";
 import { charCount, copyText, POST_LIMIT, threadPosts, threadsHandle, threadsTopic, threadsCount, xCount } from "@/lib/marketing/editions";
 import { dayTimeText, num } from "@/lib/marketing/numbers";
@@ -114,6 +114,16 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
             <MkForm action={markSeen} hidden={{ id: post.id }}><div className="f w" style={{ gap: 8 }}>{!spotted && <button className="btnp" name="do" value="yes" style={{ flex: "1 1 130px" }}>네, 보여요</button>}{!missing && <button className="btng" name="do" value="no" style={{ flex: "1 1 130px" }}>안 보여요</button>}</div></MkForm>
             {post.external_url && <div className="f w" style={{ gap: 8 }}><a className="btnq" style={{ flex: "1 1 160px" }} href={post.external_url} target="_blank" rel="noreferrer">스레드에서 글 열기</a><CopyButton text={post.external_url} label="글 주소 복사하기" /></div>}
             <p className="sm">휴대폰에서 볼 때는 스레드 앱을 열어 주세요. 인스타그램 앱에는 나오지 않아요. 프로필에 고정한 글이 있으면 그 아래에 있어요.</p>
+            {preview && account && (
+              <details>
+                <summary className="lk">같은 글을 시험으로 다시 보내기</summary>
+                <MkForm action={tryThreads} hidden={{ id: post.id }} className="c" busyText="보내고 있어요…">
+                  <p className="sm">위의 글 {thread.length}개를 작품 링크까지 그대로 @{account}에 보내요. 계정을 비공개로 바꿔도 팔로워에게는 보여요.</p>
+                  <label className="f ac sm" style={{ gap: 8, minHeight: 44 }}><input type="checkbox" name="private" required />계정을 비공개로 바꿨어요</label>
+                  <button className="btng">다시 보내기</button>
+                </MkForm>
+              </details>
+            )}
             <details>
               <summary className="lk">글 고치기·지우기</summary>
               <div className="c" style={{ gap: 10 }}>
