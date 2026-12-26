@@ -9,6 +9,7 @@ import { THREADS_CALLBACK, THREADS_STATE } from "@/lib/channels/connect";
 import { openAccount, ownerOfPost, pullStats, resetDeleted } from "@/lib/channels/publish";
 import { authorizeUrl, threadsApp } from "@/lib/channels/threads";
 import { linkBase } from "@/lib/marketing/link";
+import { SEEN } from "@/lib/marketing/types";
 import { cleanStyle, readStyleFile } from "@/lib/marketing/style-file";
 import { studioDbError, studioGate } from "@/lib/studio";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -74,6 +75,19 @@ export async function pullNow(_p: AdminState, fd: FormData): Promise<AdminState>
   const acc = await openAccount(admin, g.userId);
   if (!acc) return bad("스레드 계정을 다시 연결해 주세요.");
   return (await pullStats(admin, { id, root: p.pub_ids[0] }, g.userId, acc)) ? done("성적을 가져왔어요.") : bad("스레드에서 성적을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+}
+
+// 보낸 글이 내 휴대폰에서 보이는지 주인이 적는다. 이 답이 있어야 「올림 확인」이 된다
+export async function markSeen(_p: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await studioGate();
+  if ("error" in g) return bad(g.error);
+  const [id, seen] = [str(fd, "id"), str(fd, "do")];
+  if (!UUID.test(id) || (seen !== "yes" && seen !== "no")) return bad("게시물을 찾지 못했어요.");
+  const admin = createAdminClient();
+  if ((await ownerOfPost(admin, id))?.owner !== g.userId) return bad("내 작품의 글만 적을 수 있어요.");
+  const r = await admin.from("mkt_posts").update({ pub_error: SEEN[seen] }).eq("id", id).eq("status", "posted").neq("pub_ids", "{}").select("id");
+  if (r.error || !r.data?.length) return bad("저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+  return done(seen === "yes" ? "올라간 것으로 적었어요." : "안 보이는 것으로 적었어요.");
 }
 
 // 스레드에서 직접 지운 글: 정말 없어졌는지 스레드에 물어보고 「올리기 전」으로 되돌린다. 아클링스가 글을 지우지는 않는다

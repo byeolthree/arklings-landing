@@ -7,7 +7,7 @@ import { MkForm, Picker } from "@/components/marketing/form";
 import { requireUser } from "@/lib/auth";
 import { loadChanges, loadGoals, loadPosts, loadReport, loadWorkDecisions, loadMyWorks } from "@/lib/marketing/load";
 import { dayText, farthestGoal, goalText, lastDays, metricRate, monthRange, num, pctText, prevMonth, rangeText, rateText } from "@/lib/marketing/numbers";
-import { CHANNEL_LABEL, METRIC_LABEL, METRIC_MEANING, METRICS } from "@/lib/marketing/types";
+import { CHANNEL_LABEL, METRIC_LABEL, METRIC_MEANING, METRICS, isUp } from "@/lib/marketing/types";
 import { one } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "내 작품 · 성적판", robots: { index: false, follow: false } };
@@ -147,7 +147,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
               <h2 className="h3" style={{ marginBottom: 12 }}>사람을 많이 데려온 게시물</h2>
               {r.posts.slice(0, 5).map((x) => {
                 const p = byId.get(x.id);
-                return <div key={x.id} className="f ac" style={{ gap: 12, padding: "14px 0", borderTop: "1px solid var(--line)" }}><ChannelIcon channel={p?.channel ?? null} size={40} /><div style={{ flex: 1, minWidth: 0 }}><b className="t sm" style={{ display: "block" }}>{p?.title || "작품 소개 페이지의 게시물"}</b><p className="xs">{p?.posted_at ? `${dayText(p.posted_at)}에 올림 · ` : ""}끝까지 {num(x.finished)}</p></div><div style={{ textAlign: "right" }}><b className="num" style={{ fontSize: 18 }}>{num(x.visits)}</b><p className="xs">방문</p></div></div>;
+                return <div key={x.id} className="f ac" style={{ gap: 12, padding: "14px 0", borderTop: "1px solid var(--line)" }}><ChannelIcon channel={p?.channel ?? null} size={40} /><div style={{ flex: 1, minWidth: 0 }}><b className="t sm" style={{ display: "block" }}>{p?.title || "작품 소개 페이지의 게시물"}</b><p className="xs">{p?.posted_at ? `${dayText(p.posted_at)}${isUp(p) ? "에 올림" : "에 보냄"} · ` : ""}끝까지 {num(x.finished)}</p></div><div style={{ textAlign: "right" }}><b className="num" style={{ fontSize: 18 }}>{num(x.visits)}</b><p className="xs">방문</p></div></div>;
               })}
             </section>
           )}

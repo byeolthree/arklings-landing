@@ -82,7 +82,7 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
     const r = await publishPost(admin, id, site.url);
     revalidatePath(BASE, "layout");
     if ("busy" in r) return bad("이미 올리고 있거나 올린 글이에요. 화면을 새로 열어 확인해 주세요.");
-    return r.ok ? done("스레드에 올렸어요. 「스레드에서 글 열기」를 눌러 직접 확인해 주세요.") : bad(r.message);
+    return r.ok ? done("스레드에 보냈어요. 내 휴대폰의 스레드 앱에서 글이 보이는지 확인해 주세요.") : bad(r.message);
   };
   if ((act === "publish" || act === "queue") && post.channel !== "threads") return bad("바로 올리기는 지금 스레드에서만 돼요.");
   const site = await publicBase();

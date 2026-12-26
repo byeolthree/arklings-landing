@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lock, unlock } from "@/lib/channels/crypt";
 import { publishPost, resetDeleted } from "@/lib/channels/publish";
 import { readSignedRequest } from "@/lib/channels/threads";
+import { postState, SEEN } from "@/lib/marketing/types";
 
 const SECRET = "test-secret";
 type Row = Record<string, unknown>;
@@ -124,6 +125,25 @@ describe("스레드에 올리기", () => {
     const live = fakeThreads();
     for (const { sb } of [fakeDb(newPost(), { open: false }), fakeDb(newPost(), { certified: false }), fakeDb(newPost({ parts: ["가".repeat(501)] }))]) expect(await go(sb)).toMatchObject({ ok: false });
     expect(live).toHaveLength(0);
+  });
+});
+
+describe("올렸다는 답을 그대로 믿지 않기", () => {
+  it("다시 읽어 글이 없으면 올린 것으로 적지 않고, 다시 눌러도 새 글을 만들지 않는다", async () => {
+    const live = fakeThreads();
+    const real = globalThis.fetch;
+    let hide = true;
+    vi.stubGlobal("fetch", async (u: string, init?: RequestInit) => (hide && new URL(u).searchParams.get("fields") === "id" ? new Response(JSON.stringify({ error: { code: 100 } }), { status: 400 }) : real(u, init)));
+    const { sb, tables } = fakeDb(newPost());
+    expect(await go(sb)).toMatchObject({ ok: false, message: expect.stringContaining("다시 읽어 보니") });
+    expect(tables.mkt_posts[0]).toMatchObject({ status: "ready", pub_state: "failed" });
+    hide = false;
+    expect(await go(sb)).toEqual({ ok: true });
+    expect(live).toHaveLength(3);
+  });
+  it("채널의 답만 있으면 「확인 전」이고, 주인이 봤을 때만 「올림 확인」이다", () => {
+    const p = { status: "posted" as const, pub_state: null, pub_ids: ["1"], pub_error: "" };
+    expect([postState(p), postState({ ...p, pub_error: SEEN.yes }), postState({ ...p, pub_error: SEEN.no }), postState({ ...p, pub_ids: [] })]).toEqual(["확인 전", "올림 확인", "안 보임", "직접 올림"]);
   });
 });
 

@@ -6,7 +6,7 @@ import { MkForm } from "@/components/marketing/form";
 import { requireUser } from "@/lib/auth";
 import { type EpisodeLite, loadDemands, loadEpisodesLite, loadEpisodeStats, loadMyWorks, loadPosts, type WorkLite } from "@/lib/marketing/load";
 import { dayText, num, rate, rateText } from "@/lib/marketing/numbers";
-import { CHANNEL_LABEL, CHANNELS } from "@/lib/marketing/types";
+import { CHANNEL_LABEL, CHANNELS, isUp } from "@/lib/marketing/types";
 import { DAY_KO } from "@/lib/stories";
 import { storyCoverUrl } from "@/lib/story-files";
 import { one } from "@/lib/utils";
@@ -93,7 +93,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
               <li key={e.id} className="card st-ep">
                 <CoverThumb path={work.cover_path} title={String(e.episode_no)} />
                 <div className="nm"><b className="t">{e.episode_no}화 <span className="serif">{e.title}</span></b><p className="sm">{epLine(e, work)}</p></div>
-                <div className="f w ch" style={{ gap: 5 }}>{out.map((c) => <span key={c} className="chip">{c === "threads" ? "스레드" : CHANNEL_LABEL[c]}</span>)}{e.is_published && !out.length && <Link className="lk" href={`${MK}/outbox?work=${work.id}&ep=${e.id}`}>채널에 알리기</Link>}</div>
+                <div className="f w ch" style={{ gap: 5 }}>{out.map((c) => <span key={c} className="chip">{c === "threads" ? "스레드" : CHANNEL_LABEL[c]}{posts.ok && !posts.data.some((p) => p.episode_id === e.id && p.channel === c && p.status === "posted" && isUp(p)) ? " 확인 전" : ""}</span>)}{e.is_published && !out.length && <Link className="lk" href={`${MK}/outbox?work=${work.id}&ep=${e.id}`}>채널에 알리기</Link>}</div>
                 <Ratio part={s?.finished ?? 0} base={s?.opened ?? 0} none={e.is_published ? "아직 본 사람이 없어요" : ""} />
                 <Ratio part={s?.went_next ?? 0} base={pub.some((n) => n > e.episode_no) ? (s?.finished ?? 0) : 0} none={!e.is_published ? "" : pub.some((n) => n > e.episode_no) ? "아직 이어 본 사람이 없어요" : "아직 다음 회차가 없어요"} />
                 <Link className="lk ed" href={`${MK}/works/${work.id}/episode?ep=${e.id}`}>고치기</Link>

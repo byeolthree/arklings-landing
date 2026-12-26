@@ -41,9 +41,17 @@ export type Post = {
   ai_style: string; // 각색할 때 쓴 스타일 파일 이름
   pub_state: "queued" | "sending" | "failed" | null; // 예약됨 / 올리는 중 / 못 올림
   pub_at: string | null;
-  pub_error: string;
+  pub_error: string; // 못 올린 까닭. 아클링스가 보낸 글(posted)에서는 주인이 자기 기기에서 확인한 결과(SEEN)를 담는다
   pub_ids: string[]; // 아클링스가 채널에 올린 글의 번호. 비어 있으면 창작자가 직접 올린 글이다
 };
+// 아클링스가 보낸 글을 주인이 자기 휴대폰에서 봤는지. 비어 있으면 아직 확인하지 않은 것이다(채널의 답만으로 「올림」이라고 하지 않는다)
+export const SEEN = { yes: "owner:seen", no: "owner:missing" } as const;
+export function postState(p: Pick<Post, "status" | "pub_state" | "pub_ids" | "pub_error">): string {
+  if (p.status === "posted") return !p.pub_ids.length ? "직접 올림" : p.pub_error === SEEN.yes ? "올림 확인" : p.pub_error === SEEN.no ? "안 보임" : "확인 전";
+  return p.pub_state === "sending" ? "올리는 중" : p.pub_state === "queued" ? "예약됨" : p.pub_state === "failed" ? "못 올림" : "올리기 전";
+}
+// 주인이 직접 올렸거나 자기 기기에서 본 글만 올라간 것으로 센다
+export const isUp = (p: Pick<Post, "status" | "pub_ids" | "pub_error">) => p.status === "posted" && (!p.pub_ids.length || p.pub_error === SEEN.yes);
 export type LastStat = { views: number; likes: number | null; replies: number | null; shares: number | null; at: string };
 
 export type ChannelRule = { channel: Channel; link_text: string; hashtags: string };

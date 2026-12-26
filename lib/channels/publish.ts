@@ -10,7 +10,7 @@ import * as api from "./threads";
 import { threadsApp, ThreadsError, type Account, type FailKind } from "./threads";
 
 const STALE_MS = 10 * 60_000; // 서버가 도중에 멈춘 것으로 보는 시간(함수 한 번은 5분을 넘지 못한다)
-export const PUBLISH_MESSAGE: Record<FailKind | "account" | "hidden" | "creator" | "long" | "text" | "slow" | "start" | "address", string> = {
+export const PUBLISH_MESSAGE: Record<FailKind | "account" | "hidden" | "creator" | "long" | "text" | "slow" | "start" | "address" | "gone", string> = {
   token: "스레드 연결이 끊겼어요. 계정을 다시 연결한 뒤 올려 주세요.",
   limit: "스레드가 하루에 받는 글 수를 넘었어요. 내일 다시 올려 주세요.",
   refused: "스레드가 이 글을 받지 않았어요. 글을 확인한 뒤 다시 올려 주세요.",
@@ -22,6 +22,7 @@ export const PUBLISH_MESSAGE: Record<FailKind | "account" | "hidden" | "creator"
   text: "올릴 글이 비어 있어요.",
   start: "아클링스 서버에 문제가 생겨 올리기를 시작하지 못했어요. 새로 올라간 글은 없어요. 잠시 뒤 다시 눌러 주세요.",
   address: "글 속에 밖으로 내보내면 안 되는 미리보기 주소가 있어 올리지 않았어요. 실제 사이트의 배포함에서 올려 주세요.",
+  gone: "스레드가 올렸다고 답했지만 다시 읽어 보니 글이 없어요. 다시 누르면 새 글을 만들지 않고 한 번 더 확인해요.",
   slow: "시간이 오래 걸려 멈췄어요. 다시 누르면 이어서 올려요.",
 };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -141,6 +142,15 @@ export async function publishPost(sb: SupabaseClient, id: string, base: string, 
       ids.push(done);
       box = null;
       await save({ pub_ids: ids, pub_container: null });
+    }
+    // 올렸다는 답을 그대로 믿지 않고, 글마다 스레드에서 다시 읽어 본다(막 올린 글은 늦게 읽힐 수 있어 몇 번 되풀이한다)
+    for (const x of ids) {
+      let there = await api.stillThere(acc, x);
+      for (let n = 0; !there && n < 5; n++) {
+        await wait(pace);
+        there = await api.stillThere(acc, x);
+      }
+      if (!there) return stop("gone");
     }
     const url = await api.readPermalink(acc, ids[0]).catch(() => null);
     await save({ status: "posted", posted_at: new Date().toISOString(), pub_state: null, external_url: url && /^https:\/\/[^\s"'<>]{4,490}$/.test(url) ? url : null });

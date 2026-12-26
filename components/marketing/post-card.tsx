@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { confirmDeleted, pullNow } from "@/app/actions/studio-channels";
+import { confirmDeleted, markSeen, pullNow } from "@/app/actions/studio-channels";
 import { deletePost, makePosts, savePost, saveViews } from "@/app/actions/studio-marketing";
 import { charCount, copyText, POST_LIMIT, threadPosts, threadsHandle, threadsTopic, threadsCount, xCount } from "@/lib/marketing/editions";
 import { dayTimeText, num } from "@/lib/marketing/numbers";
-import { CHANNEL_LABEL, type Channel, type LastStat, type Post } from "@/lib/marketing/types";
+import { CHANNEL_LABEL, postState, SEEN, type Channel, type LastStat, type Post } from "@/lib/marketing/types";
 import { CopyButton, MkForm } from "./form";
 import { InstaCards } from "./insta-cards";
 
@@ -25,7 +25,7 @@ const size = (ch: Channel, x: string) => (ch === "x" ? `한글 ${Math.ceil(xCoun
 
 // 유튜브는 영상을 직접 만들어 올리는 채널이라 접어 두고, 열면 카드가 보인다
 export function PostFold({ label, icon, posted, children }: { label: string; icon: React.ReactNode; posted: boolean; children: React.ReactNode }) {
-  return <details className="mk-fold"><summary className="card f ac">{icon}<b className="t" style={{ flex: 1, fontSize: 15 }}>{label}</b>{posted && <span className="chip ct">올림</span>}<span className="btnq">열기</span></summary>{children}</details>;
+  return <details className="mk-fold"><summary className="card f ac">{icon}<b className="t" style={{ flex: 1, fontSize: 15 }}>{label}</b>{posted && <span className="chip ct">직접 올림</span>}<span className="btnq">열기</span></summary>{children}</details>;
 }
 
 // AI에게 원본의 어디까지 보여 줄지. 뒤 이야기가 미리 새어 나가지 않게 창작자가 정한다
@@ -69,7 +69,8 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
   const sending = post.pub_state === "sending";
   const queued = post.pub_state === "queued";
   const by = posted && ch === "threads" ? threadsHandle(post.external_url) : null; // 글이 올라가 있는 계정
-  const state = posted ? "올림" : sending ? "올리는 중" : queued ? "예약됨" : post.pub_state === "failed" ? "못 올림" : "올리기 전";
+  const spotted = post.pub_error === SEEN.yes;
+  const missing = post.pub_error === SEEN.no;
 
   return (
     <section className="panel mk-post" aria-labelledby={`${id}-h`}>
@@ -77,10 +78,10 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
         {icon}
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 className="h3" id={`${id}-h`}>{CHANNEL_LABEL[ch]}</h2>
-          <p className="xs">{posted ? `${dayTimeText(post.posted_at!)}에 올렸어요` : queued && post.planned_at ? `${dayTimeText(post.planned_at)}에 올라가요` : HOW(ch, parts.length)}</p>
+          <p className="xs">{posted ? `${dayTimeText(post.posted_at!)}에 ${byUs ? "보냈어요" : "직접 올렸다고 적었어요"}` : queued && post.planned_at ? `${dayTimeText(post.planned_at)}에 올라가요` : HOW(ch, parts.length)}</p>
           {post.ai_model && <p className="xs">{/^fake/i.test(post.ai_model) ? "시험용 가짜 모델이 쓴 글" : "AI가 각색함"}{post.ai_style && ` · 「${post.ai_style}」 반영`}</p>}
         </div>
-        <span className={`chip ${posted ? "ct" : "cg"}`}>{state}</span>
+        <span className={`chip ${posted && (!byUs || spotted) ? "ct" : "cg"}`}>{postState(post)}</span>
       </header>
 
       <div className="bd">
@@ -107,8 +108,11 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
         )}
         {posted && byUs && (
           <div className="c" style={{ gap: 8 }}>
-            <p className="t"><b>{by ? `@${by}에 올라가 있어요` : "스레드에 올라가 있어요"}</b></p>
-            {post.external_url && <div className="f w" style={{ gap: 8 }}><a className="btnp" style={{ flex: "1 1 160px" }} href={post.external_url} target="_blank" rel="noreferrer">스레드에서 글 열기</a><CopyButton text={post.external_url} label="글 주소 복사하기" /></div>}
+            <p className="t"><b>{spotted ? `${by ? `@${by}` : "스레드"}에서 직접 확인한 글이에요` : missing ? "내 휴대폰에는 안 보이는 글이에요" : "내 휴대폰에서 글이 보이나요?"}</b></p>
+            {!spotted && !missing && <p className="sm">스레드는 {by ? `@${by}에 ` : ""}올렸다고 답했어요. 내 휴대폰에서도 보여야 올라간 거예요.</p>}
+            {missing && <p className="warn">스레드는 올렸다고 답했지만 실제로는 보이지 않았어요. 같은 글이 두 번 올라가지 않도록 다시 올리지 않고 멈춰 두었어요.</p>}
+            <MkForm action={markSeen} hidden={{ id: post.id }}><div className="f w" style={{ gap: 8 }}>{!spotted && <button className="btnp" name="do" value="yes" style={{ flex: "1 1 130px" }}>네, 보여요</button>}{!missing && <button className="btng" name="do" value="no" style={{ flex: "1 1 130px" }}>안 보여요</button>}</div></MkForm>
+            {post.external_url && <div className="f w" style={{ gap: 8 }}><a className="btnq" style={{ flex: "1 1 160px" }} href={post.external_url} target="_blank" rel="noreferrer">스레드에서 글 열기</a><CopyButton text={post.external_url} label="글 주소 복사하기" /></div>}
             <p className="sm">휴대폰에서 볼 때는 스레드 앱을 열어 주세요. 인스타그램 앱에는 나오지 않아요. 프로필에 고정한 글이 있으면 그 아래에 있어요.</p>
             <details>
               <summary className="lk">글 고치기·지우기</summary>
