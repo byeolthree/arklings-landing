@@ -163,28 +163,6 @@ export async function publishPost(sb: SupabaseClient, id: string, base: string, 
   }
 }
 
-// 비공개 시험: 링크 없는 짧은 글 하나를 보내고 다시 읽어 본다. 작품의 글과 배포함 기록은 건드리지 않는다
-export async function sendTrial(sb: SupabaseClient, owner: string, pace = 1500): Promise<{ ok: boolean; message: string }> {
-  const acc = await openAccount(sb, owner);
-  if (!acc) return { ok: false, message: PUBLISH_MESSAGE.account };
-  try {
-    const box = await api.createText(acc, { text: `아클링스에서 보낸 비공개 시험 글이에요. (${new Date().toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit" })})` });
-    let st = await api.containerStatus(acc, box);
-    for (let n = 0; st === "IN_PROGRESS" && n < 20; n++) {
-      await wait(pace);
-      st = await api.containerStatus(acc, box);
-    }
-    if (st !== "FINISHED") return { ok: false, message: PUBLISH_MESSAGE.refused };
-    const id = await api.publishContainer(acc, box);
-    const url = await api.readPermalink(acc, id).catch(() => null);
-    return { ok: true, message: `스레드가 받았다고 답했어요. 내 휴대폰에서 보이는지 확인해 주세요. 글 번호 ${id}${url ? ` · ${url}` : ""}` };
-  } catch (e) {
-    const kind = e instanceof ThreadsError ? e.kind : "unknown";
-    console.error("[threads] 시험 글을 보내지 못했습니다.", { kind, code: e instanceof ThreadsError ? e.code : 0 });
-    return { ok: false, message: kind === "unknown" ? "스레드에서 답을 받지 못했어요. 글이 올라갔을 수 있으니 스레드를 먼저 확인해 주세요." : PUBLISH_MESSAGE[kind] };
-  }
-}
-
 // 주인이 스레드에서 직접 지운 글을 「올리기 전」으로 되돌린다. 올린 계정으로 연결돼 있고 글이 모두 없어진 것을 확인했을 때만 한다(남은 글이 있으면 같은 글이 두 번 올라간다)
 export async function resetDeleted(sb: SupabaseClient, id: string, owner: string): Promise<{ ok: boolean; message: string }> {
   const p = (await sb.from("mkt_posts").select("pub_ids, external_url").eq("id", id).eq("status", "posted").limit(1)).data?.[0] as { pub_ids: string[]; external_url: string | null } | undefined;

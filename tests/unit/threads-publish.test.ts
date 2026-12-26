@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lock, unlock } from "@/lib/channels/crypt";
-import { publishPost, resetDeleted, sendTrial } from "@/lib/channels/publish";
+import { publishPost, resetDeleted } from "@/lib/channels/publish";
 import { readSignedRequest } from "@/lib/channels/threads";
 import { postState, SEEN } from "@/lib/marketing/types";
 
@@ -144,18 +144,6 @@ describe("올렸다는 답을 그대로 믿지 않기", () => {
   it("채널의 답만 있으면 「확인 전」이고, 주인이 봤을 때만 「올림 확인」이다", () => {
     const p = { status: "posted" as const, pub_state: null, pub_ids: ["1"], pub_error: "" };
     expect([postState(p), postState({ ...p, pub_error: SEEN.yes }), postState({ ...p, pub_error: SEEN.no }), postState({ ...p, pub_ids: [] })]).toEqual(["확인 전", "올림 확인", "안 보임", "직접 올림"]);
-  });
-});
-
-describe("비공개 시험", () => {
-  it("링크 없는 글 하나만 보내고 배포함의 글은 그대로 둔다", async () => {
-    const live = fakeThreads();
-    const { sb, tables } = fakeDb(newPost());
-    const before = JSON.stringify(tables.mkt_posts);
-    expect((await sendTrial(sb, "me", 1)).ok).toBe(true);
-    expect(live).toHaveLength(1);
-    expect(live[0].text).not.toMatch(/https?:/);
-    expect(JSON.stringify(tables.mkt_posts)).toBe(before);
   });
 });
 
