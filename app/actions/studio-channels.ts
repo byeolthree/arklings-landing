@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { str, UUID, type AdminState } from "@/lib/admin/gate";
 import { THREADS_CALLBACK, THREADS_STATE } from "@/lib/channels/connect";
-import { openAccount, ownerOfPost, pullStats, resetDeleted } from "@/lib/channels/publish";
+import { openAccount, ownerOfPost, pullStats, resetDeleted, sendTrial } from "@/lib/channels/publish";
 import { authorizeUrl, threadsApp } from "@/lib/channels/threads";
 import { linkBase } from "@/lib/marketing/link";
 import { SEEN } from "@/lib/marketing/types";
@@ -75,6 +75,16 @@ export async function pullNow(_p: AdminState, fd: FormData): Promise<AdminState>
   const acc = await openAccount(admin, g.userId);
   if (!acc) return bad("스레드 계정을 다시 연결해 주세요.");
   return (await pullStats(admin, { id, root: p.pub_ids[0] }, g.userId, acc)) ? done("성적을 가져왔어요.") : bad("스레드에서 성적을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+}
+
+// 미리보기 사이트에서만: 스레드 계정을 비공개로 바꾼 뒤 시험 글 하나를 보낸다(시험은 비공개로만. 2026-12-26 아키텍터 결정)
+export async function tryThreads(_p: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await studioGate();
+  if ("error" in g) return bad(g.error);
+  if (process.env.VERCEL_ENV === "production") return bad("시험 글은 미리보기 사이트에서만 보낼 수 있어요.");
+  if (str(fd, "private") !== "on") return bad("스레드 계정을 비공개로 바꾼 뒤 표시해 주세요.");
+  const r = await sendTrial(createAdminClient(), g.userId);
+  return r.ok ? { ok: true, message: r.message } : bad(r.message);
 }
 
 // 보낸 글이 내 휴대폰에서 보이는지 주인이 적는다. 이 답이 있어야 「올림 확인」이 된다

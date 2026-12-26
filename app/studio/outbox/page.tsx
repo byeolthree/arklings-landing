@@ -91,7 +91,7 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
       )}
 
       {CONNECT[one(sp.connect) ?? ""] && <p role="status" className="note" style={{ marginBottom: 16 }}>{CONNECT[one(sp.connect) ?? ""]}</p>}
-      {tools.ok && <OutboxTools {...tools.data} canConnect={!!threadsApp()} />}
+      {tools.ok && <OutboxTools {...tools.data} canConnect={!!threadsApp()} trial={!site.live} />}
       {due.length > 0 && <div className="warn" style={{ marginBottom: 16 }}><b>올릴 시각이 된 글이 있어요.</b> {due.map((p) => `${p.title || title} · ${CHANNEL_LABEL[p.channel]} (${dayTimeText(p.planned_at!)})`).join(", ")}</div>}
       {hidden && <p className="warn" style={{ marginBottom: 16 }}><b>아직 비공개예요.</b> 링크를 누른 분은 {ep && work.is_published ? "회차 대신 작품 화면" : "스토리 목록"}으로 가요. 승인을 받아 공개된 뒤에 올려 주세요.</p>}
       {demand?.data?.demand.status === "draft" && <p className="warn" style={{ marginBottom: 16 }}><b>소개 페이지를 아직 열지 않았어요.</b> 연 뒤에 올려 주세요.</p>}

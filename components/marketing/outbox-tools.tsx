@@ -1,4 +1,4 @@
-import { connectThreads, disconnectThreads, saveStyle } from "@/app/actions/studio-channels";
+import { connectThreads, disconnectThreads, saveStyle, tryThreads } from "@/app/actions/studio-channels";
 import type { MyAccount, MyStyle } from "@/lib/marketing/load";
 import { dayTimeText } from "@/lib/marketing/numbers";
 import { STYLE_MAX_CHARS } from "@/lib/marketing/style-file";
@@ -6,7 +6,7 @@ import { ChannelIcon } from "./bits";
 import { MkForm } from "./form";
 
 // 배포함 위쪽 두 칸: 각색할 때 따를 내 스타일 파일, 바로 올릴 스레드 계정
-export function OutboxTools({ style, threads, canConnect }: { style: MyStyle | null; threads: MyAccount | null; canConnect: boolean }) {
+export function OutboxTools({ style, threads, canConnect, trial }: { style: MyStyle | null; threads: MyAccount | null; canConnect: boolean; trial: boolean }) {
   return (
     <div className="mk-tools">
       <section className="card pad c" style={{ gap: 12 }}>
@@ -51,6 +51,16 @@ export function OutboxTools({ style, threads, canConnect }: { style: MyStyle | n
                   </div>
                 </details>
               </>
+            )}
+            {trial && threads && !threads.broken && (
+              <details>
+                <summary className="lk">비공개로 시험하기</summary>
+                <MkForm action={tryThreads} className="c" busyText="시험 글을 보내고 있어요…">
+                  <p className="sm">링크 없는 짧은 글 하나를 @{threads.username}에 보내요. 스레드 앱의 설정에서 계정을 비공개로 바꾼 뒤에 눌러 주세요. 팔로워에게는 보여요.</p>
+                  <label className="f ac sm" style={{ gap: 8, minHeight: 44 }}><input type="checkbox" name="private" required />계정을 비공개로 바꿨어요</label>
+                  <button className="btng">시험 글 하나 보내기</button>
+                </MkForm>
+              </details>
             )}
             <div className="f w" style={{ gap: 8 }}>
               {(!threads || threads.broken) && <MkForm action={connectThreads} busyText="스레드로 옮겨 가고 있어요…"><button className="btnp">{threads ? "다시 연결하기" : "스레드 계정 연결하기"}</button></MkForm>}
