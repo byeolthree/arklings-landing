@@ -247,7 +247,7 @@ export function Reader(p: Props) {
           </nav>
         </div>
       </div>
-      <div role="status" aria-live="polite" style={{ position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)", background: "#2a2025", color: "#fff", padding: note ? "8px 16px" : 0, borderRadius: 999, fontSize: 13, zIndex: 20 }}>
+      <div role="status" aria-live="polite" className="rd-toast" style={{ padding: note ? "8px 16px" : 0 }}>
         {note}
       </div>
       <section className="rd-next" aria-label="다음 회차">
