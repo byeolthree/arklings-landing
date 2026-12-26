@@ -261,7 +261,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
         <AlertPopup
           key={sent.busy ? "busy" : "end"}
           onClose={() => setSent(null)}
-          actions={sent.ok && <a className="btnp" href={sent.url ?? `https://www.threads.com/@${encodeURIComponent(account ?? "")}`} target="_blank" rel="noreferrer">{sent.url ? "스레드에서 글 보기" : "스레드 내 프로필 열기"}</a>}
+          actions={sent.ok && <a style={{ height: 40, padding: "0 20px", display: "inline-flex", alignItems: "center", border: "1px solid #a61e5c", borderRadius: 999, color: "#a61e5c", fontSize: 14, fontWeight: 700, textDecoration: "none" }} href={sent.url ?? `https://www.threads.com/@${encodeURIComponent(account ?? "")}`} target="_blank" rel="noreferrer">{sent.url ? "스레드에서 글 보기" : "스레드 내 프로필 열기"}</a>}
         >
           {sent.busy ? "스레드에 올리고 있어요…\n몇 분 걸릴 수 있어요. 창을 닫지 마세요." : sent.ok ? `스레드 @${account}에 올렸어요.\n휴대폰 스레드 앱에서도 확인해 주세요.` : `올리지 못했어요.\n${sent.message ?? ""}`}
         </AlertPopup>
