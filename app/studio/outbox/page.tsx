@@ -5,14 +5,14 @@ import { makePosts } from "@/app/actions/studio-marketing";
 import { ChannelIcon, CoverThumb, Empty, LoadFail, MK, MkPage } from "@/components/marketing/bits";
 import { MkForm, Picker } from "@/components/marketing/form";
 import { OutboxTools } from "@/components/marketing/outbox-tools";
-import { PostCard, PostFold } from "@/components/marketing/post-card";
+import { MissingCard, PostCard, PostFold } from "@/components/marketing/post-card";
 import { isoToKstInput } from "@/lib/admin/gate";
 import { requireUser } from "@/lib/auth";
 import { threadsApp } from "@/lib/channels/threads";
 import { publicBase } from "@/lib/marketing/link";
 import { loadDemand, loadEpisodesLite, loadLastViews, loadPosts, loadReport, loadSource, loadTools, loadMyWorks, type EpisodeLite } from "@/lib/marketing/load";
 import { dayTimeText } from "@/lib/marketing/numbers";
-import { CHANNEL_LABEL, CHANNELS, type Post } from "@/lib/marketing/types";
+import { CHANNEL_LABEL, CHANNELS, epTitle, type Channel, type Post } from "@/lib/marketing/types";
 import { isUuid } from "@/lib/stories";
 import { demandImageUrl, storyCoverUrl } from "@/lib/story-files";
 import { createAuthClient } from "@/lib/supabase/server";
@@ -61,7 +61,9 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
   const angle = demand?.data?.angles.find((a) => a.is_current);
   const cover = demand ? (angle?.image_path ? demandImageUrl(angle.image_path) : null) : work.cover_path ? storyCoverUrl(work.cover_path, "full") : null;
   const title = demand ? demand.data!.demand.title : work.title;
-  const subtitle = ep ? [`${ep.episode_no}화`, ep.title].filter(Boolean).join(" · ") : "작품 소개";
+  const subtitle = ep ? [`${ep.episode_no}화`, epTitle(ep)].filter(Boolean).join(" · ") : "작품 소개";
+  const opened = ep && one(sp.done) === "open"; // 방금 회차를 공개하고 넘어왔다
+  const asked = ep && one(sp.done) === "ask";
   const count = src?.src.paragraphs.length ?? 0;
   const upto = Math.min(count, 10) || 1;
   // 서버에서 요청마다 한 번 그리는 화면이라 지금 시각을 읽어도 된다
@@ -71,6 +73,7 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
   const hidden = ep ? !ep.is_published || !work.is_published : !demand && !work.is_published;
   const visitsOf = (id: string) => (rep?.ok ? (rep.data.posts.find((x) => x.id === id)?.visits ?? 0) : null);
   const card = (p: Post) => <PostCard key={p.id} post={p} link={`${site.url}/go/${p.code}`} title={title} subtitle={subtitle} cover={cover} planned={isoToKstInput(p.planned_at)} views={(views.ok && views.data[p.id]) || null} visits={visitsOf(p.id)} scores={demand ? null : `${MK}/scores?work=${work.id}`} source={source} count={count} account={tools.ok && tools.data.threads && !tools.data.threads.broken && threadsApp() ? tools.data.threads.username : null} blocked={hidden || demand?.data?.demand.status === "draft"} preview={!site.live} icon={<ChannelIcon channel={p.channel} size={40} />} />;
+  const none = (c: Channel) => <MissingCard key={c} channel={c} source={source} count={count} icon={<ChannelIcon channel={c} size={40} />} />;
   const tube = latest.find((p) => p.channel === "youtube");
   const href = (q: string) => `${MK}/outbox?work=${work?.id}&ep=${q}`;
 
@@ -83,13 +86,20 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
           <div className="f ac w" style={{ gap: 14, marginBottom: 24 }}>
             <div className="st-pick"><CoverThumb path={work.cover_path} title={work.title} />{works.data.length > 1 ? <Picker label="작품" value={work.id} options={works.data.map((w) => ({ id: w.id, name: w.title }))} base={`${MK}/outbox`} param="work" /> : <b className="serif t">{work.title}</b>}</div>
             <nav className="st-tabs" aria-label="올릴 것 고르기">
-              {episodes.map((e) => <Link key={e.id} href={href(e.id)} aria-current={ep?.id === e.id ? "true" : undefined} scroll={false}>{e.episode_no}화 {e.title === `${e.episode_no}화` ? "" : e.title}</Link>)}
+              {episodes.map((e) => <Link key={e.id} href={href(e.id)} aria-current={ep?.id === e.id ? "true" : undefined} scroll={false}>{e.episode_no}화 {epTitle(e)}</Link>)}
               <Link href={href("intro")} aria-current={isIntro ? "true" : undefined} scroll={false}>작품 소개</Link>
             </nav>
           </div>
         </>
       )}
 
+      {(opened || asked) && (
+        <div role="status" className="note mk-done" style={{ marginBottom: 16 }}>
+          <b>{opened ? `${ep.episode_no}화를 공개했어요` : `${ep.episode_no}화의 승인을 신청했어요`}</b>{" · "}
+          {opened && work.is_published ? <Link href={`/stories/${work.id}/read/${ep.episode_no}`}>독자 화면 보기</Link> : <Link href={`${MK}?work=${work.id}`}>작품 화면 보기</Link>}
+          <p className="sm" style={{ marginTop: 4 }}>{opened ? "" : "결과는 알림으로 알려 드려요. "}{!latest.length ? "채널에 알릴 글은 아직 없어요. 아래에서 각색해 주세요." : one(sp.kept) ? "전에 고쳐 둔 채널 글은 그대로 두었어요. 본문을 바꿨다면 아래 「다시 각색하기」로 새로 만들 수 있어요." : "채널마다 각색한 글을 아래에 담았어요. 보고 고친 뒤 올려 주세요."}</p>
+        </div>
+      )}
       {CONNECT[one(sp.connect) ?? ""] && <p role="status" className="note" style={{ marginBottom: 16 }}>{CONNECT[one(sp.connect) ?? ""]}</p>}
       {tools.ok && <OutboxTools {...tools.data} canConnect={!!threadsApp()} />}
       {due.length > 0 && <div className="warn" style={{ marginBottom: 16 }}><b>올릴 시각이 된 글이 있어요.</b> {due.map((p) => `${p.title || title} · ${CHANNEL_LABEL[p.channel]} (${dayTimeText(p.planned_at!)})`).join(", ")}</div>}
@@ -121,7 +131,8 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
         </section>
       )}
 
-      <div className="mk-cards">{latest.filter((p) => p.channel !== "youtube").map(card)}</div>
+      <div className="mk-cards">{latest.filter((p) => p.channel !== "youtube").map(card)}{latest.length > 0 && missing.filter((c) => c !== "youtube").map(none)}</div>
+      {latest.length > 0 && !tube && <div className="mk-cards" style={{ marginTop: 20 }}>{none("youtube")}</div>}
       {tube && <PostFold label={CHANNEL_LABEL.youtube} icon={<ChannelIcon channel="youtube" size={40} />} posted={tube.status === "posted"}><div className="mk-cards" style={{ marginTop: 12 }}>{card(tube)}</div></PostFold>}
     </MkPage>
   );

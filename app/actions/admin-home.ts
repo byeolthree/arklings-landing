@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { audit, dbError, gate, str, type AdminState } from "@/lib/admin/gate";
+import { audit, dbError, gate, inputError, str, type AdminState } from "@/lib/admin/gate";
 import { BANNER_KINDS, parseBanner, parseOrder, RESUME_TEXT_KEY, type BannerKind } from "@/lib/admin/home";
 import { bannerImageExt, HOME_BANNER_BUCKET, HOME_VIDEO_BUCKET, homeVideoName, homeVideoUrl, MAX_BANNER_BYTES } from "@/lib/story-files";
 
@@ -41,10 +41,10 @@ export async function saveBanner(_p: AdminState, fd: FormData): Promise<AdminSta
   const id = str(fd, "id");
   if (id && !UUID.test(id)) return { message: "배너 번호가 올바르지 않아요." };
   const parsed = parseBanner((k) => str(fd, k));
-  if (!parsed.value) return { message: parsed.error ?? "입력을 확인해 주세요." };
+  if (!parsed.value) return inputError(parsed);
   const v = parsed.value;
   const img = await readImage(fd);
-  if ("error" in img) return { message: img.error };
+  if ("error" in img) return inputError({ field: "image", error: img.error });
 
   let oldImage: string | null = null;
   let oldVideo: string | null = null;
@@ -123,7 +123,7 @@ export async function deleteBanner(_p: AdminState, fd: FormData): Promise<AdminS
   const video = homeVideoName(row.video_path);
   if (video) await g.sb.storage.from(HOME_VIDEO_BUCKET).remove([video]);
   await audit(g, "home_banners", id, "delete", { kind: row.kind, title: row.title });
-  return done("지웠어요.");
+  return done("배너를 지웠어요.");
 }
 
 // 끌어서 바꾼 순서를 저장한다. ids는 같은 탭 안 배너 번호를 위에서부터 쉼표로 이은 것.
@@ -149,7 +149,7 @@ export async function saveResumeText(_p: AdminState, fd: FormData): Promise<Admi
   const g = await gate();
   if ("error" in g) return { message: g.error };
   const body = str(fd, "body").trim();
-  if (body.length < 1 || body.length > 200 || /[\u0001-\u001f\u007f<>]/.test(body)) return { message: "문구는 1~200자이고 < > 를 쓸 수 없어요." };
+  if (body.length < 1 || body.length > 200 || /[\u0001-\u001f\u007f<>]/.test(body)) return inputError({ field: "body", error: "문구는 1~200자이고 < > 를 쓸 수 없어요." });
   const up = await g.sb.from("app_texts").upsert({ key: RESUME_TEXT_KEY, body, updated_by: g.userId }, { onConflict: "key" }).select("key");
   if (up.error) return { message: dbError(up.error.message) };
   await audit(g, "app_texts", RESUME_TEXT_KEY, "update", { body });

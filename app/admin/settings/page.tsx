@@ -10,7 +10,7 @@ import { parseTable } from "@/lib/admin/table";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { formatKstShort } from "@/lib/time";
 import { addLegalVersion, answerTicket, deleteFaq, deleteProduct, saveFaq, saveProduct, saveText, setFaqPublished, setFlag, setProductPublished } from "@/app/actions/admin-settings";
-import { ActionButton, AdminForm } from "@/components/admin/controls";
+import { ActionButton, AdminForm, LiveRows } from "@/components/admin/controls";
 import { FaqFields, ProductFields, ShareRewardForm, type FaqRow, type ProductRow } from "@/components/admin/settings-forms";
 import { area, btn2, card, input, label, Notice, Page, PageHead, Pager } from "@/components/admin/ui";
 
@@ -52,18 +52,15 @@ export default async function AdminSettingsPage({ searchParams }: { searchParams
         <section className={card}><h2 className="mb-3 text-[16px] font-bold text-title">상품 더하기</h2>
           <AdminForm action={saveProduct} submit="더하기"><ProductFields idp="np" /></AdminForm></section>
         <section className={card}><h2 className="mb-3 text-[16px] font-bold text-title">상품 목록 ({rows.length})</h2>
-          {rows.length === 0 ? <p className="text-[13px]">아직 상품이 없어요.</p> : (
-            <ul className="divide-y divide-[#e8dfe3] border-y border-[#e8dfe3]">
-              {rows.map((p) => (
-                <li key={p.id} className="grid gap-3 py-4">
+          {rows.length === 0 && <p className="text-[13px]">아직 상품이 없어요.</p>}
+          <LiveRows className="divide-y divide-[#e8dfe3] border-y border-[#e8dfe3] empty:border-0" gone="상품을 지웠어요" added="방금 더했어요. 「게시」를 눌러야 앱에 나와요" rows={rows.map((p) => ({ id: p.id, name: p.name, node: (
+                <div className="grid gap-3 py-4">
                   <div className="flex flex-wrap items-center gap-3"><span className="text-[14px] font-medium text-title">{p.name}</span>{pill(p.is_published)}
                     <ActionButton action={setProductPublished} hidden={{ id: p.id, publish: p.is_published ? "0" : "1" }} label={p.is_published ? "숨기기" : "게시"} />
                     <ActionButton action={deleteProduct} hidden={{ id: p.id }} label="삭제" danger disabled={p.is_published} title={p.is_published ? "먼저 숨겨야 지울 수 있어요" : undefined} confirmText={`「${p.name}」을(를) 지울까요? 되돌릴 수 없어요.`} /></div>
                   <AdminForm action={saveProduct} submit="저장"><ProductFields p={p} idp={`p-${p.id}`} /></AdminForm>
-                </li>
-              ))}
-            </ul>
-          )}
+                </div>
+          ) }))} />
         </section>
       </Page>
     );
@@ -182,18 +179,15 @@ export default async function AdminSettingsPage({ searchParams }: { searchParams
         <Notice>자주 묻는 질문은 게시한 것만 앱에 나옵니다. 처음 더한 질문은 숨김이고, 숨긴 질문만 지울 수 있어요.</Notice>
         <section className={card}><h2 className="mb-3 text-[16px] font-bold text-title">질문 더하기</h2><AdminForm action={saveFaq} submit="더하기"><FaqFields idp="nf" /></AdminForm></section>
         <section className={card}><h2 className="mb-3 text-[16px] font-bold text-title">질문 목록 ({rows.length})</h2>
-          {rows.length === 0 ? <p className="text-[13px]">아직 질문이 없어요.</p> : (
-            <ul className="divide-y divide-[#e8dfe3] border-y border-[#e8dfe3]">
-              {rows.map((f) => (
-                <li key={f.id} className="grid gap-3 py-4">
+          {rows.length === 0 && <p className="text-[13px]">아직 질문이 없어요.</p>}
+          <LiveRows className="divide-y divide-[#e8dfe3] border-y border-[#e8dfe3] empty:border-0" gone="질문을 지웠어요" added="방금 더했어요. 「게시」를 눌러야 앱에 나와요" rows={rows.map((f) => ({ id: f.id, name: cut(f.question, 60), node: (
+                <div className="grid gap-3 py-4">
                   <div className="flex flex-wrap items-center gap-3"><span className="text-[14px] font-medium text-title">{cut(f.question, 60)}</span>{pill(f.is_published)}
                     <ActionButton action={setFaqPublished} hidden={{ id: f.id, publish: f.is_published ? "0" : "1" }} label={f.is_published ? "숨기기" : "게시"} />
                     <ActionButton action={deleteFaq} hidden={{ id: f.id }} label="삭제" danger disabled={f.is_published} title={f.is_published ? "먼저 숨겨야 지울 수 있어요" : undefined} confirmText="이 질문을 지울까요? 되돌릴 수 없어요." /></div>
                   <AdminForm action={saveFaq} submit="저장"><FaqFields f={f} idp={`f-${f.id}`} /></AdminForm>
-                </li>
-              ))}
-            </ul>
-          )}
+                </div>
+          ) }))} />
         </section>
       </Page>
     );

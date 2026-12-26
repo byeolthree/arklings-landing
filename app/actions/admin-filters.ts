@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { audit, dbError, gate, intOr, str, type AdminState } from "@/lib/admin/gate";
+import { audit, dbError, gate, inputError, intOr, str, type AdminState } from "@/lib/admin/gate";
 
 // A8 필터 항목 관리(장르·시대·나라). 모든 동작이 맨 위에서 gate()로 로그인·이메일 확인·운영자 여부를 다시 확인한다.
 const BAD = /[\u0001-\u001f\u007f<>]/;
@@ -28,14 +28,14 @@ export async function addTaxonomy(_p: AdminState, fd: FormData): Promise<AdminSt
   const name = str(fd, "name").trim();
   if (!KINDS.includes(kind)) return { message: "종류가 올바르지 않아요." };
   const bad = nameError(name);
-  if (bad) return { message: bad };
+  if (bad) return inputError({ field: "name", error: bad });
   const last = await g.sb.from("taxonomy_items").select("sort_order").eq("kind", kind).order("sort_order", { ascending: false }).limit(1);
   if (last.error) return { message: dbError(last.error.message) };
   const order = ((last.data?.[0] as { sort_order: number } | undefined)?.sort_order ?? 0) + 1;
   const ins = await g.sb.from("taxonomy_items").insert({ kind, name, sort_order: order }).select("id").single();
   if (ins.error || !ins.data) return { message: dbError(ins.error?.message ?? "") };
   await audit(g, "taxonomy_items", String(ins.data.id), "create", { kind, name });
-  return done(`「${name}」을(를) 더했어요.`);
+  return done(`「${name}」을(를) 더했어요. 지금부터 필터에 보여요.`);
 }
 
 // 이름·순서 저장. 이름이 바뀌면 SQL 함수가 쓰인 작품의 장르·시대도 함께 바꾸고 운영 기록도 스스로 남긴다.
@@ -47,8 +47,8 @@ export async function saveTaxonomy(_p: AdminState, fd: FormData): Promise<AdminS
   const order = intOr(fd, "sort_order", NaN);
   if (!Number.isInteger(id) || id < 1) return { message: "항목 번호가 올바르지 않아요." };
   const bad = nameError(name);
-  if (bad) return { message: bad };
-  if (!Number.isInteger(order) || order < 0 || order > 9999) return { message: "순서는 0~9999 사이 정수로 적어 주세요." };
+  if (bad) return inputError({ field: "name", error: bad });
+  if (!Number.isInteger(order) || order < 0 || order > 9999) return inputError({ field: "sort_order", error: "순서는 0~9999 사이 정수로 적어 주세요." });
   const cur = await g.sb.from("taxonomy_items").select("name, sort_order").eq("id", id).limit(1);
   const row = cur.data?.[0] as { name: string; sort_order: number } | undefined;
   if (cur.error || !row) return { message: "항목을 찾지 못했어요." };
@@ -97,19 +97,19 @@ export async function deleteTaxonomy(_p: AdminState, fd: FormData): Promise<Admi
   const del = await g.sb.from("taxonomy_items").delete().eq("id", id).select("id");
   if (del.error) return { message: dbError(del.error.message) };
   await audit(g, "taxonomy_items", String(id), "delete", { kind: row.kind, name: row.name });
-  return done("지웠어요.");
+  return done(row.kind === "genre" ? "장르를 지웠어요." : "시대를 지웠어요.");
 }
 
-function nationFields(fd: FormData): { value?: { name: string; lineage: string; tag_color: string | null; sort_order: number }; error?: string } {
+function nationFields(fd: FormData): { value?: { name: string; lineage: string; tag_color: string | null; sort_order: number }; error?: string; field?: string } {
   const name = str(fd, "name").trim();
   const lineage = str(fd, "lineage");
   const color = str(fd, "tag_color").trim();
   const order = intOr(fd, "sort_order", NaN);
   const bad = nameError(name);
-  if (bad) return { error: bad };
-  if (!LINEAGES.includes(lineage)) return { error: "계열을 골라 주세요." };
-  if (color && !/^#[0-9A-Fa-f]{6}$/.test(color)) return { error: "태그 색은 #A61E5C 같은 형식으로 적어 주세요." };
-  if (!Number.isInteger(order) || order < 0 || order > 9999) return { error: "순서는 0~9999 사이 정수로 적어 주세요." };
+  if (bad) return { field: "name", error: bad };
+  if (!LINEAGES.includes(lineage)) return { field: "lineage", error: "계열을 골라 주세요." };
+  if (color && !/^#[0-9A-Fa-f]{6}$/.test(color)) return { field: "tag_color", error: "태그 색은 #A61E5C 같은 형식으로 적어 주세요." };
+  if (!Number.isInteger(order) || order < 0 || order > 9999) return { field: "sort_order", error: "순서는 0~9999 사이 정수로 적어 주세요." };
   return { value: { name, lineage, tag_color: color || null, sort_order: order } };
 }
 
@@ -117,9 +117,9 @@ export async function addNation(_p: AdminState, fd: FormData): Promise<AdminStat
   const g = await gate();
   if ("error" in g) return { message: g.error };
   const code = str(fd, "code").trim();
-  if (!/^[a-z][a-z0-9_]{1,19}$/.test(code)) return { message: "코드는 영문 소문자로 시작하는 2~20자(영문·숫자·_)예요. 만든 뒤에는 바꿀 수 없어요." };
+  if (!/^[a-z][a-z0-9_]{1,19}$/.test(code)) return inputError({ field: "code", error: "코드는 영문 소문자로 시작하는 2~20자(영문·숫자·_)예요. 만든 뒤에는 바꿀 수 없어요." });
   const f = nationFields(fd);
-  if (!f.value) return { message: f.error };
+  if (!f.value) return inputError(f);
   const ins = await g.sb.from("nations").insert({ code, ...f.value }).select("id").single();
   if (ins.error || !ins.data) return { message: dbError(ins.error?.message ?? "") };
   await audit(g, "nations", String(ins.data.id), "create", { code, ...f.value });
@@ -132,7 +132,7 @@ export async function saveNation(_p: AdminState, fd: FormData): Promise<AdminSta
   if ("error" in g) return { message: g.error };
   const id = intOr(fd, "id");
   const f = nationFields(fd);
-  if (!f.value) return { message: f.error };
+  if (!f.value) return inputError(f);
   const up = await g.sb.from("nations").update(f.value).eq("id", id).select("id");
   if (up.error) return { message: dbError(up.error.message) };
   if (!up.data?.length) return { message: "나라를 찾지 못했어요." };
@@ -164,5 +164,5 @@ export async function deleteNation(_p: AdminState, fd: FormData): Promise<AdminS
   const del = await g.sb.from("nations").delete().eq("id", id).select("id");
   if (del.error) return { message: dbError(del.error.message) };
   await audit(g, "nations", String(id), "delete", { name: row.name });
-  return done("지웠어요.");
+  return done("나라를 지웠어요.");
 }

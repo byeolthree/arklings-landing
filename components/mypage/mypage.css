@@ -267,3 +267,13 @@
 .mp .we-main .we-pick.we-sub .opt[aria-pressed="true"], .mp .we-main.we-card .we-pick.we-sub .opt[aria-pressed="true"] { background: #fff; border-color: var(--teal); color: var(--teal); font-weight: 700; }
 /* 이미지 파일 고르기 칸(아직 파일 없음) 바탕을 문서·영상 파일 칸과 같은 흰색으로 (2026-11-14) */
 .mp .we-imgbox:not(:has(.we-imgchange)) { background: #fff; }
+
+/* 「공개 / 비공개」 고르기, 줄 아래 알림, 칸 아래 오류 */
+.mp .mp-pick { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
+.mp .mp-pick button { min-height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--body); font: inherit; font-size: 13px; cursor: pointer; }
+.mp .mp-pick button[aria-checked="true"] { background: var(--teal); color: #fff; font-weight: 700; }
+.mp .mp-pick button:disabled { cursor: default; opacity: .7; }
+.mp .mp-pick-note { font-size: 13px; font-weight: 700; color: #16794b; }
+.mp .pf-rownote { margin: 8px 0 0; font-weight: 700; }
+.mp .pf-no { margin-right: 6px; font-size: 14px; color: var(--title); }
+.mp .we-err { margin: 6px 0 0; font-size: 13px; font-weight: 700; line-height: 1.5; color: #c83a3a; overflow-wrap: anywhere; }

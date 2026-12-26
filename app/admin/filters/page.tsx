@@ -4,6 +4,7 @@ import { isAdminUser } from "@/lib/admin-collab";
 import { requireUser } from "@/lib/auth";
 import { createAuthClient } from "@/lib/supabase/server";
 import { dbError } from "@/lib/admin/gate";
+import { LiveRows } from "@/components/admin/controls";
 import { NationAdd, NationLine, TaxAdd, TaxLine, type NationRow, type TaxRow } from "@/components/admin/filters-forms";
 import { card, Notice, Page, PageHead } from "@/components/admin/ui";
 
@@ -44,19 +45,19 @@ export default async function AdminFiltersPage() {
       <section className={card} aria-labelledby="g-h">
         <h2 id="g-h" className="text-[16px] font-bold text-title">장르 ({genres.filter((g) => g.is_active).length}개 켜짐 · 권장 13개)</h2>
         <div className="mt-3"><TaxAdd kind="genre" noun="장르" /></div>
-        {genres.length === 0 ? <p className="mt-4 text-[13px]">아직 장르가 없어요. 위에서 하나씩 더해 주세요.</p> : <ul className="mt-3">{genres.map((r) => <TaxLine key={r.id} r={r} />)}</ul>}
+        {genres.length === 0 && <p className="mt-4 text-[13px]">아직 장르가 없어요. 위에서 하나씩 더해 주세요.</p>}<LiveRows className="mt-3" gone="장르를 지웠어요" added="지금부터 필터에 보여요" rows={genres.map((r) => ({ id: String(r.id), name: r.name, node: <TaxLine r={r} /> }))} />
       </section>
 
       <section className={card} aria-labelledby="n-h">
         <h2 id="n-h" className="text-[16px] font-bold text-title">나라 ({nations.filter((n) => n.is_active).length}개 켜짐)</h2>
         <div className="mt-3"><NationAdd /></div>
-        {nations.length === 0 ? <p className="mt-4 text-[13px]">나라가 없어요.</p> : <ul className="mt-3">{nations.map((r) => <NationLine key={r.id} r={r} />)}</ul>}
+        {nations.length === 0 && <p className="mt-4 text-[13px]">나라가 없어요.</p>}<LiveRows className="mt-3" gone="나라를 지웠어요" added="지금부터 필터에 보여요" rows={nations.map((r) => ({ id: String(r.id), name: r.name, node: <NationLine r={r} /> }))} />
       </section>
 
       <section className={card} aria-labelledby="e-h">
         <h2 id="e-h" className="text-[16px] font-bold text-title">시대 ({eras.filter((g) => g.is_active).length}개 켜짐 · 권장 6개)</h2>
         <div className="mt-3"><TaxAdd kind="era" noun="시대" /></div>
-        {eras.length === 0 ? <p className="mt-4 text-[13px]">아직 시대가 없어요. 위에서 하나씩 더해 주세요.</p> : <ul className="mt-3">{eras.map((r) => <TaxLine key={r.id} r={r} />)}</ul>}
+        {eras.length === 0 && <p className="mt-4 text-[13px]">아직 시대가 없어요. 위에서 하나씩 더해 주세요.</p>}<LiveRows className="mt-3" gone="시대를 지웠어요" added="지금부터 필터에 보여요" rows={eras.map((r) => ({ id: String(r.id), name: r.name, node: <TaxLine r={r} /> }))} />
       </section>
     </Page>
   );

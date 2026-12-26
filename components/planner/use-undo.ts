@@ -37,24 +37,26 @@ export function useUndo<T>(initial: T) {
 
   const undo = useCallback(() => {
     const prev = past.current.pop();
-    if (prev === undefined) return false;
-    future.current.push(ref.current);
+    if (prev === undefined) return null;
+    const from = ref.current;
+    future.current.push(from);
     ref.current = prev;
     last.current = { key: null, at: 0 };
     setPresent(prev);
     refreshFlags();
-    return true;
+    return { from, to: prev }; // 무엇이 바뀌었는지 화면이 말할 수 있게
   }, [refreshFlags]);
 
   const redo = useCallback(() => {
     const next = future.current.pop();
-    if (next === undefined) return false;
-    past.current.push(ref.current);
+    if (next === undefined) return null;
+    const from = ref.current;
+    past.current.push(from);
     ref.current = next;
     last.current = { key: null, at: 0 };
     setPresent(next);
     refreshFlags();
-    return true;
+    return { from, to: next };
   }, [refreshFlags]);
 
   return {

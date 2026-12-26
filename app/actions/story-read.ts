@@ -35,3 +35,28 @@ export async function saveReadingProgress(episodeId: string, maxParagraph: numbe
     return { ok: false };
   }
 }
+
+export type RecommendResult = { ok: true } | { ok: false; reason: "login_required" | "email_required" | "not_viewed" | "no_credit" | "failed" };
+
+// 읽기 화면의 「추천」: 내 크레딧 1을 이 작품에 쓴다. 잔액과 「본 작품인지」는 DB 함수 recommend_work(0040)가 확인한다.
+// 무료 회차는 읽는 중이라도 여는 기록이 아직 없을 수 있어 open_episode를 먼저 부른다.
+export async function recommendWork(workId: string, episodeId: string): Promise<RecommendResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, reason: "login_required" };
+  if (!isConfirmed(user)) return { ok: false, reason: "email_required" };
+  if (!isUuid(workId) || !isUuid(episodeId)) return { ok: false, reason: "failed" };
+  try {
+    const sb = await createAuthClient();
+    const ep = await sb.from("story_episodes").select("access").eq("id", episodeId).eq("work_id", workId).eq("is_published", true).limit(1);
+    if (ep.error || !ep.data?.[0]) return { ok: false, reason: "failed" };
+    if (ep.data[0].access === "free") await sb.rpc("open_episode", { p_episode_id: episodeId, p_platform: "web" });
+    const { data, error } = await sb.rpc("recommend_work", { p_work_id: workId, p_amount: 1, p_episode_id: episodeId, p_platform: "web" });
+    const r = data as { ok?: boolean; reason?: string } | null;
+    if (error || !r) return { ok: false, reason: "failed" };
+    if (r.ok) return { ok: true };
+    const known = ["login_required", "email_required", "not_viewed", "no_credit"] as const;
+    return { ok: false, reason: known.find((k) => k === r.reason) ?? "failed" };
+  } catch {
+    return { ok: false, reason: "failed" };
+  }
+}

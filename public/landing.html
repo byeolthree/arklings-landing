@@ -922,7 +922,7 @@
   .nav-wrap { position: relative; display: inline-flex; }
   .nav-wrap[hidden] { display: none; }
   .nav-drop { position: absolute; z-index: 60; right: 0; top: calc(100% + 9px); width: 190px; box-sizing: border-box; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.08); }
-  .nav-drop[hidden] { display: none; }
+  .nav-drop[hidden], .nav-drop a[hidden] { display: none; }
   .nav-drop a { display: flex; align-items: center; box-sizing: border-box; height: 41px; padding: 0 14px; font-size: 14px; color: var(--title); text-decoration: none; border-radius: 8px; }
   .nav-drop a:hover { background: var(--tint); }
   .nav-drop::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
@@ -1127,9 +1127,9 @@
       <span class="nav-icons">
         <a class="nav-ico fill nav-out" id="navCta" href="/planner" aria-label="기획안 만들기" data-tip="기획안 만들기"><span class="arrow" aria-hidden="true">→</span></a>
         <a class="nav-ico nav-out" id="navCollab" href="/collab/new" aria-label="협업 문의" data-tip="협업 문의"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg></a>
-        <span class="nav-wrap" data-dd id="plusWrap" hidden><a class="nav-ico fill" id="navPlus" href="/login" aria-haspopup="menu" aria-expanded="false" aria-label="등록하기(로그인이 필요해요)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></a><div class="nav-drop" id="plusDrop" role="menu" aria-label="등록할 곳" hidden><span>킹덤</span><span>스튜디오</span><a role="menuitem" href="/portfolio/new">크리에이터</a><a role="menuitem" href="/library">라이브러리</a></div></span>
+        <span class="nav-wrap" data-dd id="plusWrap" hidden><a class="nav-ico fill" id="navPlus" href="/login" aria-haspopup="menu" aria-expanded="false" aria-label="등록하기(로그인이 필요해요)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></a><div class="nav-drop" id="plusDrop" role="menu" aria-label="등록할 곳" hidden><a role="menuitem" href="/kingdom/write">킹덤 글쓰기</a><a role="menuitem" href="/studio/works/new" hidden>작품 올리기</a><a role="menuitem" href="/portfolio/new">크리에이터</a><a role="menuitem" href="/library">라이브러리</a></div></span>
         <span class="nav-wrap" data-dd><a class="nav-ico" id="navAuth" href="/login" aria-haspopup="menu" aria-expanded="false" aria-label="로그인·회원가입"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></a><div class="nav-drop" id="navDrop" role="menu" hidden><div id="dropIn"><a role="menuitem" href="/mypage">기본 정보</a><a role="menuitem" href="/portfolio/new?step=profile">프로필 등록</a><a role="menuitem" href="/portfolio/new">포트폴리오 등록</a><a role="menuitem" href="/studio" id="navStudio" hidden>내 작품</a><a role="menuitem" href="/mypage/collab">협업 신청</a><a role="menuitem" href="/admin" id="navAdmin" hidden>운영자</a><hr><form method="post" action="/auth/signout"><button type="submit" role="menuitem">로그아웃</button></form></div><div id="dropOut" hidden><a role="menuitem" href="/login">로그인</a><a role="menuitem" href="/signup">회원가입</a></div></div></span>
-        <span class="nav-wrap" data-dd id="bellWrap" hidden><a class="nav-ico" id="navBell" href="/collab" aria-haspopup="menu" aria-expanded="false" aria-label="알림"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span class="nav-badge" id="navBadge" hidden></span></a><div class="nav-drop nav-drop-bell" id="bellDrop" role="menu" aria-label="알림" hidden></div></span>
+        <span class="nav-wrap" data-dd id="bellWrap" hidden><a class="nav-ico" id="navBell" href="/notifications" aria-haspopup="menu" aria-expanded="false" aria-label="알림"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span class="nav-badge" id="navBadge" hidden></span></a><div class="nav-drop nav-drop-bell" id="bellDrop" role="menu" aria-label="알림" hidden></div></span>
       </span>
     </div>
   </div>
@@ -1493,7 +1493,7 @@
       <p>한국 신화·고대사 기반 IP 스튜디오. 다양한 창작자가 함께 고유 세계관을 만들어갑니다.</p>
       <p>© 2026 Arklings. All rights reserved.</p>
     </div>
-    <div class="links"><span>이용약관</span><a href="/privacy">개인정보처리방침</a><span>hello@arklings.kr</span></div>
+    <div class="links"><span>이용약관 (준비 중)</span><a href="/privacy">개인정보처리방침</a><span>hello@arklings.kr</span></div>
   </div>
 </footer>
 
@@ -1707,9 +1707,9 @@
     x.t.addEventListener("click", function (e) {
       if (!enabled()) return;
       e.preventDefault();
-      /* 마우스 화면: 사람 아이콘은 마이페이지, 종 아이콘은 협업 신청으로 바로 간다(다른 페이지 아이콘과 같게). 터치 화면은 드롭다운을 연다 */
+      /* 마우스 화면: 사람 아이콘은 마이페이지, 종 아이콘은 알림 목록으로 바로 간다(다른 페이지 아이콘과 같게). 터치 화면은 드롭다운을 연다 */
       if (canHover && x.t === a) { location.href = "/mypage"; return; }
-      if (canHover && x.t === bell) { location.href = "/mypage/collab"; return; }
+      if (canHover && x.t === bell) { location.href = "/notifications"; return; }
       closeAll(w);
       setOpen(w, canHover ? true : x.p.hidden);
     });
@@ -1725,7 +1725,7 @@
     box.textContent = "";
     var ttl = document.createElement("p"); ttl.className = "ttl"; ttl.textContent = "알림"; box.appendChild(ttl);
     var list = d && Array.isArray(d.notices) ? d.notices : [];
-    if (!list.length) { var em = document.createElement("p"); em.className = "empty"; em.textContent = "새 협업 신청이 없어요."; box.appendChild(em); }
+    if (!list.length) { var em = document.createElement("p"); em.className = "empty"; em.textContent = d && d.unread > 0 ? "읽지 않은 알림이 " + d.unread + "개 있어요." : "새 알림이 없어요."; box.appendChild(em); }
     else {
       var ul = document.createElement("ul");
       list.forEach(function (it) {
@@ -1738,7 +1738,7 @@
       });
       box.appendChild(ul);
     }
-    var noti = document.createElement("a"); noti.className = "all"; noti.setAttribute("role", "menuitem"); noti.href = "/notifications"; noti.textContent = d && d.unread > 0 ? "읽지 않은 알림 " + d.unread + "개 보기" : "알림 보기"; box.appendChild(noti);
+    var noti = document.createElement("a"); noti.className = "all"; noti.setAttribute("role", "menuitem"); noti.href = "/notifications"; noti.textContent = "알림 목록 보기"; box.appendChild(noti);
     var all = document.createElement("a"); all.className = "all"; all.setAttribute("role", "menuitem"); all.href = "/collab"; all.textContent = "받은 협업 신청 모두 보기"; box.appendChild(all);
   }
   function show(d) {

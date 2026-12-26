@@ -8,7 +8,7 @@ import { useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 // - 줄과 줄 사이 틈에 놓아도 된다(목록 전체가 놓는 자리).
 // - 키보드: 손잡이에서 위·아래 화살표로 한 칸씩 옮기고 바로 저장한다.
 // ids는 지금 화면에 그릴 순서(서버 순서)다. ids가 바뀌면(저장 뒤 새로 불러오면) 그 순서를 따른다.
-export function useLiveReorder(ids: string[], save: (next: string[]) => Promise<boolean> | boolean) {
+export function useLiveReorder(ids: string[], save: (next: string[], moved: string) => Promise<boolean> | boolean) {
   const key = ids.join("|");
   // 바꾼 순서는 그때의 서버 순서(base)와 함께 둔다. 서버 순서가 달라지면 바꾼 순서는 버리고 서버 순서를 따른다.
   const [moved, setMoved] = useState<{ base: string; ids: string[] } | null>(null);
@@ -28,7 +28,7 @@ export function useLiveReorder(ids: string[], save: (next: string[]) => Promise<
     setOrder(next);
   }
 
-  async function commit() {
+  async function commit(id: string | null = dragId.current) {
     const next = live.current;
     dragId.current = null;
     setDragging(null);
@@ -37,7 +37,7 @@ export function useLiveReorder(ids: string[], save: (next: string[]) => Promise<
       setOrder(null);
       return;
     }
-    const ok = await save(next);
+    const ok = await save(next, id ?? "");
     if (!ok) {
       live.current = null;
       setOrder(null);
@@ -78,7 +78,7 @@ export function useLiveReorder(ids: string[], save: (next: string[]) => Promise<
       e.preventDefault();
       live.current = shown.slice();
       place(id, shown.indexOf(id) + (e.key === "ArrowUp" ? -1 : 1));
-      void commit();
+      void commit(id);
     },
   });
 

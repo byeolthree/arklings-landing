@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { uploadStoryCover } from "@/app/actions/story-cover";
 import { distribute } from "@/lib/marketing/distribute";
 import { CHANNELS } from "@/lib/marketing/types";
@@ -11,7 +11,7 @@ import { studioDbError, studioGate, type StudioGate } from "@/lib/studio";
 
 // 창작자가 자기 작품과 회차를 직접 올리고 고치는 서버 동작. 맨 위에서 studioGate()로 로그인·이메일 확인·공인 여부를 다시 보고,
 // 내 작품인지·운영자의 승인을 받았는지는 DB 규칙(0060)이 막는다. 서버 전용 열쇠는 쓰지 않는다.
-export type WorkState = { ok?: boolean; message?: string; errors?: Errors };
+export type WorkState = { ok?: boolean; message?: string; errors?: Errors; id?: string; no?: number };
 
 const s = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? (fd.get(k) as string) : "");
 const refresh = (id: string) => {
@@ -48,8 +48,9 @@ export async function saveWork(_p: WorkState, fd: FormData): Promise<WorkState> 
   refresh(work);
   if (cover && id) return { message: `소개는 저장했어요. ${cover}` };
   if (cover) redirect(`/studio/works/${work}?cover=fail`);
-  if (s(fd, "do") === "next") redirect(`/studio/works/${work}/episode`);
-  if (!id) redirect(`/studio?work=${work}`);
+  // 「새 작품」 화면을 남기지 않는다. 1화를 쓰다가 뒤로 가면 작품 화면이 나와야 한다
+  if (s(fd, "do") === "next") redirect(`/studio/works/${work}/episode`, RedirectType.replace);
+  if (!id) redirect(`/studio?work=${work}&made=1`);
   return { ok: true, message: "저장했어요." };
 }
 
@@ -96,7 +97,7 @@ export async function saveStudioEpisode(_p: WorkState, fd: FormData): Promise<Wo
     if (r.error) return { message: studioDbError(r.error.message) };
     if (!r.data?.length) return { message: "회차를 찾지 못했어요." };
     refresh(work);
-    return { ok: true, message: "이 회차를 비공개로 바꿨어요." };
+    return { ok: true, message: "비공개로 바꿨어요. 독자에게 안 보여요." };
   }
 
   if (act === "cancel") {
@@ -125,8 +126,9 @@ export async function saveStudioEpisode(_p: WorkState, fd: FormData): Promise<Wo
   const parsed = parseEpisode(fd);
   const list = splitParagraphs(s(fd, "body"));
   const errors: Errors = { ...parsed.errors };
+  if (/[<>]/.test(s(fd, "title"))) errors.title = "< > 기호는 쓸 수 없어요. 지우고 다시 저장해 주세요.";
   const bad = list.length || act === "publish" || live ? checkParagraphs(list) : null;
-  if (bad) errors.body = bad.replace("문단을 한 개 이상", "본문을");
+  if (bad) errors.body = /[<>]/.test(s(fd, "body")) ? `${list.findIndex((p) => /[<>]/.test(p)) + 1}번째 문단에 < > 기호가 있어요. < > 기호는 쓸 수 없어요.` : bad.replace("문단을 한 개 이상", "본문을");
   if (!parsed.value || Object.keys(errors).length) return { errors, message: "빨간 글자가 있는 칸을 고쳐 주세요." };
 
   // 공개된 회차는 고친 글을 따로 두고 승인을 받은 뒤에 바꾼다. 그동안 독자는 전에 승인한 글을 본다(운영자의 자기 작품은 바로 바뀐다)
@@ -161,15 +163,17 @@ export async function saveStudioEpisode(_p: WorkState, fd: FormData): Promise<Wo
 
   if (act !== "publish") {
     refresh(work);
-    if (!id) redirect(`/studio/works/${work}/episode?ep=${ep.id}&saved=1`);
-    return { ok: true, message: ep.is_published ? "고친 것을 저장했어요. 독자에게 바로 보여요." : "임시저장했어요." };
+    return { ok: true, id: ep.id, no, message: ep.is_published ? "고친 것을 저장했어요. 독자에게 바로 보여요." : "임시저장했어요." };
   }
 
   // 승인 신청. 작품이 아직 승인 전이면 작품도 함께 신청된다(0060 story_request_review)
   const p = await g.sb.rpc("story_request_review", { p_episode: ep.id });
   if (p.error) return stop(studioDbError(p.error.message));
   const channels = CHANNELS.filter((c) => fd.getAll("channel").includes(c));
-  if (channels.length) await distribute(g, { episode: ep.id }, channels, { upto: 10 }); // 각색하지 못해도 회차는 이미 저장됐고, 배포함에서 다시 각색할 수 있다
+  // 이미 있는 채널 글(창작자가 고쳐 둔 글)은 덮어쓰지 않는다. 새로 만드는 일은 배포함에서 물어본 뒤에만 한다
+  const made = channels.length ? await distribute(g, { episode: ep.id }, channels, { upto: 10, keep: true }) : null; // 각색하지 못해도 회차는 이미 저장됐고, 배포함에서 다시 각색할 수 있다
   refresh(work);
-  redirect(channels.length ? `/studio/outbox?work=${work}&ep=${ep.id}` : `/studio?work=${work}`);
+  const now = await g.sb.from("story_episodes").select("is_published").eq("id", ep.id).limit(1);
+  const q = `work=${work}&ep=${ep.id}&done=${now.data?.[0]?.is_published ? "open" : "ask"}`;
+  redirect(channels.length ? `/studio/outbox?${q}${made && "skipped" in made && made.skipped ? "&kept=1" : ""}` : `/studio?${q}`);
 }

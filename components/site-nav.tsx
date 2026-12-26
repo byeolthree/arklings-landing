@@ -18,14 +18,11 @@ const MENU: { label: string; href?: string; plain?: boolean }[] = [
 
 // ＋ 드롭다운 줄. 스토리 줄은 공인한 크리에이터에게만 보인다(0060).
 const PLUS_ITEMS: { label: string; href: string }[] = [
-  { label: "스토리", href: "/studio/works/new" },
+  { label: "작품 올리기", href: "/studio/works/new" },
   { label: "크리에이터", href: "/portfolio/new" },
   { label: "라이브러리", href: "/library#ai-q" },
-  { label: "킹덤", href: "/kingdom/write" },
+  { label: "킹덤 글쓰기", href: "/kingdom/write" },
 ];
-
-// ＋가 가는 곳: 메뉴에서 맨 위에 있는 화면. 지금은 크리에이터(/creators)다.
-const PLUS_HREF = "/creators";
 
 export type NavNotice = { id: string; text: string; when: string };
 
@@ -51,7 +48,7 @@ const BellIcon = () => (
 );
 
 // 로그인하면 아이콘 셋(＋ · 사람 · 종), 아니면 ＋와 사람 둘. 종의 개수와 목록은 서버가 읽은 새 협업 신청(SiteHeader)이다.
-export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, notices, isAdmin = false, isCreator = false, plusHref }: { loggedIn: boolean; userId?: string; newCount: number | null; unreadNotifications?: number; notices: NavNotice[]; isAdmin?: boolean; isCreator?: boolean; plusHref?: string }) {
+export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, notices, isAdmin = false, isCreator = false }: { loggedIn: boolean; userId?: string; newCount: number | null; unreadNotifications?: number; notices: NavNotice[]; isAdmin?: boolean; isCreator?: boolean }) {
   const [open, setOpen] = useState(false);
   const [drop, setDrop] = useState<Drop>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -147,7 +144,7 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
     },
   });
   const shut = () => setDrop(null);
-  // 사람·종 아이콘은 링크다. 마우스 화면에서는 누르면 드롭다운 맨 위 메뉴로 이동하고, 터치 화면에서는 누르면 드롭다운을 열고 닫는다.
+  // 사람·종 아이콘은 링크다. 마우스 화면에서는 누르면 마이페이지·알림 목록으로 이동하고, 터치 화면에서는 누르면 드롭다운을 열고 닫는다.
   const iconClick = (e: React.MouseEvent, d: Exclude<Drop, null>) => {
     if (canHover()) {
       shut();
@@ -191,12 +188,12 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
         </nav>
 
         <div className="lk-nav-right lk-icons">
-          {/* ＋ : 로그인했을 때만. 마우스를 올리면 등록할 곳 드롭다운이 열리고, 누르면 내 크리에이터 상세(프로필 편집·포트폴리오 등록 버튼이 있는 화면, 프로필이 없으면 프로필 등록)로 간다. 내 것을 더하는 동작이라서다(2026-11-13) */}
+          {/* ＋ : 로그인했을 때만. 올리거나 누르면 무엇을 등록할지 고르는 메뉴가 열린다(2026-12-26) */}
           {isIn && (
             <div className="lk-ico-wrap" {...hv("plus")}>
-              <Link href={plusHref ?? PLUS_HREF} className="lk-ico lk-ico-fill" aria-label="등록하기" aria-haspopup="menu" aria-expanded={drop === "plus"} onClick={(e) => iconClick(e, "plus")}>
+              <button type="button" className="lk-ico lk-ico-fill" aria-label="등록하기" aria-haspopup="menu" aria-expanded={drop === "plus"} onClick={() => (canHover() ? setDrop("plus") : toggleDrop("plus"))}>
                 <PlusIcon />
-              </Link>
+              </button>
               {drop === "plus" && (
                 <div className="lk-drop" role="menu" aria-label="등록할 곳">
                   {PLUS_ITEMS.filter((m) => isCreator || !m.href.startsWith("/studio")).map((m) => (
@@ -261,10 +258,10 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
             )}
           </div>
 
-          {/* 종 : 로그인했을 때만. 새 협업 신청 알림 */}
+          {/* 종 : 로그인했을 때만. 누르면 알림 목록 */}
           {isIn && (
             <div className="lk-ico-wrap" {...hv("bell")}>
-              <Link href="/mypage/collab" className="lk-ico" aria-label={newCount ? `알림 ${newCount}개` : "알림"} aria-haspopup="menu" aria-expanded={drop === "bell"} onClick={(e) => iconClick(e, "bell")}>
+              <Link href="/notifications" className="lk-ico" aria-label={newCount ? `알림 ${newCount}개` : "알림"} aria-haspopup="menu" aria-expanded={drop === "bell"} onClick={(e) => iconClick(e, "bell")}>
                 <BellIcon />
                 {newCount ? (
                   <span className="lk-badge" aria-hidden="true">
@@ -275,9 +272,9 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
               {drop === "bell" && (
                 <div className="lk-drop lk-drop-bell" role="menu" aria-label="알림">
                   <p className="lk-drop-title">알림</p>
-                  {notices.length === 0 && <p className="lk-drop-empty">새 협업 신청이 없어요.</p>}
+                  {notices.length === 0 && <p className="lk-drop-empty">{unreadNotifications > 0 ? `읽지 않은 알림이 ${unreadNotifications}개 있어요.` : "새 알림이 없어요."}</p>}
                   <Link role="menuitem" className="lk-drop-all" href="/notifications" onClick={shut}>
-                    {unreadNotifications > 0 ? `읽지 않은 알림 ${unreadNotifications}개 보기` : "알림 보기"}
+                    알림 목록 보기
                   </Link>
                   <ul>
                     {notices.map((n) => (

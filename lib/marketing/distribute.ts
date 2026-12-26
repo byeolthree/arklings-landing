@@ -25,7 +25,8 @@ export type From = { episode?: string; work?: string; demand?: string };
 export type Distributed = { made: number; failed: Channel[]; why?: AiFailCode; skipped: number } | { missing: "source" | "text" | "ai" | "limit" } | { db: string };
 
 // 아직 안 올린 판이 있으면 새로 각색해 고치고, 이미 올린 판과 올리는 중인 판은 건드리지 않는다. again이면 이미 올린 채널에도 한 번 더 만든다.
-export async function distribute(g: StudioGate, from: From, channels: readonly Channel[], { upto, again = false }: { upto?: number; again?: boolean } = {}): Promise<Distributed> {
+// keep이면 글이 하나라도 있는 채널은 건드리지 않는다(회차를 공개할 때 창작자가 고쳐 둔 글이 사라지지 않게).
+export async function distribute(g: StudioGate, from: From, channels: readonly Channel[], { upto, again = false, keep = false }: { upto?: number; again?: boolean; keep?: boolean } = {}): Promise<Distributed> {
   let s;
   try {
     s = await loadSource(g.sb, from, g.userId);
@@ -49,6 +50,7 @@ export async function distribute(g: StudioGate, from: From, channels: readonly C
 
   const todo = channels.flatMap((ch) => {
     const mine = rows.filter((r) => r.channel === ch);
+    if (keep && mine.length) return [];
     const ready = mine.find((r) => r.status === "ready");
     if (ready ? ready.pub_state === "sending" || ready.pub_state === "queued" || ready.pub_ids.length > 0 || !!ready.pub_container : !again && mine.length > 0) return [];
     return [{ ch, ready: ready?.id }];

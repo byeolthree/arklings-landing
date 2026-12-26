@@ -6,6 +6,9 @@ import { createAuthClient } from "@/lib/supabase/server";
 
 export type AdminSb = Awaited<ReturnType<typeof createAuthClient>>;
 export type AdminState = { ok?: boolean; message?: string; errors?: Record<string, string> };
+// 칸 검사에서 걸린 것을 화면에 돌려줄 때: 어느 칸인지 알면 그 칸 아래에 이유를 보여 준다
+export const inputError = (r: { error?: string; field?: string }): AdminState =>
+  r.error && r.field ? { message: "빨간 글자가 있는 칸을 고쳐 주세요.", errors: { [r.field]: r.error } } : { message: r.error ?? "입력을 확인해 주세요." };
 export type Gate = { sb: AdminSb; userId: string } | { error: string };
 
 export async function gate(): Promise<Gate> {

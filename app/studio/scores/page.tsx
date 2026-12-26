@@ -126,7 +126,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
                 const v = metricRate(r, m);
                 return (
                   <div className="mk-goal" key={m} title={METRIC_MEANING[m]}>
-                    <span className="f jb ac"><span className="sm">{METRIC_LABEL[m]}</span><b style={{ fontSize: 16 }}>{rateText(v)}</b></span>
+                    <span className="f jb ac"><span className="sm">{METRIC_LABEL[m]}</span><span><b style={{ fontSize: 16 }}>{rateText(v)}</b>{goals[m] && <b className="sm" style={{ marginLeft: 8, color: "#ffd98a" }}>목표 {goals[m]}%</b>}</span></span>
                     <span className="bar"><i style={{ width: `${v?.enough ? v.pct : 0}%`, background: goals[m] && v?.enough && v.pct! < goals[m]! ? "var(--gold)" : "#d2528a" }} />{goals[m] && <em style={{ left: `calc(${Math.min(100, goals[m]!)}% - 1px)` }} />}</span>
                     <span className="xs">{METRIC_MEANING[m]}</span>
                   </div>

@@ -25,6 +25,9 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
   const works = uniq(all(sp.work));
   const viewer = await getCurrentUser();
   const r = await loadKingdom({ q, nations, genres, works });
+  const posted = first(sp.posted); // 방금 올린 내 글은 맨 위에 두고 알려 준다
+  if (r.ok) r.data.posts.sort((a, b) => Number(b.id === posted) - Number(a.id === posted));
+  const mineUp = r.ok && r.data.posts[0]?.id === posted && r.data.posts[0].authorId === viewer?.id;
   const hasCond = Boolean(q) || nations.length + genres.length + works.length > 0;
   // 주소 만들기: 조건 하나를 뺀 주소
   const hrefWithout = (drop: { nation?: number; genre?: string; work?: string }) => {
@@ -97,6 +100,7 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
               </section>
             </aside>
             <div className="kd-feed">
+              {mineUp && <p role="status" className="kd-posted"><b>글을 올렸어요.</b> 아래 맨 위에 있는 글이에요.</p>}
               {hasCond && (
                 <p style={{ margin: "0 0 14px", fontSize: 13, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
                   <b style={{ color: "#2a2025" }}>고른 조건</b>
@@ -118,7 +122,7 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
               ) : (
                 <div className="kd-panel">
                   {r.data.posts.map((p) => (
-                    <FeedPost key={p.id} p={p} viewerId={viewer?.id ?? null} />
+                    <FeedPost key={p.id} p={p} viewerId={viewer?.id ?? null} fresh={mineUp && p.id === posted} />
                   ))}
                 </div>
               )}

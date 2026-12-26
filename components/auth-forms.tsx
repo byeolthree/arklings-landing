@@ -186,13 +186,14 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(signIn, {});
   const e = state.errors ?? {};
   const v = state.values ?? {};
-  const popupLines = [e.email, e.password, state.message].filter((x): x is string => Boolean(x));
   const remembered = useStoredValue(REMEMBER_EMAIL_KEY);
-  const [shown, setShown] = useState<{ state: AuthFormState | null; n: number }>({ state: null, n: 0 });
+  // 빈칸·잘못 적은 칸은 그 칸 아래에 한 번에 적고, 칸이 아닌 문제(비밀번호 불일치·연결 등)만 팝업으로 한 번 띄운다.
+  const [closed, setClosed] = useState<AuthFormState | null>(null);
+  const back = /^\/stories\/[0-9a-f-]{36}\/read\/(\d+)$/i.exec(returnTo)?.[1];
 
   return (
     <PaperCard>
-      <CardHeading title="로그인" />
+      <CardHeading title="로그인" lines={back ? [`로그인하면 ${back}화로 돌아가요.`] : undefined} />
       <form
         action={action}
         noValidate
@@ -208,7 +209,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
         }}
       >
         <input type="hidden" name="next" value={returnTo} />
-        <FormField id="login-email" label="이메일">
+        <FormField id="login-email" label="이메일" error={e.email}>
           <input
             id="login-email"
             name="email"
@@ -222,7 +223,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
             className={authInputCls}
           />
         </FormField>
-        <FormField id="login-password" label="비밀번호">
+        <FormField id="login-password" label="비밀번호" error={e.password}>
           <input
             id="login-password"
             name="password"
@@ -263,11 +264,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
         </Link>
       </p>
       <SocialButtons returnTo={returnTo} actionLabel="로그인" />
-      {popupLines[shown.state === state ? shown.n : 0] !== undefined && (
-        <AlertPopup key={shown.n} onClose={() => setShown({ state, n: (shown.state === state ? shown.n : 0) + 1 })}>
-          {popupLines[shown.state === state ? shown.n : 0]}
-        </AlertPopup>
-      )}
+      {state.message && closed !== state && <AlertPopup onClose={() => setClosed(state)}>{state.message}</AlertPopup>}
     </PaperCard>
   );
 }

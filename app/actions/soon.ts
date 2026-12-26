@@ -15,7 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createAuthClient } from "@/lib/supabase/server";
 
 // 작품 소개 페이지(/soon)의 방문자 동작. 로그인 없이 누구나 누르는 입구라 값을 모두 다시 확인한다.
-export type SoonState = { ok?: boolean; on?: boolean; message?: string };
+export type SoonState = { ok?: boolean; on?: boolean; message?: string; errors?: Record<string, string> };
 const str = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? (fd.get(k) as string) : "");
 const FAIL: SoonState = { message: "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
 
@@ -29,15 +29,22 @@ async function visitor(): Promise<string> {
   return id;
 }
 
+// 만든 사람과 운영자가 누른 관심은 DB가 세지 않는다(0060 mkt_set_interest). 눌러도 숫자가 그대로인 까닭을 알려 주려고 같은 기준으로 본다
+async function uncounted(sb: Awaited<ReturnType<typeof createAuthClient>>, id: string): Promise<boolean> {
+  const [admin, own] = await Promise.all([sb.rpc("app_is_admin"), sb.from("mkt_demands").select("id").eq("id", id).limit(1)]);
+  return admin.data === true || !!own.data?.length;
+}
+
 export async function setInterest(_p: SoonState, fd: FormData): Promise<SoonState> {
   const id = str(fd, "id");
   const on = str(fd, "on") === "1";
   if (!isUuid(id)) return FAIL;
   try {
-    const r = await (await createAuthClient()).rpc("mkt_set_interest", { p_id: id, p_anon: await visitor(), p_on: on });
+    const sb = await createAuthClient();
+    const r = await sb.rpc("mkt_set_interest", { p_id: id, p_anon: await visitor(), p_on: on });
     if (r.error) return { ...FAIL, on: !on };
     if (r.data !== on) return { on: false, message: "지금은 표시를 받지 않아요." };
-    return { ok: true, on, message: on ? "관심을 표시했어요" : "관심 표시를 지웠어요" };
+    return { ok: true, on, message: on ? ((await uncounted(sb, id)) ? "내가 만든 소개라 내 관심은 세지 않아요" : "관심을 표시했어요") : "관심 표시를 지웠어요" };
   } catch {
     return { ...FAIL, on: !on };
   }

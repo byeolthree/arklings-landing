@@ -28,10 +28,11 @@ export default async function ReadPage({ params }: { params: Params }) {
   if (!r.ok) return <div className="sk"><div className="sk-main" style={{ paddingTop: 80 }}><LoadError message={r.message} /></div></div>;
   if (!r.data) notFound();
   const d = r.data;
-  const [user, products] = await Promise.all([getCurrentUser(), d.locked ? loadPassProducts() : Promise.resolve(null)]);
+  const [user, products] = await Promise.all([getCurrentUser(), d.locked || d.nextEpisodes.some((e) => !e.open) ? loadPassProducts() : Promise.resolve(null)]);
   return (
     <>
     {!d.locked && d.paragraphs.length > 0 && <TrackReading workId={d.work.id} episodeId={d.episode.id} paragraphs={d.episode.paragraph_count} />}
+    {!d.work.isPublished && <p role="status" style={{ margin: 0, padding: "12px 16px", background: "#2a2025", color: "#fff", fontSize: 14, fontWeight: 700, textAlign: "center" }}>숨긴 작품 · 나에게만 보여요</p>}
     <Reader
       workId={d.work.id}
       workTitle={d.work.title}
@@ -42,10 +43,11 @@ export default async function ReadPage({ params }: { params: Params }) {
       dateText={d.episode.published_at ? formatKstDate(d.episode.published_at) : ""}
       paragraphs={d.paragraphs}
       locked={d.locked}
-      noticeKind={d.locked ? (user ? "ticket" : "login") : null}
+      lockedKind={user ? "ticket" : "login"}
+      loggedIn={!!user}
+      creditTotal={d.work.creditTotal}
       products={products}
       prevNo={d.prevNo}
-      nextNo={d.nextNo}
       nextEpisodes={d.nextEpisodes}
       canSave={!!user && isConfirmed(user) && !d.locked && d.paragraphs.length > 0}
     />

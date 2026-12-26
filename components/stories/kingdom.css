@@ -213,3 +213,7 @@
   .ks-grid2,.ks-grid3{grid-template-columns:1fr}
   .ks-cols{column-count:1}
 }
+
+.kd-cm .kd-undo{color:#2a2025;font-weight:700}.kd-cm .kd-undo button{color:#1f5a66;font-weight:700;text-decoration:underline}
+.kd-posted{margin:0 0 14px;padding:14px 18px;border-radius:16px;border:1px solid #1f5a66;background:#e3edef;color:#2a2025;font-size:15px}
+.kd-post.new{border-radius:16px}

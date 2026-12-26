@@ -36,37 +36,37 @@ function kst(v: string): string | null | undefined {
   return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
 }
 
-export function parseBanner(get: Get): { value?: BannerValue; error?: string } {
+export function parseBanner(get: Get): { value?: BannerValue; error?: string; field?: string } {
   const kind = get("kind") as BannerKind;
   if (!BANNER_KINDS.includes(kind)) return { error: "종류가 올바르지 않아요." };
   const title = get("title").trim();
   const summary = get("summary").trim();
   const body = get("body").trim();
-  if (title.length < 1 || title.length > 80 || BAD.test(title)) return { error: kind === "interview" ? "크리에이터 이름은 1~80자이고 < > 를 쓸 수 없어요." : "제목은 1~80자이고 < > 를 쓸 수 없어요." };
-  if (summary.length > 200 || BAD.test(summary)) return { error: "한 줄 설명은 200자 이하이고 < > 를 쓸 수 없어요." };
-  if (body.length > 5000 || BAD_BODY.test(body)) return { error: "본문은 5000자 이하이고 < > 를 쓸 수 없어요." };
+  if (title.length < 1 || title.length > 80 || BAD.test(title)) return { field: "title", error: kind === "interview" ? "크리에이터 이름은 1~80자이고 < > 를 쓸 수 없어요." : "제목은 1~80자이고 < > 를 쓸 수 없어요." };
+  if (summary.length > 200 || BAD.test(summary)) return { field: "summary", error: "한 줄 설명은 200자 이하이고 < > 를 쓸 수 없어요." };
+  if (body.length > 5000 || BAD_BODY.test(body)) return { field: "body", error: "본문은 5000자 이하이고 < > 를 쓸 수 없어요." };
   const starts = kst(get("starts_at"));
   const ends = kst(get("ends_at"));
-  if (starts === undefined || ends === undefined) return { error: "노출 시작·끝 날짜 형식이 올바르지 않아요." };
-  if (starts && ends && ends < starts) return { error: "노출 끝은 시작보다 뒤여야 해요." };
+  if (starts === undefined || ends === undefined) return { field: starts === undefined ? "starts_at" : "ends_at", error: "날짜 형식이 올바르지 않아요." };
+  if (starts && ends && ends < starts) return { field: "ends_at", error: "노출 끝은 시작보다 뒤여야 해요." };
   const link = get("link_url").trim();
-  if (link && !isLink(link)) return { error: "이동할 곳은 https://… 또는 /… 로 시작해야 해요. (// 나 공백은 안 돼요)" };
+  if (link && !isLink(link)) return { field: "link_url", error: "이동할 곳은 https://… 또는 /… 로 시작해야 해요. (// 나 공백은 안 돼요)" };
   const color = get("bg_color").trim();
-  if (color && !/^#[0-9A-Fa-f]{6}$/.test(color)) return { error: "배경 색은 #A61E5C 같은 형식으로 적어 주세요." };
+  if (color && !/^#[0-9A-Fa-f]{6}$/.test(color)) return { field: "bg_color", error: "배경 색은 #A61E5C 같은 형식으로 적어 주세요." };
   const work = get("work_id").trim();
-  if (work && !UUID.test(work)) return { error: "연결 작품이 올바르지 않아요." };
+  if (work && !UUID.test(work)) return { field: "work_id", error: "연결 작품이 올바르지 않아요." };
   let video: string | null = null;
   let tx: number | null = null;
   let ty: number | null = null;
   if (kind === "highlight") {
     video = get("video_path").trim() || null;
-    if (video && !isHttps(video)) return { error: "영상 주소는 https:// 로 시작해야 해요." };
+    if (video && !isHttps(video)) return { field: "video_path", error: "영상 주소는 https:// 로 시작해야 해요." };
     const nx = get("thumb_x").trim();
     const ny = get("thumb_y").trim();
     if (nx || ny) {
       tx = Number(nx);
       ty = Number(ny);
-      if (!nx || !ny || !Number.isFinite(tx) || !Number.isFinite(ty) || tx < 0 || tx > 1 || ty < 0 || ty > 1) return { error: "썸네일 위치는 가로·세로 모두 0~1 사이 숫자로 적어 주세요." };
+      if (!nx || !ny || !Number.isFinite(tx) || !Number.isFinite(ty) || tx < 0 || tx > 1 || ty < 0 || ty > 1) return { field: !nx || !Number.isFinite(tx) || tx < 0 || tx > 1 ? "thumb_x" : "thumb_y", error: "썸네일 위치는 가로·세로 모두 0~1 사이 숫자로 적어 주세요." };
       tx = Math.round(tx * 1000) / 1000;
       ty = Math.round(ty * 1000) / 1000;
     }
@@ -75,14 +75,14 @@ export function parseBanner(get: Get): { value?: BannerValue; error?: string } {
   if (kind === "interview") {
     const role = get("iv_role").trim();
     const nation = get("iv_nation").trim();
-    if (role.length > 30 || nation.length > 30 || BAD.test(role) || BAD.test(nation)) return { error: "역할·담당 나라는 30자 이하이고 < > 를 쓸 수 없어요." };
+    if (role.length > 30 || nation.length > 30 || BAD.test(role) || BAD.test(nation)) return { field: "iv_role", error: "역할·담당 나라는 30자 이하이고 < > 를 쓸 수 없어요." };
     const qa: { q: string; a: string }[] = [];
     for (let i = 0; i < QA_MAX; i++) {
       const q = get(`qa_q_${i}`).trim();
       const a = get(`qa_a_${i}`).trim();
       if (!q && !a) continue;
-      if (!q || !a) return { error: `질문과 답은 둘 다 적어 주세요. (${i + 1}번)` };
-      if (q.length > 100 || a.length > 1000 || BAD.test(q) || BAD_BODY.test(a)) return { error: `질문은 100자, 답은 1000자 이하이고 < > 를 쓸 수 없어요. (${i + 1}번)` };
+      if (!q || !a) return { field: q ? `qa_a_${i}` : `qa_q_${i}`, error: `질문과 답은 둘 다 적어 주세요. (${i + 1}번)` };
+      if (q.length > 100 || a.length > 1000 || BAD.test(q) || BAD_BODY.test(a)) return { field: q.length > 100 || BAD.test(q) ? `qa_q_${i}` : `qa_a_${i}`, error: `질문은 100자, 답은 1000자 이하이고 < > 를 쓸 수 없어요. (${i + 1}번)` };
       qa.push({ q, a });
     }
     interview = { role, nation, qa };

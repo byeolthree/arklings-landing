@@ -44,7 +44,7 @@ export function WorkForm({ work, genres, author }: { work?: WorkInit; genres: st
   return (
     <MkForm action={act} hidden={work ? { id: work.id } : undefined} className="two st-form">
       <section className="card c st-pad" style={{ gap: 24 }}>
-        <div><label className="lb" htmlFor="w-t">작품 제목</label><input className="st-title serif" id="w-t" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} required placeholder="제목을 적어 주세요" /></div>
+        <div><label className="lb" htmlFor="w-t">작품 제목</label><input className="st-title serif" id="w-t" name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} required placeholder="제목을 적어 주세요" aria-describedby="w-tn" /><p className="hint" id="w-tn">{title.length}/60{title.length >= 60 && <b style={{ color: "#c83a3a" }}> · 제목은 60자까지 쓸 수 있어요</b>}</p></div>
         <div>
           <p className="lb">표지</p>
           <label className={`st-cover ${cover ? "" : "none"}`}>

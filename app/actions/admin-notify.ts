@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { audit, dbError, gate, kstToIso, str, UUID, type AdminState } from "@/lib/admin/gate";
+import { audit, dbError, gate, inputError, kstToIso, str, UUID, type AdminState } from "@/lib/admin/gate";
 import { NOTIFY_REASONS, parseNotification } from "@/lib/admin/notify";
 
 // A6 알림 보내기. 모든 동작이 맨 위에서 gate()로 로그인·이메일 확인·운영자 여부를 다시 확인한다.
@@ -34,9 +34,9 @@ export async function saveNotification(_p: AdminState, fd: FormData): Promise<Ad
   if ("error" in g) return { message: g.error };
   const id = str(fd, "id");
   const r = parseNotification(fieldGetter(fd), kstToIso);
-  if (!r.value) return { message: r.error ?? "입력을 확인해 주세요." };
+  if (!r.value) return inputError(r);
   const now = str(fd, "send") === "1";
-  if (now && r.value.scheduled_at) return { message: "바로 보내기와 예약은 함께 쓸 수 없어요. 예약 시각을 비워 주세요." };
+  if (now && r.value.scheduled_at) return inputError({ field: "scheduled_at", error: "바로 보내려면 시각을 비워 주세요." });
   let savedId = id;
   if (id) {
     if (!UUID.test(id)) return { message: "알림 번호가 올바르지 않아요." };
@@ -54,7 +54,7 @@ export async function saveNotification(_p: AdminState, fd: FormData): Promise<Ad
     if (s.error) return { message: `알림은 저장했지만 보내지는 못했어요. ${s.error}` };
     return done(`보냈어요. 받는 사람 ${s.count}명.`);
   }
-  return done(r.value.scheduled_at ? "예약으로 저장했어요. 시각이 되면 목록에서 「보내기」를 눌러 주세요." : "저장했어요. 목록에서 「보내기」를 눌러야 나가요.");
+  return done(r.value.scheduled_at ? "시각을 적어 두었어요. 저절로 나가지 않으니 그때 목록에서 「보내기」를 눌러 주세요." : "저장했어요. 목록에서 「보내기」를 눌러야 나가요.");
 }
 
 export async function sendNotification(_p: AdminState, fd: FormData): Promise<AdminState> {
@@ -73,7 +73,7 @@ export async function sendTestToMe(_p: AdminState, fd: FormData): Promise<AdminS
   if ("error" in g) return { message: g.error };
   const fields = new Map<string, string>([["audience", "user"], ["audience_ref", g.userId], ["scheduled_at", ""]]);
   const r = parseNotification((k) => fields.get(k) ?? str(fd, k), kstToIso);
-  if (!r.value) return { message: r.error ?? "입력을 확인해 주세요." };
+  if (!r.value) return inputError(r);
   const ins = await g.sb.from("app_notifications").insert({ ...r.value, created_by: g.userId }).select("id").single();
   if (ins.error || !ins.data) return { message: dbError(ins.error?.message ?? "") };
   const id = String(ins.data.id);
@@ -93,5 +93,5 @@ export async function deleteNotification(_p: AdminState, fd: FormData): Promise<
   if (del.error) return { message: dbError(del.error.message) };
   if (!del.data?.length) return { message: "알림을 찾지 못했어요. 이미 보낸 알림은 지울 수 없어요." };
   await audit(g, "app_notifications", id, "delete", {});
-  return done("지웠어요.");
+  return done("알림을 지웠어요.");
 }

@@ -22,7 +22,7 @@ export function ChangeForm({ work, running, init }: { work: string; running: { m
       <div><label className="lb" htmlFor="ch-a">바꾼 뒤</label><textarea className="in" id="ch-a" name="after_text" rows={2} maxLength={300} defaultValue={init.after} placeholder="비워 둬도 돼요" /></div>
       <div style={{ gridColumn: "1 / -1" }}><label className="lb" htmlFor="ch-e">기대 한 줄</label><input className="in" id="ch-e" name="expect" maxLength={200} placeholder="어떻게 달라지면 좋을지 적어요" /></div>
       {same.length > 0 && <p className="warn" style={{ gridColumn: "1 / -1" }}>{METRIC_LABEL[metric]}에 영향을 주는 조정이 이미 진행 중이에요({same.map((s) => s.item).join(", ")}). 함께 바꾸면 무엇의 영향인지 구분하기 어려워요.</p>}
-      <div style={{ gridColumn: "1 / -1" }}><button className="btnp">{same.length ? "그래도 바꾸고 기록하기" : "바꾸고 기록하기"}</button></div>
+      <div style={{ gridColumn: "1 / -1" }}><button className="btnp">{same.length ? "그래도 기록하기" : "기록하기"}</button></div>
     </MkForm>
   );
 }

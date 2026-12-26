@@ -43,6 +43,19 @@ export function RegisterScreen({ works, usedBytes, nickname, openWorkId, openNew
   const router = useRouter();
   // 접힌 목록(시안 02)이 처음 화면이다. 작품이 하나도 없으면 바로 등록 화면(시안 01 C)이고, 「접기」를 누르면 목록으로 돌아온다.
   const [current, setCurrent] = useState<string | "new" | null>(openWorkId && works.some((w) => w.id === openWorkId) ? openWorkId : works.length === 0 || (openNew && works.length < WORK_LIMIT) ? "new" : null); // ?new=1(크리에이터 상세의 「포트폴리오 등록」)이면 새 등록 칸을 펼친 채로 연다
+  const [saved, setSaved] = useState<{ id: string; title: string; deleted?: boolean } | null>(null); // 방금 저장하거나 지운 작품(목록에 표시)
+  const [notice, setNotice] = useState<string | null>(null); // 만들면서 빠진 것
+  const open = (id: string | "new" | null) => {
+    setSaved(null);
+    setNotice(null);
+    setCurrent(id);
+  };
+  const backToList = (x: { id: string; title: string; deleted?: boolean }) => {
+    setNotice(null);
+    setSaved(x);
+    setCurrent(null);
+    window.scrollTo({ top: 0 });
+  };
   const [pubBusy, setPubBusy] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [preview, setPreview] = useState<WorkPreview>({ title: "", logline: "", genres: [], roles: [], top: "logline" });
@@ -87,7 +100,7 @@ export function RegisterScreen({ works, usedBytes, nickname, openWorkId, openNew
           </div>
         )}
         {current === null ? (
-          <PortfolioManager works={works} usedBytes={usedBytes} hasProfile={true} onOpenNew={() => setCurrent("new")} onOpenEdit={(id) => setCurrent(id)} />
+          <PortfolioManager works={works} usedBytes={usedBytes} hasProfile={true} profilePublic={profilePublic} saved={saved} onOpenNew={() => open("new")} onOpenEdit={(id) => open(id)} />
         ) : cur ? (
           <WorkEditor
             key={cur.id}
@@ -97,11 +110,16 @@ export function RegisterScreen({ works, usedBytes, nickname, openWorkId, openNew
             busyOuter={pubBusy}
             onTogglePublic={async () => {
               setPubBusy(true);
-              await setWorkPublic(cur.id, !cur.isPublic);
+              const r = await setWorkPublic(cur.id, !cur.isPublic);
               setPubBusy(false);
+              if (!r.ok) return r.error;
               router.refresh();
+              return r.isPublic ? (profilePublic ? "공개로 바꿨어요. 포트폴리오에 보여요." : "공개로 바꿨어요. 프로필이 비공개라 아직 나에게만 보여요.") : "비공개로 바꿨어요. 나에게만 보여요.";
             }}
-            onClose={() => setCurrent(null)}
+            notice={notice}
+            onSaved={(id, title) => backToList({ id, title })}
+            onDeleted={(id, title) => backToList({ id, title, deleted: true })}
+            onClose={() => open(null)}
             onPreview={setPreview}
           />
         ) : (
@@ -110,11 +128,13 @@ export function RegisterScreen({ works, usedBytes, nickname, openWorkId, openNew
             work={null}
             profileRoles={profileRoles}
             onClose={closeNew}
-            onCreated={(id, allSaved) => {
-              // 작품을 만들고 빠짐없이 저장됐으면 내 크리에이터 상세로 간다. 프로필이 비공개이거나 일부가 저장되지 않았으면 이 화면에 남아 이유를 보여 준다.
-              if (allSaved && profilePublic) return router.push("/creators");
-              setCurrent(id);
+            onCreated={(id, problem, title) => {
+              // 빠짐없이 저장됐으면 내 포트폴리오 목록으로 가서 저장한 작품을 표시한다. 빠진 것이 있으면 그 작품을 고치는 화면에 남아 이유를 보여 준다.
               router.refresh();
+              if (!problem) return backToList({ id, title });
+              setNotice(problem);
+              setCurrent(id);
+              window.scrollTo({ top: 0 });
             }}
             onPreview={setPreview}
           />

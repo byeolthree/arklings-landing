@@ -30,13 +30,13 @@ function Fields({ r, works, idp }: { r?: Row; works: { id: string; title: string
         <div><label className={label} htmlFor={`${idp}-w`}>작품 추천자일 때: 작품</label><select id={`${idp}-w`} name="audience_ref_work" className={input} defaultValue={r?.audience === "work_recommenders" ? r.audience_ref ?? "" : ""}><option value="">(고르지 않음)</option>{works.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}</select></div>
         <div className="sm:col-span-2"><label className={label} htmlFor={`${idp}-u`}>특정 회원일 때: 회원 번호(UUID)</label><input id={`${idp}-u`} name="audience_ref_user" defaultValue={r?.audience === "user" ? r.audience_ref ?? "" : ""} placeholder="회원·크레딧 화면 주소의 user= 값" className={input} /></div>
         <div><label className={label} htmlFor={`${idp}-l`}>누르면 이동할 곳 (https://… 또는 /…)</label><input id={`${idp}-l`} name="link_url" maxLength={500} defaultValue={r?.link_url ?? ""} className={input} /></div>
-        <div><label className={label} htmlFor={`${idp}-s`}>예약 시각 (한국 시간, 비우면 예약 없음)</label><input id={`${idp}-s`} name="scheduled_at" type="datetime-local" defaultValue={isoToKstInput(r?.scheduled_at)} className={input} /></div>
+        <div><label className={label} htmlFor={`${idp}-s`}>시각 적어 두기 (한국 시간, 비워도 돼요)</label><input id={`${idp}-s`} name="scheduled_at" type="datetime-local" defaultValue={isoToKstInput(r?.scheduled_at)} className={input} /><p className="mt-1 text-[12px]">이 시각에 저절로 나가지 않아요. 목록에서 직접 보내야 나가요.</p></div>
       </div>
     </>
   );
 }
 
-// A6 알림 보내기: 만들기·예약·바로 보내기·나에게 먼저 보내 보기, 발송 이력(보낸 수·읽은 수).
+// A6 알림 보내기: 만들기·시각 적어 두기·바로 보내기·나에게 먼저 보내 보기, 발송 이력(보낸 수·읽은 수).
 export default async function AdminNotifyPage({ searchParams }: { searchParams: SP }) {
   await requireUser("/admin/notify");
   if (!(await isAdminUser())) notFound();
@@ -58,7 +58,7 @@ export default async function AdminNotifyPage({ searchParams }: { searchParams: 
   return (
     <Page wide>
       {head}
-      <Notice>예약 시각이 지나도 자동으로 나가지 않습니다. 목록에서 「보내기」를 눌러야 나갑니다. 보낸 알림은 고치거나 지울 수 없고, 보내기 전 줄만 고치고 지울 수 있어요. 기기 푸시는 아직 연결하지 않았고 앱 안 알림 목록만 채웁니다.</Notice>
+      <Notice>적어 둔 시각이 돼도 저절로 나가지 않습니다. 목록에서 「보내기」를 눌러야 나갑니다. 보낸 알림은 고치거나 지울 수 없고, 보내기 전 줄만 고치고 지울 수 있어요. 기기 푸시는 아직 연결하지 않았고 앱 안 알림 목록만 채웁니다.</Notice>
       <section className={card} aria-labelledby="nn-h">
         <h2 id="nn-h" className="mb-3 text-[16px] font-bold text-title">새 알림</h2>
         <div id="nw-wrap" className="grid gap-6"><NewForm works={wk} /><NotifyPreview formId="nw-wrap" /></div>
@@ -73,8 +73,8 @@ export default async function AdminNotifyPage({ searchParams }: { searchParams: 
                 <li key={r.id} className="grid gap-3 py-4">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="text-[14px] font-medium text-title">{r.title}</span>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] ${st === "보냄" ? "bg-[#16794b] text-white" : st === "예약 시각 지남" ? "bg-[#D89A24] text-title" : "border border-[#e8dfe3] text-body"}`}>{st}</span>
-                    <span className="text-[12px]">{AUDIENCE[r.audience] ?? r.audience} · {r.sent_at ? `${formatKstShort(r.sent_at)} · 보낸 수 ${r.sent_count ?? 0} · 읽은 수 ${reads[i].count ?? 0}` : r.scheduled_at ? `예약 ${formatKstShort(r.scheduled_at)}` : `만든 때 ${formatKstShort(r.created_at)}`}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] ${st === "보냄" ? "bg-[#16794b] text-white" : st === "적어 둔 시각 지남" ? "bg-[#D89A24] text-title" : "border border-[#e8dfe3] text-body"}`}>{st}</span>
+                    <span className="text-[12px]">{AUDIENCE[r.audience] ?? r.audience} · {r.sent_at ? `${formatKstShort(r.sent_at)} · 보낸 수 ${r.sent_count ?? 0} · 읽은 수 ${reads[i].count ?? 0}` : r.scheduled_at ? `${formatKstShort(r.scheduled_at)}에 보내려고 적어 둠` : `만든 때 ${formatKstShort(r.created_at)}`}</span>{!r.sent_at && <b className="text-[13px] text-[#8a5a06]">직접 보내야 나가요</b>}
                   </div>
                   {!r.sent_at ? (
                     <>
@@ -101,7 +101,7 @@ export default async function AdminNotifyPage({ searchParams }: { searchParams: 
 function NewForm({ works }: { works: { id: string; title: string }[] }) {
   return (
     <div className="grid gap-6">
-      <AdminForm action={saveNotification} submit="저장(보내기 전)"><Fields works={works} idp="nw" /><label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="send" value="1" />저장하면서 바로 보내기 (예약 시각은 비워 두세요)</label></AdminForm>
+      <AdminForm action={saveNotification} submit="저장(보내기 전)"><Fields works={works} idp="nw" /><label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="send" value="1" />저장하면서 바로 보내기 (시각은 비워 두세요)</label></AdminForm>
       <AdminForm action={sendTestToMe} submit="나에게 먼저 보내 보기" confirmText="이 내용을 내 계정에만 바로 보낼까요?"><Fields works={works} idp="ts" /></AdminForm>
     </div>
   );

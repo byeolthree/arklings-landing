@@ -33,55 +33,55 @@ const order = (get: Get) => {
 };
 
 export type ProductValue = { name: string; price_won: number; duration_days: number | null; credits: number; sort_order: number };
-export function parseProduct(get: Get): { value?: ProductValue; error?: string } {
+export function parseProduct(get: Get): { value?: ProductValue; error?: string; field?: string } {
   const name = get("name").trim();
-  if (name.length < 1 || name.length > 40 || BAD.test(name)) return { error: "상품 이름은 1~40자이고 < > 를 쓸 수 없어요." };
+  if (name.length < 1 || name.length > 40 || BAD.test(name)) return { field: "name", error: "상품 이름은 1~40자이고 < > 를 쓸 수 없어요." };
   const price = int(get("price_won"));
-  if (!Number.isInteger(price) || price < 0 || price > 10000000) return { error: "가격은 0~10,000,000원 사이 정수로 적어 주세요." };
+  if (!Number.isInteger(price) || price < 0 || price > 10000000) return { field: "price_won", error: "가격은 0~10,000,000원 사이 정수로 적어 주세요." };
   const dRaw = get("duration_days").trim();
   let days: number | null = null;
   if (dRaw) {
     days = Number(dRaw);
-    if (!Number.isInteger(days) || days < 1 || days > 3650) return { error: "이용 기간은 1~3650일 사이 정수로 적거나 비워 두세요(기간 제한 없음)." };
+    if (!Number.isInteger(days) || days < 1 || days > 3650) return { field: "duration_days", error: "이용 기간은 1~3650일 사이 정수로 적거나 비워 두세요(기간 제한 없음)." };
   }
   const credits = int(get("credits") || "0");
-  if (!Number.isInteger(credits) || credits < 0 || credits > 1000000) return { error: "받는 크레딧은 0 이상의 정수로 적어 주세요." };
+  if (!Number.isInteger(credits) || credits < 0 || credits > 1000000) return { field: "credits", error: "받는 크레딧은 0 이상의 정수로 적어 주세요." };
   const o = order(get);
-  if (o === null) return { error: "순서는 0~9999 사이 정수로 적어 주세요." };
+  if (o === null) return { field: "sort_order", error: "순서는 0~9999 사이 정수로 적어 주세요." };
   return { value: { name, price_won: price, duration_days: days, credits, sort_order: o } };
 }
 
 export type FaqValue = { question: string; answer: string; sort_order: number };
-export function parseFaq(get: Get): { value?: FaqValue; error?: string } {
+export function parseFaq(get: Get): { value?: FaqValue; error?: string; field?: string } {
   const question = get("question").trim();
   const answer = get("answer").trim();
-  if (question.length < 1 || question.length > 200 || BAD.test(question)) return { error: "질문은 1~200자이고 < > 를 쓸 수 없어요." };
-  if (answer.length < 1 || answer.length > 3000 || BAD_BODY.test(answer)) return { error: "답은 1~3000자이고 < > 를 쓸 수 없어요." };
+  if (question.length < 1 || question.length > 200 || BAD.test(question)) return { field: "question", error: "질문은 1~200자이고 < > 를 쓸 수 없어요." };
+  if (answer.length < 1 || answer.length > 3000 || BAD_BODY.test(answer)) return { field: "answer", error: "답은 1~3000자이고 < > 를 쓸 수 없어요." };
   const o = order(get);
-  if (o === null) return { error: "순서는 0~9999 사이 정수로 적어 주세요." };
+  if (o === null) return { field: "sort_order", error: "순서는 0~9999 사이 정수로 적어 주세요." };
   return { value: { question, answer, sort_order: o } };
 }
 
-export function parseText(get: Get): { value?: { key: string; body: string }; error?: string } {
+export function parseText(get: Get): { value?: { key: string; body: string }; error?: string; field?: string } {
   const key = get("key").trim();
   const body = get("body").trim();
-  if (!/^[a-z][a-z0-9_]{1,59}$/.test(key)) return { error: "자리 이름은 영문 소문자로 시작하는 2~60자(영문·숫자·_)예요." };
-  if (A2_TEXT_KEYS.includes(key)) return { error: "이어보기 문구는 「홈 화면 관리」의 이어보기 문구 탭에서 고쳐 주세요." };
-  if (body.length < 1 || body.length > 2000 || BAD_BODY.test(body)) return { error: "문구는 1~2000자이고 < > 를 쓸 수 없어요." };
+  if (!/^[a-z][a-z0-9_]{1,59}$/.test(key)) return { field: "key", error: "자리 이름은 영문 소문자로 시작하는 2~60자(영문·숫자·_)예요." };
+  if (A2_TEXT_KEYS.includes(key)) return { field: "key", error: "이어보기 문구는 「홈 화면 관리」의 이어보기 문구 탭에서 고쳐 주세요." };
+  if (body.length < 1 || body.length > 2000 || BAD_BODY.test(body)) return { field: "body", error: "문구는 1~2000자이고 < > 를 쓸 수 없어요." };
   return { value: { key, body } };
 }
 
-export function parseLegal(get: Get): { value?: { kind: string; body: string }; error?: string } {
+export function parseLegal(get: Get): { value?: { kind: string; body: string }; error?: string; field?: string } {
   const kind = get("kind");
   const body = get("body").trim();
-  if (!(kind in LEGAL_KINDS)) return { error: "약관 종류를 골라 주세요." };
-  if (body.length < 1 || body.length > 50000) return { error: "본문은 1~50000자로 적어 주세요." };
+  if (!(kind in LEGAL_KINDS)) return { field: "kind", error: "약관 종류를 골라 주세요." };
+  if (body.length < 1 || body.length > 50000) return { field: "body", error: "본문은 1~50000자로 적어 주세요." };
   return { value: { kind, body } };
 }
 
-export function parseAnswer(get: Get): { value?: string; error?: string } {
+export function parseAnswer(get: Get): { value?: string; error?: string; field?: string } {
   const a = get("answer").trim();
-  if (a.length < 1 || a.length > 3000 || BAD_BODY.test(a)) return { error: "답변은 1~3000자이고 < > 를 쓸 수 없어요." };
+  if (a.length < 1 || a.length > 3000 || BAD_BODY.test(a)) return { field: "answer", error: "답변은 1~3000자이고 < > 를 쓸 수 없어요." };
   return { value: a };
 }
 

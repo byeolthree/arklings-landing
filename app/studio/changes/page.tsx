@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { decideChange } from "@/app/actions/studio-marketing";
 import { Empty, LoadFail, MK, MkPage } from "@/components/marketing/bits";
+import { FlashParent } from "@/components/feedback";
 import { ChangeForm } from "@/components/marketing/change-form";
 import { MkForm, Picker } from "@/components/marketing/form";
 import { requireUser } from "@/lib/auth";
 import { loadChanges, loadReport, loadMyWorks } from "@/lib/marketing/load";
-import { compareText, metricRate, num, rangeText, rateText, type Rate } from "@/lib/marketing/numbers";
+import { compareText, dayText, metricRate, num, rangeText, rateText, type Rate } from "@/lib/marketing/numbers";
 import { CHANGE_DECISION, CHANNEL_LABEL, isChannel, isMetric, METRIC_LABEL, type Change } from "@/lib/marketing/types";
 import { one } from "@/lib/utils";
 
@@ -39,7 +40,9 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
     }),
   );
   const ripe = rows.filter((r) => !r.c.decision && r.left <= 0);
-  const rest = rows.filter((r) => !ripe.includes(r));
+  const added = one(sp.added) ?? "";
+  const rest = rows.filter((r) => !ripe.includes(r)).sort((a, b) => Number(b.c.id === added) - Number(a.c.id === added)); // 방금 적은 것을 맨 위에
+  const fresh = rest.find((r) => r.c.id === added);
   const making = one(sp.new) === "1" || !rows.length;
   const metric = one(sp.metric);
   const ch = one(sp.channel);
@@ -57,6 +60,32 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
     );
   };
 
+  const restList = rest.length > 0 && (
+          <section>
+            <h2 className="h2" style={{ marginBottom: 14 }}>{fresh || !ripe.length ? "기록" : "다른 기록"}</h2>
+            <div className="c" style={{ gap: 10 }}>
+              {rest.map((r) => {
+                const d = r.c.decision;
+                return (
+                  <details className="mk-rec" key={r.c.id} open={r === fresh}>
+                  <summary className="mk-row">
+                    <div><b className="t">{name(r.c)}</b><p className="sm">{METRIC_LABEL[r.c.metric]}{r.c.expect && ` · “${r.c.expect}”`}</p></div>
+                    <div><p className="sm t" style={{ marginBottom: 6 }}>{d || (r.after?.enough && r.before?.enough) ? compareText(r.before, r.after) : r.after?.base ? `${num(r.after.base)} 중 ${num(r.after.part)}. 비교하기엔 아직 일러요` : "아직 들어온 숫자가 없어요"}</p><span className="bar" style={{ height: 6 }}><i style={{ width: `${d ? (r.after?.pct ?? 0) : ((r.c.days - r.left) / r.c.days) * 100}%`, background: d === "keep" ? "var(--teal)" : d ? "#b9a7ae" : "var(--gold)" }} /></span></div>
+                    <span className={`chip ${d === "keep" ? "cf" : d ? "" : "cg"}`} style={{ justifySelf: "start" }}>{d ? CHANGE_DECISION[d] : `${r.left}일 남음`} · 자세히</span>
+                  </summary>
+                  <div className="open">
+                    {!d && <p className="t"><b>{dayText(r.a.to)}부터 결정할 수 있어요.</b> 그날부터 유지할지 되돌릴지 이 화면에서 고르면 돼요.</p>}
+                    <p className="sm">{dayText(r.c.started_at)}에 적었어요 · {r.c.channel ? CHANNEL_LABEL[r.c.channel] : "모든 채널"} · {r.c.days}일 동안 견줘요</p>
+                    {(r.c.before_text || r.c.after_text) && <p className="sm" style={{ whiteSpace: "pre-wrap" }}>{r.c.before_text && <>바꾸기 전: {r.c.before_text}<br /></>}{r.c.after_text && <>바꾼 뒤: {r.c.after_text}</>}</p>}
+                  </div>
+                  {r === fresh && <FlashParent />}
+                  </details>
+                );
+              })}
+            </div>
+          </section>
+  );
+
   return (
     <MkPage {...head} work={work.id}>
       <div className="f w ac jb" style={{ gap: 12, marginBottom: 20 }}>
@@ -64,6 +93,8 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
         {rows.length > 0 && <Link className={making ? "btnq" : "btnp"} href={`${MK}/changes?work=${work.id}${making ? "" : "&new=1"}`}>{making ? "닫기" : "새로 바꾸기"}</Link>}
       </div>
       <div className="c" style={{ gap: 24 }}>
+        {fresh && <p role="status" className="note mk-done"><b>「{name(fresh.c)}」을 기록했어요.</b> {dayText(fresh.a.to)}부터 전과 후를 보고 결정할 수 있어요.</p>}
+        {fresh && restList}
         {making && (
           <section className="panel pad">
             <h2 className="h2" style={{ marginBottom: 6 }}>무엇을 바꿔 볼까요?</h2>
@@ -81,23 +112,7 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
             </div>
           </section>
         ))}
-        {rest.length > 0 && (
-          <section>
-            <h2 className="h2" style={{ marginBottom: 14 }}>{ripe.length ? "다른 기록" : "기록"}</h2>
-            <div className="c" style={{ gap: 10 }}>
-              {rest.map((r) => {
-                const d = r.c.decision;
-                return (
-                  <div className="mk-row" key={r.c.id}>
-                    <div><b className="t">{name(r.c)}</b><p className="sm">{METRIC_LABEL[r.c.metric]}{r.c.expect && ` · “${r.c.expect}”`}</p></div>
-                    <div><p className="sm t" style={{ marginBottom: 6 }}>{d || (r.after?.enough && r.before?.enough) ? compareText(r.before, r.after) : r.after?.base ? `${num(r.after.base)} 중 ${num(r.after.part)}. 비교하기엔 아직 일러요` : "아직 들어온 숫자가 없어요"}</p><span className="bar" style={{ height: 6 }}><i style={{ width: `${d ? (r.after?.pct ?? 0) : ((r.c.days - r.left) / r.c.days) * 100}%`, background: d === "keep" ? "var(--teal)" : d ? "#b9a7ae" : "var(--gold)" }} /></span></div>
-                    <span className={`chip ${d === "keep" ? "cf" : d ? "" : "cg"}`} style={{ justifySelf: "start" }}>{d ? CHANGE_DECISION[d] : `${r.left}일 남음`}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
+        {!fresh && restList}
       </div>
     </MkPage>
   );

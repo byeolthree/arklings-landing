@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { setWorkOpen } from "@/app/actions/studio-works";
 import { Bar, CoverThumb, Empty, LoadFail, MK, MkPage } from "@/components/marketing/bits";
+import { FlashParent } from "@/components/feedback";
+import { JustSaved } from "@/components/studio/just-saved";
 import { MkForm } from "@/components/marketing/form";
 import { requireUser } from "@/lib/auth";
 import { type EpisodeLite, loadDemands, loadEpisodesLite, loadEpisodeStats, loadMyWorks, loadPosts, type WorkLite } from "@/lib/marketing/load";
 import { dayText, num, rate, rateText } from "@/lib/marketing/numbers";
-import { CHANNEL_LABEL, CHANNELS, isUp } from "@/lib/marketing/types";
+import { CHANNEL_LABEL, CHANNELS, epTitle, isUp } from "@/lib/marketing/types";
 import { DAY_KO } from "@/lib/stories";
 import { storyCoverUrl } from "@/lib/story-files";
 import { one } from "@/lib/utils";
@@ -21,6 +23,7 @@ const state = (w: WorkLite) => (w.is_published ? "공개 중" : w.review_request
 const epLine = (e: EpisodeLite, w: WorkLite) => {
   if (!e.is_published) {
     if (e.review_requested_at) return w.open_approved_at || w.review_requested_at ? "승인을 기다리는 중이에요" : "올려 두었어요 · 작품 승인을 신청하면 함께 확인해요";
+    if (e.published_at) return "비공개 · 독자에게 안 보여요";
     return e.review_note ? "승인되지 않았어요 · 고치기에서 이유를 볼 수 있어요" : "임시저장 · 아직 공개하지 않았어요";
   }
   if (!w.is_published) return "작품이 공개되면 함께 보여요";
@@ -55,12 +58,17 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
 
   const [eps, stats, posts] = await Promise.all([loadEpisodesLite(work.id), loadEpisodeStats(work.id), loadPosts({ work: work.id })]);
   if (!eps.ok) return <MkPage tab="works" work={work.id}><LoadFail message={eps.message} /></MkPage>;
+  const done = one(sp.done) ?? "";
+  const doneEp = eps.data.find((e) => e.id === one(sp.ep));
   const next = (eps.data[0]?.episode_no ?? 0) + 1;
   const ready = eps.data.some((e) => (e.is_published || e.review_requested_at) && e.paragraph_count > 0);
   const stat = new Map((stats.ok ? stats.data : []).map((x) => [x.episode_id, x]));
   const pub = eps.data.filter((e) => e.is_published).map((e) => e.episode_no);
   return (
     <MkPage tab="works" work={work.id}>
+      <JustSaved work={work.id} />
+      {done && doneEp && <p role="status" className="note mk-done" style={{ marginBottom: 16 }}><b>{done === "open" ? `${doneEp.episode_no}화를 공개했어요` : `${doneEp.episode_no}화의 승인을 신청했어요`}</b>{" · "}{done === "open" && work.is_published ? <Link href={`/stories/${work.id}/read/${doneEp.episode_no}`}>독자 화면 보기</Link> : "결과는 알림으로 알려 드려요."}</p>}
+      {one(sp.made) === "1" && <p role="status" className="note mk-done" style={{ marginBottom: 16 }}><b>「{work.title}」을 임시저장했어요.</b> {eps.data.length ? "아래에서 이어서 고칠 수 있어요." : "이제 1화를 올려 보세요."}</p>}
       <section className="mk-hero st-hero">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {work.cover_path && <img src={storyCoverUrl(work.cover_path, "full")} alt="" />}
@@ -90,9 +98,9 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
             const s = stat.get(e.id);
             const out = CHANNELS.filter((c) => posts.ok && posts.data.some((p) => p.episode_id === e.id && p.channel === c && p.status === "posted"));
             return (
-              <li key={e.id} className="card st-ep">
+              <li key={e.id} id={`ep-${e.id}`} className="card st-ep">{e.id === one(sp.ep) && done && <FlashParent />}
                 <CoverThumb path={work.cover_path} title={String(e.episode_no)} />
-                <div className="nm"><b className="t">{e.episode_no}화 <span className="serif">{e.title}</span></b><p className="sm">{epLine(e, work)}</p></div>
+                <div className="nm"><b className="t">{e.episode_no}화 · <span className="serif">{epTitle(e)}</span></b><p className="sm">{epLine(e, work)}</p></div>
                 <div className="f w ch" style={{ gap: 5 }}>{out.map((c) => <span key={c} className="chip">{c === "threads" ? "스레드" : CHANNEL_LABEL[c]}{posts.ok && !posts.data.some((p) => p.episode_id === e.id && p.channel === c && p.status === "posted" && isUp(p)) ? " 확인 전" : ""}</span>)}{e.is_published && !out.length && <Link className="lk" href={`${MK}/outbox?work=${work.id}&ep=${e.id}`}>채널에 알리기</Link>}</div>
                 <Ratio part={s?.finished ?? 0} base={s?.opened ?? 0} none={e.is_published ? "아직 본 사람이 없어요" : ""} />
                 <Ratio part={s?.went_next ?? 0} base={pub.some((n) => n > e.episode_no) ? (s?.finished ?? 0) : 0} none={!e.is_published ? "" : pub.some((n) => n > e.episode_no) ? "아직 이어 본 사람이 없어요" : "아직 다음 회차가 없어요"} />

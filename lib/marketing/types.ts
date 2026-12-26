@@ -127,3 +127,6 @@ export type DemandReport = {
   angles: { id: string; visitors: number; interests: number; signups: number }[];
   answers: { body: string; at: string }[];
 };
+
+// 회차 제목. 제목 없이 저장하면 DB에는 「1화」처럼 번호가 들어가므로, 번호 뒤에 붙일 때는 「제목 없음」으로 보여 준다
+export const epTitle = (e: { episode_no: number; title: string }) => (!e.title || e.title === `${e.episode_no}화` ? "제목 없음" : e.title);

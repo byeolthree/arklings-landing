@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Nation } from "@/lib/stories";
 import type { PostView } from "@/lib/kingdom";
 import { ago, NATION_FILL, NATION_STYLE, ytThumb } from "@/components/stories/shared";
+import { FlashParent } from "@/components/feedback";
 import { PostActions } from "@/components/stories/post-actions";
 import { kingdomMediaUrl } from "@/lib/story-files";
 
@@ -56,9 +57,10 @@ export function Tags({ p }: { p: PostView }) {
   );
 }
 
-export function FeedPost({ p, viewerId }: { p: PostView; viewerId?: string | null }) {
+export function FeedPost({ p, viewerId, fresh }: { p: PostView; viewerId?: string | null; fresh?: boolean }) {
   return (
-    <article className="kd-post">
+    <article className={`kd-post ${fresh ? "new" : ""}`}>
+      {fresh && <FlashParent />}
       <Avatar n={p.nation} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <p className="hd">

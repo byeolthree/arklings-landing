@@ -4,7 +4,7 @@ import { PlannerEditor } from "@/components/planner/planner-editor";
 import { TrackOnMount } from "@/lib/measure/client";
 import { getCurrentUser, readDisplayName } from "@/lib/auth";
 import { readAiRemaining } from "@/lib/ai/usage";
-import { loadPlanPanel } from "@/lib/plans-server";
+import { loadMyPlans, loadPlanPanel } from "@/lib/plans-server";
 import { createAuthClient } from "@/lib/supabase/server";
 import { one } from "@/lib/utils";
 
@@ -40,6 +40,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
   // 내 기획안만 연다(공개된 남의 기획안은 이 화면에서 열지 않는다).
   const panel = planParam ? await loadPlanPanel(planParam, user.id) : null;
   if (planParam && !panel) notFound();
+  const plans = panel ? [] : await loadMyPlans(user.id);
 
   // 이 기획안이 붙은 작품(있으면 「이어서 작성하기」, 올라가 있으면 「포트폴리오에서 보기」)
   let workId: string | null = null;
@@ -67,7 +68,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Sear
   return (
     <>
       <TrackOnMount event="planner_open" />
-      <PlannerEditor key={planParam ?? "new"} loggedIn displayName={displayName} panel={panel} workId={workId} workPublic={workPublic} initialStep={panel && stepParam === "2" ? 2 : 1} evalRemaining={evalRemaining} />
+      <PlannerEditor key={planParam ?? "new"} loggedIn displayName={displayName} panel={panel} plans={plans} workId={workId} workPublic={workPublic} initialStep={panel && stepParam === "2" ? 2 : 1} evalRemaining={evalRemaining} />
     </>
   );
 }

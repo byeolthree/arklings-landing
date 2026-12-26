@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { sendTicketReply } from "@/lib/admin/ticket-reply-mail";
-import { audit, dbError, gate, kstToIso, str, UUID, type AdminState } from "@/lib/admin/gate";
+import { audit, dbError, gate, inputError, kstToIso, str, UUID, type AdminState } from "@/lib/admin/gate";
 import { FLAG_KEYS, parseAnswer, parseFaq, parseLegal, parseProduct, parseShareReward, parseText } from "@/lib/admin/settings";
 
 // A7 앱 설정·고객센터. 모든 동작이 맨 위에서 gate()로 로그인·이메일 확인·운영자 여부를 다시 확인한다.
@@ -20,7 +20,7 @@ export async function saveProduct(_p: AdminState, fd: FormData): Promise<AdminSt
   if ("error" in g) return { message: g.error };
   const id = str(fd, "id");
   const r = parseProduct((k) => str(fd, k));
-  if (!r.value) return { message: r.error ?? "입력을 확인해 주세요." };
+  if (!r.value) return inputError(r);
   if (id) {
     const bad = badId(id);
     if (bad) return { message: bad };
@@ -63,7 +63,7 @@ export async function deleteProduct(_p: AdminState, fd: FormData): Promise<Admin
   const del = await g.sb.from("pass_products").delete().eq("id", id).select("id");
   if (del.error) return { message: dbError(del.error.message) };
   await audit(g, "pass_products", id, "delete", { name: row.name });
-  return done("지웠어요.");
+  return done("상품을 지웠어요.");
 }
 
 // 고정 문구 --------------------------------------------------------------------------------------
@@ -71,7 +71,7 @@ export async function saveText(_p: AdminState, fd: FormData): Promise<AdminState
   const g = await gate();
   if ("error" in g) return { message: g.error };
   const r = parseText((k) => str(fd, k));
-  if (!r.value) return { message: r.error ?? "입력을 확인해 주세요." };
+  if (!r.value) return inputError(r);
   const up = await g.sb.from("app_texts").upsert({ ...r.value, updated_by: g.userId }, { onConflict: "key" }).select("key");
   if (up.error) return { message: dbError(up.error.message) };
   await audit(g, "app_texts", r.value.key, "update", { body: r.value.body });
@@ -83,9 +83,9 @@ export async function addLegalVersion(_p: AdminState, fd: FormData): Promise<Adm
   const g = await gate();
   if ("error" in g) return { message: g.error };
   const r = parseLegal((k) => str(fd, k));
-  if (!r.value) return { message: r.error ?? "입력을 확인해 주세요." };
+  if (!r.value) return inputError(r);
   const eff = kstToIso(str(fd, "effective_at"));
-  if (eff === undefined) return { message: "시행일 형식이 올바르지 않아요." };
+  if (eff === undefined) return inputError({ field: "effective_at", error: "시행일 형식이 올바르지 않아요." });
   const last = await g.sb.from("legal_docs").select("version").eq("kind", r.value.kind).order("version", { ascending: false }).limit(1);
   if (last.error) return { message: dbError(last.error.message) };
   const version = ((last.data?.[0] as { version: number } | undefined)?.version ?? 0) + 1;
@@ -103,7 +103,7 @@ export async function answerTicket(_p: AdminState, fd: FormData): Promise<AdminS
   const bad = badId(id);
   if (bad) return { message: bad };
   const r = parseAnswer((k) => str(fd, k));
-  if (!r.value) return { message: r.error ?? "입력을 확인해 주세요." };
+  if (!r.value) return inputError(r);
   const up = await g.sb.from("support_tickets").update({ status: "answered", answer: r.value, answered_by: g.userId, answered_at: new Date().toISOString() }).eq("id", id).select("id");
   if (up.error) return { message: dbError(up.error.message) };
   if (!up.data?.length) return { message: "문의를 찾지 못했어요." };
@@ -123,7 +123,7 @@ export async function saveFaq(_p: AdminState, fd: FormData): Promise<AdminState>
   if ("error" in g) return { message: g.error };
   const id = str(fd, "id");
   const r = parseFaq((k) => str(fd, k));
-  if (!r.value) return { message: r.error ?? "입력을 확인해 주세요." };
+  if (!r.value) return inputError(r);
   if (id) {
     const bad = badId(id);
     if (bad) return { message: bad };
@@ -166,7 +166,7 @@ export async function deleteFaq(_p: AdminState, fd: FormData): Promise<AdminStat
   const del = await g.sb.from("faq_items").delete().eq("id", id).select("id");
   if (del.error) return { message: dbError(del.error.message) };
   await audit(g, "faq_items", id, "delete", {});
-  return done("지웠어요.");
+  return done("질문을 지웠어요.");
 }
 
 // 앱 동작 스위치 ---------------------------------------------------------------------------------

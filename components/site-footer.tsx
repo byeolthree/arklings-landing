@@ -15,7 +15,8 @@ export function SiteFooter() {
           <p>© 2026 Arklings. All rights reserved.</p>
         </div>
         <div className="links">
-          <span>이용약관</span>
+          {/* 약관 화면이 아직 없다. 만들면 링크로 바꾼다. */}
+          <span>이용약관 (준비 중)</span>
           <Link href="/privacy">개인정보처리방침</Link>
           <span>hello@arklings.kr</span>
         </div>

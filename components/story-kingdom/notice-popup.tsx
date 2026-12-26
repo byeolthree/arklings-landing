@@ -24,7 +24,18 @@ const btnP =
   "inline-flex min-h-11 min-w-[120px] cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[#a61e5c] bg-[#a61e5c] px-5 text-[14px] font-bold text-white no-underline shadow-[0_8px_24px_-10px_rgba(166,30,92,0.55)]";
 
 // products: 이용권 안내에서만 쓴다. undefined면 상품 줄을 그리지 않고(시안 배치), 빈 배열·null이면 「준비 중」.
-export function NoticeCard({ kind, onDismiss, products }: { kind: NoticeKind; onDismiss?: () => void; products?: PassProductView[] | null }) {
+// episodeNo·returnTo: 어느 회차에서 열렸는지. 글에 그 회차 번호를 쓰고, 로그인하면 그 회차로 돌아온다. 추천에서 열린 로그인 안내는 title로 글을 바꾼다.
+export type NoticeAt = { episodeNo?: number; returnTo?: string; title?: string };
+
+function noticeText(kind: NoticeKind, { episodeNo, title }: NoticeAt): string {
+  if (title) return title;
+  if (episodeNo === undefined) return COPY[kind];
+  if (kind === "login") return `${COPY.login}\n로그인하면 ${episodeNo}화로 돌아가요.`;
+  if (kind === "ticket") return `이용권으로 ${episodeNo}화를 이어서 볼 수 있어요.`;
+  return COPY[kind];
+}
+
+export function NoticeCard({ kind, onDismiss, products, ...at }: { kind: NoticeKind; onDismiss?: () => void; products?: PassProductView[] | null } & NoticeAt) {
   const dismiss = onDismiss ?? (() => undefined);
   const showProducts = kind === "ticket" && products !== undefined;
   const none = !products || products.length === 0;
@@ -35,13 +46,12 @@ export function NoticeCard({ kind, onDismiss, products }: { kind: NoticeKind; on
       aria-label={LABEL[kind]}
       className="box-border w-[320px] rounded-[18px] bg-white px-6 pt-8 pb-6 text-center shadow-[0_30px_60px_-30px_rgba(42,32,37,0.5)]"
     >
-      <p className={`${showProducts ? "mb-4" : "mb-6"} text-[15px] leading-[1.7] whitespace-pre-line text-[#2a2025]`}>{COPY[kind]}</p>
+      <p className={`${showProducts ? "mb-4" : "mb-6"} text-[15px] leading-[1.7] whitespace-pre-line text-[#2a2025]`}>{noticeText(kind, at)}</p>
       {showProducts && (
         <div className="mb-6 text-[13px] leading-[1.6] text-[#574a50]">
-          {none ? (
-            <p>이용권 준비 중이에요.</p>
-          ) : (
-            <ul className="m-0 grid list-none gap-1 p-0">
+          <p>이용권 판매를 준비하고 있어요. 지금은 살 수 없어요.</p>
+          {!none && (
+            <ul className="m-0 mt-2 grid list-none gap-1 p-0">
               {products!.map((p) => (
                 <li key={p.id}>
                   <b className="text-[#2a2025]">{p.name}</b> · {p.priceText} · {p.periodText}
@@ -63,12 +73,13 @@ export function NoticeCard({ kind, onDismiss, products }: { kind: NoticeKind; on
             </button>
             {/* text-white!: 회차 화면의 링크 색 규칙(.rd a)이 흰 글자를 덮어 글자가 안 보이던 것을 막는다 */}
             {kind === "login" ? (
-              <Link href="/login" className={`${btnP} text-white!`}>
+              <Link href={at.returnTo ? `/login?next=${encodeURIComponent(at.returnTo)}` : "/login"} className={`${btnP} text-white!`}>
                 로그인
               </Link>
             ) : (
-              <button type="button" className={`${btnP} disabled:cursor-not-allowed disabled:opacity-50`} disabled={showProducts && none}>
-                이용권 사기
+              // 구매 화면이 아직 없다. 결제가 열리면 이 자리를 구매 화면으로 가는 버튼으로 바꾼다.
+              <button type="button" className={`${btnP} disabled:cursor-not-allowed disabled:opacity-50`} disabled>
+                준비 중
               </button>
             )}
           </>
@@ -78,7 +89,7 @@ export function NoticeCard({ kind, onDismiss, products }: { kind: NoticeKind; on
   );
 }
 
-export function NoticeDialog({ kind, onClose, products }: { kind: NoticeKind; onClose: () => void; products?: PassProductView[] | null }) {
+export function NoticeDialog({ kind, onClose, products, ...at }: { kind: NoticeKind; onClose: () => void; products?: PassProductView[] | null } & NoticeAt) {
   const closeRef = useRef(onClose);
   const returnTo = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -119,7 +130,7 @@ export function NoticeDialog({ kind, onClose, products }: { kind: NoticeKind; on
       }}
     >
       <div id="notice-dialog">
-        <NoticeCard kind={kind} products={products} onDismiss={() => closeRef.current()} />
+        <NoticeCard kind={kind} products={products} {...at} onDismiss={() => closeRef.current()} />
       </div>
     </div>
   );

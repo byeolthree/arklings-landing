@@ -15,7 +15,7 @@ export function StoryFooter() {
           <p className="m-0 text-[13px]">© 2026 Arklings. All rights reserved.</p>
         </div>
         <div className="flex flex-col items-end gap-1 text-[12px]">
-          <span>이용약관</span>
+          <span>이용약관 (준비 중)</span>
           <Link href="/privacy" className="text-inherit no-underline hover:text-[#861349]">
             개인정보처리방침
           </Link>

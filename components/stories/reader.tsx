@@ -3,10 +3,11 @@
 import { readingPercent } from "@/lib/reading-progress";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { saveReadingProgress } from "@/app/actions/story-read";
+import { recommendWork, saveReadingProgress } from "@/app/actions/story-read";
 import { Flower } from "@/components/stories/flower";
 import { LockIcon } from "@/components/stories/shared";
-import { NoticeDialog, type NoticeKind } from "@/components/story-kingdom/notice-popup";
+import { LockedRow } from "@/components/stories/locked-gate";
+import { NoticeDialog, type NoticeAt, type NoticeKind } from "@/components/story-kingdom/notice-popup";
 import type { PassProductView } from "@/lib/passes";
 import type { NextEpisode } from "@/lib/stories";
 import "@/components/stories/reader.css";
@@ -21,10 +22,11 @@ type Props = {
   dateText: string;
   paragraphs: { paragraph_no: number; body: string }[];
   locked: boolean;
-  noticeKind: NoticeKind | null; // 잠긴 회차에 들어오면 열리는 안내 팝업(W4)의 종류
+  lockedKind: NoticeKind; // 잠긴 회차에서 여는 안내 팝업(W4)의 종류: 로그인 전이면 로그인 안내, 뒤면 이용권 안내
+  loggedIn: boolean;
+  creditTotal: number; // 이 작품이 받은 추천 크레딧(「추천」 버튼에 보이는 숫자)
   products: PassProductView[] | null;
   prevNo: number | null;
-  nextNo: number | null;
   nextEpisodes: NextEpisode[];
   canSave: boolean; // 로그인·이메일 확인을 마쳤고 읽을 수 있는 회차일 때만 읽은 위치를 저장한다
 };
@@ -45,7 +47,11 @@ export function Reader(p: Props) {
   const [pct, setPct] = useState(5);
   const [page, setPage] = useState(1);
   const [note, setNote] = useState("");
-  const [notice, setNotice] = useState(p.locked && p.noticeKind !== null);
+  const home = `/stories/${p.workId}`;
+  const lockedAt = (no: number): NoticeAt => ({ episodeNo: no, returnTo: `${home}/read/${no}` });
+  const [notice, setNotice] = useState<({ kind: NoticeKind } & NoticeAt) | null>(p.locked ? { kind: p.lockedKind, ...lockedAt(p.no) } : null);
+  const [credits, setCredits] = useState(p.creditTotal);
+  const [rec, setRec] = useState<"idle" | "busy" | "done">("idle");
   const art = useRef<HTMLElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const seen = useRef({ max: 0, last: 0, sent: 0, secs: 0 });
@@ -101,26 +107,45 @@ export function Reader(p: Props) {
     };
   }, [p.canSave, p.episodeId]);
 
+  const say = (text: string) => {
+    setNote(text);
+    window.setTimeout(() => setNote(""), 3500);
+  };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setNote("주소를 복사했어요.");
+      say("주소를 복사했어요.");
     } catch {
-      setNote("주소를 복사하지 못했어요.");
+      say("주소를 복사하지 못했어요.");
     }
-    window.setTimeout(() => setNote(""), 2500);
+  };
+
+  // 추천: 이 자리에서 크레딧 1을 써서 추천한다. 숫자가 바로 오르고 버튼이 「추천했어요」로 바뀐다. 크레딧이 없으면 크레딧 안내 팝업을 연다.
+  const recommend = async () => {
+    if (rec !== "idle") return;
+    if (!p.loggedIn) return setNotice({ kind: "login", title: `로그인하면 이 작품을 추천할 수 있어요.\n로그인하면 ${p.no}화로 돌아와요.`, returnTo: `${home}/read/${p.no}` });
+    setRec("busy");
+    const r = await recommendWork(p.workId, p.episodeId).catch(() => ({ ok: false as const, reason: "failed" as const }));
+    if (r.ok) {
+      setCredits((c) => c + 1);
+      setRec("done");
+      return;
+    }
+    setRec("idle");
+    if (r.reason === "no_credit") return setNotice({ kind: "credit" });
+    say(r.reason === "not_viewed" ? "읽을 수 있는 회차를 연 뒤에 추천할 수 있어요." : r.reason === "email_required" ? "이메일 확인을 마치면 추천할 수 있어요." : "추천하지 못했어요. 잠시 뒤에 다시 눌러 주세요.");
   };
 
   const pages = Math.max(1, Math.ceil(p.nextEpisodes.length / PER));
   const rows = p.nextEpisodes.slice((page - 1) * PER, page * PER);
   const first = Math.min(Math.max(1, page - 4), Math.max(1, pages - 9));
   const win = Array.from({ length: Math.min(10, pages) }, (_, i) => first + i);
-  const home = `/stories/${p.workId}`;
+  const next = p.nextEpisodes[0];
 
   return (
     <div className="rd">
       <Flower />
-      {notice && p.noticeKind && <NoticeDialog kind={p.noticeKind} products={p.products} onClose={() => setNotice(false)} />}
+      {notice && <NoticeDialog {...notice} products={p.products} onClose={() => setNotice(null)} />}
       <section className="rd-hero">
         <div className="back">
           <div>
@@ -180,10 +205,11 @@ export function Reader(p: Props) {
               <I d={["M5 12H3l9-9 9 9h-2", "M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"]} />
               스토리 홈
             </Link>
-            <Link href={home} className="it" aria-label="추천은 스토리 홈에서">
+            <button type="button" className={`it${rec === "done" ? " done" : ""}`} onClick={() => void recommend()} disabled={rec !== "idle"} aria-label={rec === "done" ? `추천했어요, 추천 크레딧 ${credits}` : `추천, 추천 크레딧 ${credits}`}>
               <I d={["M7 11v9H4v-9z", "M7 11l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.3 6A2 2 0 0 1 17.7 21H7"]} />
-              추천
-            </Link>
+              <span aria-live="polite">{rec === "busy" ? "추천 중" : rec === "done" ? "추천했어요" : "추천"}</span>
+              <b>{credits}</b>
+            </button>
             <button type="button" className="it" onClick={copy}>
               <I d={["M4 12l16-8-6 16-2.5-6.5z"]} />
               공유
@@ -199,13 +225,21 @@ export function Reader(p: Props) {
                 이전 화
               </span>
             )}
-            {p.nextNo && p.nextEpisodes[0]?.open ? (
-              <Link href={`${home}/read/${p.nextNo}`} className="it nx" aria-label="다음 화 보기">
+            {next?.open ? (
+              <Link href={`${home}/read/${next.episode_no}`} className="it nx" aria-label="다음 화 보기">
                 <I d={["M9 6l6 6-6 6"]} />
                 다음 화
               </Link>
+            ) : next ? (
+              <>
+                <button type="button" className="it nx" aria-haspopup="dialog" aria-label={`다음 화 보기, ${next.episode_no}화부터 이용권이 필요해요`} onClick={() => setNotice({ kind: p.lockedKind, ...lockedAt(next.episode_no) })}>
+                  <I d={["M9 6l6 6-6 6"]} />
+                  다음 화
+                </button>
+                <span className="why">{next.episode_no}화부터 이용권이 필요해요</span>
+              </>
             ) : (
-              <span className="it nx" aria-disabled="true" title={p.nextNo ? "잠긴 회차" : "마지막 화"}>
+              <span className="it nx" aria-disabled="true" title="마지막 화">
                 <I d={["M9 6l6 6-6 6"]} />
                 다음 화
               </span>
@@ -243,9 +277,9 @@ export function Reader(p: Props) {
                       {inner}
                     </Link>
                   ) : (
-                    <div className="row" aria-disabled="true">
+                    <LockedRow kind={p.lockedKind} products={p.products} {...lockedAt(e.episode_no)}>
                       {inner}
-                    </div>
+                    </LockedRow>
                   )}
                 </li>
               );

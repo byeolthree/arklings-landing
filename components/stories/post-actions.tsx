@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { addComment, deleteComment, deletePost, loadComments, toggleLike, type CommentView } from "@/app/actions/kingdom";
 import { ago } from "@/components/stories/shared";
@@ -16,6 +16,7 @@ export function PostActions({ postId, liked, likes, comments, mine, loggedIn }: 
   const [text, setText] = useState("");
   const [msg, setMsg] = useState("");
   const [pending, start] = useTransition();
+  const [undo, setUndo] = useState<{ c: CommentView; at: number } | null>(null); // 방금 지운 댓글(되돌릴 수 있게 잠깐 들고 있는다)
   const toLogin = () => router.push(`/login?next=${encodeURIComponent("/kingdom")}`);
 
   function like() {
@@ -52,14 +53,29 @@ export function PostActions({ postId, liked, likes, comments, mine, loggedIn }: 
       setList((await loadComments(postId)).comments);
     });
   }
-  function removeComment(id: string) {
+  function removeComment(c: CommentView) {
     start(async () => {
-      const r = await deleteComment(id);
+      const r = await deleteComment(c.id);
       if (!r.ok) return setMsg(r.message ?? "");
-      setCommentCount((c) => Math.max(0, c - 1));
-      setList((l) => (l ?? []).filter((c) => c.id !== id));
+      setMsg("");
+      setUndo({ c, at: (list ?? []).findIndex((x) => x.id === c.id) });
+      setCommentCount((n) => Math.max(0, n - 1));
+      setList((l) => (l ?? []).filter((x) => x.id !== c.id));
     });
   }
+  // 지운 댓글을 같은 글로 다시 올린다(새 댓글이라 순서는 맨 아래, 시각은 방금이 된다)
+  function putBack() {
+    if (!undo) return;
+    start(async () => {
+      const r = await addComment(postId, undo.c.body);
+      if (!r.ok) return setMsg(r.message ?? "");
+      setMsg("");
+      setUndo(null);
+      setCommentCount((n) => n + 1);
+      setList((await loadComments(postId)).comments);
+    });
+  }
+  const undoLine = undo && <p key="undo" role="status" className="kd-undo">지웠어요 · <button type="button" onClick={putBack} disabled={pending}>{pending ? "되돌리는 중" : "되돌리기"}</button></p>;
   function removePost() {
     if (!window.confirm("이 글을 지울까요? 지우면 되돌릴 수 없어요.")) return;
     start(async () => {
@@ -80,8 +96,8 @@ export function PostActions({ postId, liked, likes, comments, mine, loggedIn }: 
       {msg && <p role="alert" className="kd-err">{msg}</p>}
       {open && (
         <div className="kd-cm">
-          {list === null ? <p>불러오는 중…</p> : list.length === 0 ? <p>아직 댓글이 없어요.</p> : list.map((c) => (
-            <p key={c.id}><b>{c.nickname}</b> {c.body} <span>· {ago(c.created_at)}</span>{c.mine && <button type="button" className="del" onClick={() => removeComment(c.id)} disabled={pending}>지우기</button>}</p>
+          {list === null ? <p>불러오는 중…</p> : list.length === 0 ? (undoLine || <p>아직 댓글이 없어요.</p>) : list.map((c, i) => (
+            <Fragment key={c.id}>{undo?.at === i && undoLine}<p><b>{c.nickname}</b> {c.body} <span>· {ago(c.created_at)}</span>{c.mine && <button type="button" className="del" onClick={() => removeComment(c)} disabled={pending}>지우기</button>}</p>{undo && i === list.length - 1 && undo.at > i && undoLine}</Fragment>
           ))}
           <div className="kd-cmf">
             <input value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder={loggedIn ? "댓글을 적어 주세요 (500자)" : "로그인하면 댓글을 쓸 수 있어요"} aria-label="댓글 내용" />

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { deleteBanner, prepareHomeVideo, reorderBanners, saveBanner, saveResumeText, setBannerPublished } from "@/app/actions/admin-home";
 import { HOME_VIDEO_BUCKET, MAX_HOME_VIDEO_BYTES } from "@/lib/story-files";
 import { QA_MAX, type BannerKind, type BannerStatus } from "@/lib/admin/home";
-import { ActionButton, AdminForm } from "./controls";
+import { flash } from "@/components/feedback";
+import { ActionButton, AdminForm, useTurn } from "./controls";
 import { area, btnSmall, input, label } from "./ui";
 
 export type BannerRow = {
@@ -24,9 +25,22 @@ export function BannerList({ rows, kinds, tab }: { rows: BannerRow[]; kinds: Ban
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const [prevRows, setPrevRows] = useState(rows);
-  if (rows !== prevRows) { setPrevRows(rows); setItems(rows); }
+  const [gone, setGone] = useState<{ title: string; before: string | null } | null>(null); // 지운 배너가 있던 자리(before = 바로 뒤의 줄)
+  const [moved, setMoved] = useState<string | null>(null); // 방금 자리를 옮긴 줄
+  const { mine, take } = useTurn();
+  if (rows !== prevRows) {
+    const at = prevRows.findIndex((r) => !rows.some((x) => x.id === r.id));
+    if (at >= 0) setGone({ title: prevRows[at].title, before: prevRows.slice(at + 1).find((r) => rows.some((x) => x.id === r.id))?.id ?? null });
+    else if (rows.length > prevRows.length) setGone(null);
+    setPrevRows(rows);
+    setItems(rows);
+  }
 
-  const save = (next: BannerRow[]) => {
+  const save = (next: BannerRow[], id: string) => {
+    setMoved(id);
+    setMsg(null);
+    setGone(null);
+    take();
     const before = items;
     setItems(next);
     const fd = new FormData();
@@ -43,15 +57,19 @@ export function BannerList({ rows, kinds, tab }: { rows: BannerRow[]; kinds: Ban
     const next = [...items];
     const [x] = next.splice(i, 1);
     next.splice(to, 0, x);
-    save(next);
+    save(next, x.id);
   };
+  const note = gone && <li role="status" className="flex flex-wrap items-center gap-2 bg-[#e3edef] px-4 py-3 text-[14px] text-title"><b>배너를 지웠어요</b><span>「{gone.title}」</span></li>;
+  if (items.length === 0 && gone) return <ul>{note}</ul>;
   if (items.length === 0) return <p className="text-[13px]">아직 등록된 줄이 없어요. 오른쪽(아래) 폼에서 더해 주세요.</p>;
   return (
     <div>
       <ul className="divide-y divide-[#e8dfe3] border-y border-[#e8dfe3]" aria-label="순서 목록">
         {items.map((r, i) => (
+          <Fragment key={r.id}>
+          {gone?.before === r.id && note}
           <li
-            key={r.id}
+            id={`banner-${r.id}`}
             draggable
             onDragStart={() => setFrom(i)}
             onDragOver={(e) => e.preventDefault()}
@@ -73,10 +91,12 @@ export function BannerList({ rows, kinds, tab }: { rows: BannerRow[]; kinds: Ban
               <ActionButton action={setBannerPublished} hidden={{ id: r.id, publish: r.is_published ? "0" : "1" }} label={r.is_published ? "숨기기" : "게시"} />
               <ActionButton action={deleteBanner} hidden={{ id: r.id }} label="삭제" danger disabled={r.is_published} title={r.is_published ? "먼저 숨겨야 지울 수 있어요" : undefined} confirmText={`「${r.title}」을(를) 지울까요? 되돌릴 수 없어요.`} />
             </div>
+            {moved === r.id && mine && (pending || msg) && <p role={!msg || msg.ok ? "status" : "alert"} className={`w-full text-[13px] font-bold ${!msg || msg.ok ? "text-[#16794b]" : "text-[#c83a3a]"}`}>{pending ? "순서를 저장하는 중" : `${msg!.text}${msg!.ok ? ` 지금 ${i + 1}번째예요.` : ""}`}</p>}
           </li>
+          </Fragment>
         ))}
+        {gone && gone.before === null && note}
       </ul>
-      {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-2 text-[13px] ${msg.ok ? "text-[#16794b]" : "text-[#c83a3a]"}`}>{pending ? "저장 중…" : msg.text}</p>}
     </div>
   );
 }
@@ -123,12 +143,13 @@ function VideoField({ initial }: { initial: string }) {
 }
 
 // 칸 + 오른쪽 앱 모양 미리보기. edit가 있으면 고치기, 없으면 새로 만들기.
-export function BannerForm({ tab, kind, edit, works }: { tab: string; kind: BannerKind; edit: BannerRow | null; works: WorkOpt[] }) {
+export function BannerForm({ tab, kind, edit, works, last }: { tab: string; kind: BannerKind; edit: BannerRow | null; works: WorkOpt[]; last: string | null }) {
   const [k, setK] = useState<BannerKind>(edit?.kind ?? kind);
   const [title, setTitle] = useState(edit?.title ?? "");
   const [summary, setSummary] = useState(edit?.summary ?? "");
   const [bg, setBg] = useState(edit?.bg_color ?? "#A61E5C");
   const [file, setFile] = useState<string | null>(null);
+  const [round, setRound] = useState(0); // 더한 뒤 영상 칸까지 비우려고 센다
   const isBanner = k === "notice" || k === "event";
   const qa = edit?.interview?.qa ?? [];
   const shownImg = file ?? edit?.image_url ?? null;
@@ -136,7 +157,18 @@ export function BannerForm({ tab, kind, edit, works }: { tab: string; kind: Bann
   const nameLabel = k === "interview" ? "크리에이터 이름" : "제목";
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-      <AdminForm key={edit?.id ?? "new"} action={saveBanner} submit={edit ? "저장" : "더하기"}>
+      <AdminForm
+        key={edit?.id ?? "new"}
+        action={saveBanner}
+        submit={edit ? "저장" : "더하기"}
+        askIf={(fd) => (!edit && isBanner && fd.get("ends_at") && !fd.get("starts_at") ? "노출 시작을 비웠어요. 게시하면 지금부터 바로 보여요. 이대로 저장할까요?" : null)}
+        onDone={(s) => {
+          if (!s.ok) return;
+          setFile(null);
+          if (!edit) { setTitle(""); setSummary(""); setBg("#A61E5C"); setRound(round + 1); }
+        }}
+        after={!edit && last ? <button type="button" className={btnSmall} onClick={() => flash(document.getElementById(`banner-${last}`))}>새 배너 보기</button> : null}
+      >
         {edit && <input type="hidden" name="id" value={edit.id} />}
         {isBanner ? (
           <div>
@@ -153,7 +185,7 @@ export function BannerForm({ tab, kind, edit, works }: { tab: string; kind: Bann
         {isBanner && <div className="grid gap-4 sm:grid-cols-2">{dt("bf-s", "starts_at", "노출 시작 (한국 시간, 비우면 바로)", edit?.starts_at ?? "")}{dt("bf-e", "ends_at", "노출 끝 (비우면 계속)", edit?.ends_at ?? "")}</div>}
         {k === "highlight" && (
           <>
-            <VideoField initial={edit?.video_path ?? ""} />
+            <VideoField key={round} initial={edit?.video_path ?? ""} />
             <div className="grid gap-4 sm:grid-cols-2">
               <div><label className={label} htmlFor="bf-tx">세로 썸네일 위치 가로 (0~1, 0.5 = 가운데)</label><input id="bf-tx" name="thumb_x" inputMode="decimal" defaultValue={edit?.thumb_x ?? ""} className={input} /></div>
               <div><label className={label} htmlFor="bf-ty">세로 썸네일 위치 세로 (0~1)</label><input id="bf-ty" name="thumb_y" inputMode="decimal" defaultValue={edit?.thumb_y ?? ""} className={input} /></div>

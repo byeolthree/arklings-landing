@@ -50,6 +50,7 @@ export default async function StoryHomePage({ params, searchParams }: { params: 
   return (
     <div className="sk">
       <TrackWork workId={work.id} />
+      {!work.is_published && <p role="status" style={{ margin: 0, padding: "12px 16px", background: "#2a2025", color: "#fff", fontSize: 14, fontWeight: 700, textAlign: "center" }}>숨긴 작품 · 나에게만 보여요</p>}
       <section className="sk-media" style={work.cover_path ? { background: `linear-gradient(rgba(42,32,37,.55), rgba(42,32,37,.55)), #2a2025 url(${storyCoverUrl(work.cover_path, "full")}) center/cover` } : work.teaser_youtube_id ? { background: `linear-gradient(rgba(42,32,37,.55), rgba(42,32,37,.55)), #2a2025 url(${ytThumb(work.teaser_youtube_id)}) center/cover` } : undefined}>
         <div className="wrap" style={{ top: 24 }}>
           <div className="sk-inner" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -123,7 +124,7 @@ export default async function StoryHomePage({ params, searchParams }: { params: 
                     {canRead ? (
                       <Link href={`/stories/${id}/read/${e.episode_no}`} className="row">{inner}</Link>
                     ) : (
-                      <LockedRow kind={user ? "ticket" : "login"} products={products}>{inner}</LockedRow>
+                      <LockedRow kind={user ? "ticket" : "login"} products={products} episodeNo={e.episode_no} returnTo={`/stories/${id}/read/${e.episode_no}`}>{inner}</LockedRow>
                     )}
                   </li>
                 );

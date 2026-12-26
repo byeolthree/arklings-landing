@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { createPost, type WriteState } from "@/app/actions/kingdom";
 import { compressToWebp } from "@/lib/image-compress";
 
@@ -14,6 +14,7 @@ export function KingdomWrite({ works, nickname, natName }: { works: { id: string
   const [yt, setYt] = useState("");
   const [body, setBody] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
+  const [kind, setKind] = useState<"meme" | "post">("meme"); // 올리지 못했을 때도 고른 종류가 남아 있게 직접 기억한다
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -40,24 +41,28 @@ export function KingdomWrite({ works, nickname, natName }: { works: { id: string
       setBusy(false);
     }
   }
-  function submit(fd: FormData) {
+  // React가 폼을 저절로 비우면 고른 종류와 태그가 화면에서 풀린다. 그래서 action 대신 직접 보낸다
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    setErr("");
     pics.forEach((p, i) => {
       fd.set(`full_${i}`, new File([p.full], `full_${i}.webp`, { type: "image/webp" }));
       fd.set(`thumb_${i}`, new File([p.thumb], `thumb_${i}.webp`, { type: "image/webp" }));
     });
-    return act(fd);
+    startTransition(() => act(fd));
   }
   const toggleWork = (id: string) => setPicked((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= 3 ? c : [...c, id]));
   const msg = err || state.message;
   return (
-    <form action={submit} className="kw-main" style={{ padding: 0 }}>
+    <form onSubmit={submit} className="kw-main" style={{ padding: 0 }}>
       <div className="kw-grid">
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <section className="kw-card">
             <h2>무엇을 올리나요?</h2>
             <div className="kw-kinds" role="radiogroup" aria-label="글 종류">
-              <label><input type="radio" name="kind" value="meme" defaultChecked />밈</label>
-              <label><input type="radio" name="kind" value="post" />글</label>
+              <label><input type="radio" name="kind" value="meme" checked={kind === "meme"} onChange={() => setKind("meme")} />밈</label>
+              <label><input type="radio" name="kind" value="post" checked={kind === "post"} onChange={() => setKind("post")} />글</label>
             </div>
           </section>
           <section className="kw-card">

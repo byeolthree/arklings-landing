@@ -41,7 +41,7 @@ export type EpisodeStat = { episode_id: string; opened: number; finished: number
 export const loadEpisodeStats = (workId: string) => attempt(async (sb) => must(await sb.rpc("mkt_episode_report", { p_work: workId })) as EpisodeStat[]);
 
 // 회차 올리기 화면: 내 작품과, 고칠 회차(있으면)의 본문
-export type EpisodeEdit = { id: string; episode_no: number; title: string; access: "free" | "pass"; is_published: boolean; review_requested_at: string | null; review_note: string; edit: EpisodeEditState; body: string };
+export type EpisodeEdit = { id: string; episode_no: number; title: string; access: "free" | "pass"; is_published: boolean; published_at: string | null; review_requested_at: string | null; review_note: string; edit: EpisodeEditState; body: string };
 export const loadEpisodeEdit = (workId: string, epId: string) =>
   attempt(async (sb) => {
     const work = (must(await sb.from("story_works").select(WORK_LITE).eq("id", workId).eq("author_id", await me()).limit(1)) as WorkLite[])[0];
@@ -49,7 +49,7 @@ export const loadEpisodeEdit = (workId: string, epId: string) =>
     const nos = must(await sb.from("story_episodes").select("episode_no").eq("work_id", workId).order("episode_no", { ascending: false }).limit(1)) as { episode_no: number }[];
     const next = (nos[0]?.episode_no ?? 0) + 1;
     if (!epId) return { work, ep: null, next };
-    const e = (must(await sb.from("story_episodes").select("id, episode_no, title, access, is_published, review_requested_at, review_note").eq("id", epId).eq("work_id", workId).limit(1)) as Omit<EpisodeEdit, "body" | "edit">[])[0];
+    const e = (must(await sb.from("story_episodes").select("id, episode_no, title, access, is_published, published_at, review_requested_at, review_note").eq("id", epId).eq("work_id", workId).limit(1)) as Omit<EpisodeEdit, "body" | "edit">[])[0];
     if (!e) return null;
     const x = (must(await sb.from("story_episode_edits").select("title, access, paragraphs, requested_at, note").eq("episode_id", epId).limit(1)) as { title: string; access: "free" | "pass"; paragraphs: string[]; requested_at: string | null; note: string }[])[0];
     if (x) return { work, ep: { ...e, title: x.title, access: x.access, edit: { requested_at: x.requested_at, note: x.note }, body: x.paragraphs.join("\n\n") }, next }; // 고친 글이 있으면 그 글을 이어서 고친다

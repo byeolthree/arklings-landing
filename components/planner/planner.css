@@ -39,7 +39,7 @@
 .pl .tab .n { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 500; color: var(--jaju); margin-right: 6px; }
 
 .pl .stage { padding-bottom: 40px; }
-.pl .deck { background: var(--paper); border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 30px 60px -40px rgba(42,32,37,.35); overflow: hidden; }
+.pl .deck { background: var(--paper); border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 30px 60px -40px rgba(42,32,37,.35); overflow: clip; }
 .pl .crumb { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); font-size: 13px; }
 @media (min-width: 768px) { .pl .crumb { padding: 18px 28px; font-size: 14px; } }
 .pl .crumb b { color: var(--title); }
@@ -157,3 +157,14 @@
 .pl .opt.role-opt.body { --rc: #574a50; }
 .pl .opt.role-opt[aria-pressed="true"] { background: var(--rc); border-color: var(--rc); color: #fff; }
 .pl .opt.role-opt .rep-badge { position: absolute; top: -13px; left: -8px; box-sizing: content-box; height: 18px; padding: 0 7px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 999px; background: var(--body); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
+
+/* 되돌리기 줄은 화면을 내려도 위에 붙어 따라온다. 방금 한 일을 누른 자리 옆에 말한다. */
+.pl .crumb { position: sticky; top: var(--pl-top, 0px); z-index: 20; background: var(--paper); flex-wrap: wrap; }
+.pl .undo-box { flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.pl .undo-msg { font-size: 13px; font-weight: 700; color: #16794b; }
+.pl .pl-note { margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: #eef7f1; color: #16794b; font-size: 14px; font-weight: 700; }
+.pl .pl-note.err, .pl .pl-near.err { color: #c83a3a; background: #fff; }
+.pl .pl-near { align-self: center; font-size: 13px; font-weight: 700; color: #16794b; overflow-wrap: anywhere; }
+.pl .hist .badge.now { background: #16794b; color: #fff; font-weight: 700; }
+.pl .hist .fresh { margin-left: 8px; font-size: 12px; font-weight: 700; color: #16794b; }
+.pl .hist a.prev { text-decoration: underline; text-underline-offset: 3px; }

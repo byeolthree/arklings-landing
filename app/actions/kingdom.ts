@@ -95,7 +95,7 @@ export async function createPost(_p: WriteState, fd: FormData): Promise<WriteSta
   }
   revalidatePath("/kingdom");
   revalidatePath("/producers");
-  redirect("/kingdom");
+  redirect(`/kingdom?posted=${postId}`);
 }
 
 export async function deletePost(postId: string): Promise<ActionResult> {

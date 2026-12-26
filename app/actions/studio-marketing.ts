@@ -11,7 +11,7 @@ import { loadSource, POST_COLS } from "@/lib/marketing/load";
 import { startMail } from "@/lib/marketing/mail";
 import { dayTimeText, isQuietHour } from "@/lib/marketing/numbers";
 import { signupToken, tokenHash } from "@/lib/marketing/token";
-import { CHANNEL_LABEL, CHANNELS, DECISIONS, isChannel, isMetric, METRICS, type Channel, type DecisionKind, type Post } from "@/lib/marketing/types";
+import { CHANNEL_LABEL, CHANNELS, DECISIONS, isChannel, isMetric, METRIC_LABEL, METRICS, type Channel, type DecisionKind, type Post } from "@/lib/marketing/types";
 import { isMailConfigured, sendMail } from "@/lib/mail";
 import { getOrigin } from "@/lib/origin";
 import { bannerImageExt, DEMAND_IMAGE_BUCKET, MAX_BANNER_BYTES } from "@/lib/story-files";
@@ -28,6 +28,7 @@ const done = (message: string): AdminState => {
   return { ok: true, message };
 };
 const bad = (message: string): AdminState => ({ message });
+const badAt = (field: string, message: string): AdminState => ({ message: "빨간 글자가 있는 칸을 고쳐 주세요.", errors: { [field]: message } }); // 틀린 칸 바로 아래에 이유를 보여 준다
 const db = (m: string) => bad(studioDbError(m));
 const text = (fd: FormData, k: string) => str(fd, k).replace(/\r\n/g, "\n").trim();
 const len = (s: string) => Array.from(s).length;
@@ -65,7 +66,7 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
     return r.error ? db(r.error.message) : done("올리기 전으로 되돌렸어요. 채널에 올린 글은 그대로 있어요.");
   }
   const url = text(fd, "external_url");
-  if (url && !/^https:\/\/[^\s"'<>]{4,490}$/.test(url)) return bad("올린 글 주소는 https:// 로 시작해야 해요.");
+  if (url && !/^https:\/\/[^\s"'<>]{4,490}$/.test(url)) return badAt("external_url", "올린 글 주소는 https:// 로 시작해야 해요.");
 
   if (act === "url") {
     const r = await g.sb.from("mkt_posts").update({ external_url: url || null }).eq("id", id);
@@ -99,17 +100,17 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
   const hashtags = text(fd, "hashtags").replace(/\s+/g, " ");
   const title = text(fd, "title") || post.title;
   const planned = kstToIso(str(fd, "planned_at"));
-  if (planned === undefined) return bad("올릴 시각을 다시 확인해 주세요.");
+  if (planned === undefined) return badAt("planned_at", "올릴 시각을 다시 확인해 주세요.");
   if (len(title) > 120) return bad("제목은 120자까지 쓸 수 있어요.");
   if (post.channel === "youtube" && len(title) > 100) return bad("유튜브 제목은 100자까지 쓸 수 있어요.");
   if (len(caption) > 5000 || len(hashtags) > 500) return bad("소개 문구나 해시태그가 너무 길어요.");
   const limit = POST_LIMIT[post.channel];
   const long = limit ? threadPosts(post.channel, { parts, caption }, `${site.url}/go/0000000`).findIndex((p) => limit.count(p) > limit.max) : -1;
-  if (long >= 0) return bad(post.channel === "x" ? `${long + 1}번째 글이 너무 길어요. X는 글 하나에 한글 140자까지 올릴 수 있어요.` : `${long + 1}번째 글이 500자를 넘어요. 스레드는 글 하나에 링크를 포함해 500자까지 올릴 수 있어요.`);
+  if (long >= 0) return badAt(`part_${long}`, post.channel === "x" ? `${long + 1}번째 글이 너무 길어요. X는 글 하나에 한글 140자까지 올릴 수 있어요.` : `${long + 1}번째 글이 500자를 넘어요. 스레드는 글 하나에 링크를 포함해 500자까지 올릴 수 있어요.`);
 
   const edit = { title, parts, caption, hashtags, planned_at: planned, updated_at: new Date().toISOString() };
   if (act === "queue") {
-    if (!planned || new Date(planned).getTime() < Date.now() + 60_000) return bad("올릴 시각을 지금보다 뒤로 적어 주세요.");
+    if (!planned || new Date(planned).getTime() < Date.now() + 60_000) return badAt("planned_at", "올릴 시각을 지금보다 뒤로 적어 주세요.");
     if (!parts.length) return bad("올릴 글이 비어 있어요.");
     const acc = await g.sb.from("mkt_accounts").select("broken").eq("owner_id", g.userId).eq("channel", "threads").limit(1);
     if (acc.error) return db(acc.error.message);
@@ -141,7 +142,7 @@ export async function deletePost(_p: AdminState, fd: FormData): Promise<AdminSta
   const r = await g.sb.from("mkt_posts").delete().eq("id", id).eq("status", "ready").select("id");
   if (r.error) return db(r.error.message);
   if (!r.data?.length) return bad("이미 올린 게시물은 지울 수 없어요. 성적이 이 게시물에 모여 있어요.");
-  return done("지웠어요.");
+  return done("이 채널에는 올리지 않기로 했어요.");
 }
 
 // 채널이 보여 주는 조회수를 직접 적는다. 적을 때마다 한 줄씩 쌓아 기간별로 견준다.
@@ -151,7 +152,7 @@ export async function saveViews(_p: AdminState, fd: FormData): Promise<AdminStat
   const id = str(fd, "post_id");
   const v = str(fd, "views").replace(/[,\s]/g, "");
   if (!UUID.test(id)) return bad("게시물을 찾지 못했어요.");
-  if (!/^\d{1,9}$/.test(v)) return bad("조회수를 숫자로 적어 주세요.");
+  if (!/^\d{1,9}$/.test(v)) return badAt("views", "조회수를 숫자로 적어 주세요. 예: 1200");
   const r = await g.sb.from("mkt_stats").insert({ post_id: id, views: Number(v) });
   return r.error ? db(r.error.message) : done("조회수를 적었어요.");
 }
@@ -167,7 +168,7 @@ export async function saveGoals(_p: AdminState, fd: FormData): Promise<AdminStat
     const v = text(fd, `goal_${m}`).replace("%", "");
     if (!v) { clear.push(m); continue; }
     const n = Number(v);
-    if (!Number.isFinite(n) || n <= 0 || n > 100) return bad("목표는 0보다 크고 100까지의 숫자로 적어 주세요.");
+    if (!Number.isFinite(n) || n <= 0 || n > 100) return badAt(`goal_${m}`, "0보다 크고 100까지의 숫자로 적어 주세요.");
     set.push({ work_id: work, metric: m, target: Math.round(n * 10) / 10, updated_at: new Date().toISOString() });
   }
   if (set.length) {
@@ -178,7 +179,7 @@ export async function saveGoals(_p: AdminState, fd: FormData): Promise<AdminStat
     const r = await g.sb.from("mkt_goals").delete().eq("work_id", work).in("metric", clear);
     if (r.error) return db(r.error.message);
   }
-  return done("목표를 저장했어요.");
+  return done(set.length ? `목표를 저장했어요. ${set.map((x) => `${METRIC_LABEL[x.metric as keyof typeof METRIC_LABEL]} ${x.target}%`).join(", ")}` : "목표를 모두 비웠어요.");
 }
 
 export async function addChange(_p: AdminState, fd: FormData): Promise<AdminState> {
@@ -190,7 +191,7 @@ export async function addChange(_p: AdminState, fd: FormData): Promise<AdminStat
   const channel = str(fd, "channel");
   const days = intOr(fd, "days", 14);
   if (!UUID.test(work)) return bad("작품을 먼저 골라 주세요.");
-  if (!item || len(item) > 60) return bad("무엇을 바꾸는지 60자 안으로 적어 주세요.");
+  if (!item || len(item) > 60) return badAt("item", "무엇을 바꾸는지 60자 안으로 적어 주세요.");
   if (!isMetric(metric) || (channel && !isChannel(channel)) || ![7, 14, 28].includes(days)) return bad("고른 값을 다시 확인해 주세요.");
   const [before, after, expect] = [text(fd, "before_text"), text(fd, "after_text"), text(fd, "expect")];
   if (len(before) > 300 || len(after) > 300 || len(expect) > 200) return bad("적은 글이 너무 길어요.");
@@ -198,7 +199,7 @@ export async function addChange(_p: AdminState, fd: FormData): Promise<AdminStat
   const r = await g.sb.from("mkt_changes").insert({ work_id: work, item, metric, channel: channel || null, days, before_text: before, after_text: after, expect, prev_id: UUID.test(prev) ? prev : null }).select("id").single();
   if (r.error) return db(r.error.message);
   revalidatePath(BASE, "layout");
-  redirect(`${BASE}/changes?work=${work}`);
+  redirect(`${BASE}/changes?work=${work}&added=${r.data.id}`);
 }
 
 export async function decideChange(_p: AdminState, fd: FormData): Promise<AdminState> {
@@ -236,18 +237,18 @@ async function uploadImage(g: G, demand: string, fd: FormData): Promise<{ path: 
   return up.error ? { error: "그림을 올리지 못했어요. 잠시 뒤 다시 시도해 주세요." } : { path };
 }
 
-function demandFields(fd: FormData): { value: Record<string, unknown> } | { error: string } {
+function demandFields(fd: FormData): { value: Record<string, unknown> } | { error: string; field: string } {
   const title = text(fd, "title");
   const [preview, question] = [text(fd, "preview"), text(fd, "question")];
   const goal = text(fd, "goal").replace(/[,\s명]/g, "");
   const starts = str(fd, "starts_on");
   const days = intOr(fd, "days", 14);
-  if (!title || len(title) > 60 || /[<>]/.test(title)) return { error: "작품 제목을 60자 안으로 적어 주세요. < > 기호는 쓸 수 없어요." };
-  if (len(preview) > 5000) return { error: "미리보기는 5000자까지 실을 수 있어요." };
-  if (len(question) > 100) return { error: "질문은 100자까지 쓸 수 있어요." };
-  if (goal && !/^[1-9]\d{0,5}$/.test(goal)) return { error: "목표는 숫자로 적어 주세요. 모르겠으면 비워 둬도 돼요." };
-  if (starts && !/^\d{4}-\d{2}-\d{2}$/.test(starts)) return { error: "시작 예정일을 다시 확인해 주세요." };
-  if (days < 1 || days > 90) return { error: "알아볼 기간은 1일부터 90일까지예요." };
+  if (!title || len(title) > 60 || /[<>]/.test(title)) return { field: "title", error: "작품 제목을 60자 안으로 적어 주세요. < > 기호는 쓸 수 없어요." };
+  if (len(preview) > 5000) return { field: "preview", error: "미리보기는 5000자까지 실을 수 있어요." };
+  if (len(question) > 100) return { field: "question", error: "질문은 100자까지 쓸 수 있어요." };
+  if (goal && !/^[1-9]\d{0,5}$/.test(goal)) return { field: "goal", error: "1명 이상으로 적어 주세요. 모르겠으면 비워 둬도 돼요." };
+  if (starts && !/^\d{4}-\d{2}-\d{2}$/.test(starts)) return { field: "starts_on", error: "시작 예정일을 다시 확인해 주세요." };
+  if (days < 1 || days > 90) return { field: "days", error: "알아볼 기간은 1일부터 90일까지예요." };
   return { value: { title, preview, question, goal: goal ? Number(goal) : null, starts_on: starts || null, days } };
 }
 
@@ -255,9 +256,9 @@ export async function createDemand(_p: AdminState, fd: FormData): Promise<AdminS
   const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const f = demandFields(fd);
-  if ("error" in f) return bad(f.error);
+  if ("error" in f) return badAt(f.field, f.error);
   const intro = text(fd, "intro");
-  if (!intro || len(intro) > 1000) return bad("소개 문구를 1000자 안으로 적어 주세요.");
+  if (!intro || len(intro) > 1000) return badAt("intro", "소개 문구를 1000자 안으로 적어 주세요.");
   const ins = await g.sb.from("mkt_demands").insert(f.value).select("id").single();
   if (ins.error) return db(ins.error.message);
   const id = String(ins.data.id);
@@ -286,9 +287,9 @@ export async function updateDemand(_p: AdminState, fd: FormData): Promise<AdminS
   const id = str(fd, "id");
   if (!UUID.test(id)) return bad("소개 페이지를 찾지 못했어요.");
   const f = demandFields(fd);
-  if ("error" in f) return bad(f.error);
+  if ("error" in f) return badAt(f.field, f.error);
   const intro = text(fd, "intro");
-  if (!intro || len(intro) > 1000) return bad("소개 문구를 1000자 안으로 적어 주세요.");
+  if (!intro || len(intro) > 1000) return badAt("intro", "소개 문구를 1000자 안으로 적어 주세요.");
   const r = await g.sb.from("mkt_demands").update(f.value).eq("id", id).select("opened_at");
   if (r.error) return db(r.error.message);
   if (!r.data?.length) return bad("소개 페이지를 찾지 못했어요.");
@@ -336,9 +337,9 @@ export async function decideDemand(_p: AdminState, fd: FormData): Promise<AdminS
   if (len(reason) > 300 || len(expect) > 300) return bad("이유와 기대는 300자까지 쓸 수 있어요.");
   const change = d === "start_new" || d === "again";
   const [name, intro, audience] = [text(fd, "name"), text(fd, "intro"), text(fd, "audience")];
-  if (change && (!name || len(name) > 40)) return bad("새 소개의 이름을 40자 안으로 적어 주세요. 나중에 비교할 때 보여요.");
-  if (change && (!intro || len(intro) > 1000)) return bad("새 소개 문구를 1000자 안으로 적어 주세요.");
-  if (len(audience) > 100) return bad("누구에게 알릴지는 100자까지 쓸 수 있어요.");
+  if (change && (!name || len(name) > 40)) return badAt("name", "새 소개의 이름을 40자 안으로 적어 주세요. 나중에 비교할 때 보여요.");
+  if (change && (!intro || len(intro) > 1000)) return badAt("intro", "새 소개 문구를 1000자 안으로 적어 주세요.");
+  if (len(audience) > 100) return badAt("audience", "누구에게 알릴지는 100자까지 쓸 수 있어요.");
   const [rep, cur] = await Promise.all([g.sb.rpc("mkt_demand_report", { p_id: id }), g.sb.from("mkt_angles").select("id, image_path").eq("demand_id", id).eq("is_current", true).limit(1)]);
   if (rep.error || cur.error) return db((rep.error ?? cur.error)!.message);
   const now = rep.data as { visitors: number; signups: number };
@@ -372,7 +373,7 @@ export async function sendStartNews(_p: AdminState, fd: FormData): Promise<Admin
   if (isQuietHour()) return bad("홍보성 소식은 밤 9시부터 아침 8시까지 보낼 수 없어요. 아침 8시 뒤에 다시 눌러 주세요.");
   if (!isMailConfigured()) return bad("메일 설정이 아직 없어 보내지 못했어요.");
   const note = text(fd, "note");
-  if (len(note) > 1000) return bad("전할 말은 1000자까지 쓸 수 있어요.");
+  if (len(note) > 1000) return badAt("note", "전할 말은 1000자까지 쓸 수 있어요.");
   const d = await g.sb.from("mkt_demands").select("title, work_id").eq("id", id).limit(1);
   if (d.error) return db(d.error.message);
   const row = d.data?.[0] as { title: string; work_id: string | null } | undefined;
@@ -415,9 +416,9 @@ export async function saveSlug(_p: AdminState, fd: FormData): Promise<AdminState
   const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const slug = str(fd, "slug").trim().toLowerCase();
-  if (!/^[a-z0-9][a-z0-9-]{2,29}$/.test(slug)) return bad("영어 소문자와 숫자, - 로 3자에서 30자까지 적어 주세요.");
+  if (!/^[a-z0-9][a-z0-9-]{2,29}$/.test(slug)) return badAt("slug", "영어 소문자와 숫자, - 로 3자에서 30자까지 적어 주세요.");
   const r = await g.sb.from("mkt_link_pages").update({ slug, updated_at: new Date().toISOString() }).eq("owner_id", g.userId).select("slug");
-  if (r.error) return bad(r.error.message.includes("duplicate key") ? "이미 누가 쓰고 있는 글자예요. 다른 글자로 적어 주세요." : studioDbError(r.error.message));
+  if (r.error) return r.error.message.includes("duplicate key") ? badAt("slug", "이미 누가 쓰고 있는 글자예요. 다른 글자로 적어 주세요.") : db(r.error.message);
   if (!r.data?.length) return bad("화면을 새로 연 뒤 다시 바꿔 주세요.");
   return done("바꿨어요. 채널 프로필에 걸어 둔 주소도 새 주소로 바꿔 주세요.");
 }

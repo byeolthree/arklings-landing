@@ -34,6 +34,16 @@ function Upto({ count, id }: { count: number; id: string }) {
   return <label className="f ac w sm" htmlFor={id} style={{ gap: 8, margin: "8px 0" }}>원본 앞에서부터<input className="in" style={{ width: 76, minHeight: 44 }} id={id} name="upto" type="number" min={1} max={Math.min(60, count)} defaultValue={Math.min(count, 10)} />문단</label>;
 }
 
+// 이 채널에 올릴 글이 없을 때의 자리. 「올리지 않기」를 누른 자리에 그대로 남아 다시 만들 수 있게 한다
+export function MissingCard({ channel, source, count, icon }: { channel: Channel; source: Record<string, string>; count: number; icon: React.ReactNode }) {
+  return (
+    <section className="panel mk-post" aria-label={CHANNEL_LABEL[channel]}>
+      <header>{icon}<div style={{ flex: 1, minWidth: 0 }}><h2 className="h3">{CHANNEL_LABEL[channel]}</h2><p className="xs">이 채널에는 올릴 글이 없어요</p></div><span className="chip">올리지 않음</span></header>
+      <div className="ft"><MkForm action={makePosts} hidden={{ ...source, channel }} busyText="AI가 각색하고 있어요. 1분까지 걸릴 수 있어요…"><Upto count={count} id={`none-${channel}`} /><button className="btng" style={{ width: "100%" }}>다시 만들기</button></MkForm></div>
+    </section>
+  );
+}
+
 export function PostCard({ post, link, title, subtitle, cover, planned, views, visits, scores, source, icon, count, account, blocked, preview }: {
   post: Post; link: string; title: string; subtitle: string; cover: string | null; planned: string; views: LastStat | null; visits: number | null; scores: string | null; source: Record<string, string>; icon: React.ReactNode; count: number;
   account: string | null; blocked: boolean; preview: boolean; // 연결한 스레드 계정 이름 / 아직 공개 전 / 미리보기 사이트
@@ -236,7 +246,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
               )}
             </MkForm>
             {!queued && <MkForm action={makePosts} hidden={{ ...source, channel: ch }} busyText="AI가 각색하고 있어요. 1분까지 걸릴 수 있어요…" confirmText={{ default: "이 채널의 글만 원본에서 다시 각색해요. 고친 글은 사라져요. 계속할까요?" }}><Upto count={count} id={`${id}-n`} /><button className="btnq" style={{ width: "100%" }}>이 채널만 다시 각색하기</button></MkForm>}
-            <MkForm action={deletePost} hidden={{ id: post.id }} confirmText={{ default: "이 채널의 글을 지울까요?" }}><button className="lk" style={{ width: "100%", justifyContent: "center", color: "var(--body)", fontWeight: 400 }}>이 채널에는 올리지 않기</button></MkForm>
+            <MkForm action={deletePost} hidden={{ id: post.id }} confirmText={{ default: `${CHANNEL_LABEL[ch]}에는 올리지 않을까요? 지금 글은 지워져요. 나중에 「다시 만들기」로 새로 각색할 수 있어요.` }}><button className="lk" data-ing="빼는 중" style={{ width: "100%", justifyContent: "center", color: "var(--body)", fontWeight: 400 }}>이 채널에는 올리지 않기</button></MkForm>
           </>
         )}
       </div>

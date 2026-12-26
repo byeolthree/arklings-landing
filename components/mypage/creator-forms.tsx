@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ROLE_TONE } from "@/components/creators/role-tone";
 const ROLE_HEX = { jaju: "#a61e5c", dusty: "#5f7c99", gold: "#d89a24", sage: "#6f8a7a", teal: "#1f5a66", body: "#574a50" } as const;
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   addTextBlock,
@@ -35,13 +35,35 @@ import { GENRES } from "@/components/creators/genres";
 import { HERO_RULE, VIDEO_PROMPT } from "@/components/mypage/hero-guide";
 import { PublishProfile, type HandleCheck, type SaveResult } from "@/components/planner/publish-profile";
 import { ROLES, type Role } from "@/lib/collab";
-import { BLOCK_LIMIT, DOC_SUBKINDS, IMAGE_SUBKINDS, LOGLINE_TOKEN, QUOTA_BYTES, TITLE_MAX, VIDEO_SUBKINDS, WORK_LIMIT, type ProfileErrors, type ProfileValues } from "@/lib/creator-rules";
+import { BLOCK_LIMIT, DOC_SUBKINDS, IMAGE_SUBKINDS, LOGLINE_TOKEN, QUOTA_BYTES, TITLE_MAX, VIDEO_SUBKINDS, WORK_LIMIT, parseYoutubeId, type ProfileErrors, type ProfileValues } from "@/lib/creator-rules";
+import { flash } from "@/components/feedback";
 import { orderItems, representativeOf } from "@/lib/creator-cards";
 import { useLiveReorder } from "@/components/ui/use-live-reorder";
 import { kindOfMime, uploadToSlot } from "@/lib/creator-upload-client";
 import type { MyProfile, MyWork } from "@/lib/creators-mine";
 
 const LOGLINE_FRAME = "어느 날 〈사건〉이 벌어지자, 〈주인공〉은 〈장애물〉을 극복해야 〈목표〉를 달성할 수 있다. 그렇지 않으면 〈위험〉이 닥친다.";
+// 붙일 수 없는 영상 주소를 넣었을 때 칸 아래에 보여 줄 말
+const YT_HELP = "유튜브 영상 주소만 쓸 수 있어요. 이런 모양이에요: https://youtu.be/영상번호, https://www.youtube.com/watch?v=영상번호, https://www.youtube.com/shorts/영상번호";
+const focusField = (id: string) => window.setTimeout(() => {
+  const el = document.getElementById(id);
+  el?.focus({ preventScroll: true });
+  el?.scrollIntoView({ block: "center", behavior: "smooth" });
+}, 60);
+
+// 「공개 / 비공개」 둘 중 하나를 고르는 모양. 고른 쪽이 채워져 보인다.
+function PublicPick({ value, onPick, disabled, busy }: { value: boolean; onPick: () => void; disabled?: boolean; busy?: boolean }) {
+  return (
+    <span className="mp-pick" role="radiogroup" aria-label="공개 여부">
+      {([[true, "공개"], [false, "비공개"]] as const).map(([v, t]) => (
+        <button key={t} type="button" role="radio" aria-checked={value === v} disabled={disabled} onClick={() => value !== v && onPick()}>
+          {busy && value !== v ? "바꾸는 중" : t}
+        </button>
+      ))}
+    </span>
+  );
+}
+
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)}MB`;
 
 // 시안 01: 문서 요소 아래의 점선 상자 「외부 문서 첨부 (PDF · 10MB 이하)」와 오른쪽 끝의 「파일 고르기」.
@@ -389,6 +411,7 @@ function HeroUpload({ hero, hasProfile, pending, onPending, onDone }: { hero?: N
 export function CreatorProfileForm({ profile, workCount = 0, showSaved = false }: { profile: MyProfile | null; workCount?: number; showSaved?: boolean }) {
   const router = useRouter();
   const [note, setNote] = useState("");
+  const [pubNote, setPubNote] = useState("");
   // 작품 없이 프로필만 저장했을 때 뜨는 안내 창. 저장하면 주소에 ?saved=1을 붙이고, 창은 서버가 그 주소를 보고 그린다(저장 직후 화면을 다시 읽어도 사라지지 않는다).
   const [dismissed, setDismissed] = useState(false);
   const savedPopup = showSaved && !dismissed;
@@ -422,9 +445,10 @@ export function CreatorProfileForm({ profile, workCount = 0, showSaved = false }
   async function togglePublic() {
     if (!profile) return;
     setBusy(true);
+    setPubNote("");
     const r = await setProfilePublic(!profile.isPublic);
     setBusy(false);
-    setNote(r.ok ? (r.isPublic ? "프로필을 공개했어요." : "프로필을 비공개로 바꿨어요.") : r.error);
+    setPubNote(r.ok ? (r.isPublic ? "프로필을 공개했어요." : "프로필을 비공개로 바꿨어요.") : r.error);
     if (r.ok) router.refresh();
   }
 
@@ -435,17 +459,8 @@ export function CreatorProfileForm({ profile, workCount = 0, showSaved = false }
           <Link className="mp-addr" href={`/creators/${profile.handle}`} style={{ justifySelf: "start" }}>
             /creators/{profile.handle} ↗
           </Link>
-          <button
-            type="button"
-            className={`mp-state ${profile.isPublic ? "on" : ""}`}
-            onClick={togglePublic}
-            disabled={busy}
-            aria-label={profile.isPublic ? "공개 중. 누르면 비공개로 바뀝니다" : "비공개. 누르면 공개로 바뀝니다"}
-            style={{ cursor: busy ? "default" : "pointer", font: "inherit", fontWeight: 700 }}
-          >
-            {profile.isPublic ? "공개 중" : "비공개"}
-          </button>
-          <span />
+          <PublicPick value={profile.isPublic} onPick={togglePublic} disabled={busy} busy={busy} />
+          <span role="status" className="mp-pick-note">{pubNote}</span>
         </div>
       )}
       <div className="pl mp-pl">
@@ -507,7 +522,7 @@ const kstDate = (iso: string) => {
   return `${g("year")}.${g("month")}.${g("day")}`;
 };
 
-export function PortfolioManager({ works, usedBytes, hasProfile, openWorkId = null, onOpenNew, onOpenEdit }: { works: MyWork[]; usedBytes: number; hasProfile: boolean; openWorkId?: string | null; onOpenNew?: () => void; onOpenEdit?: (id: string) => void }) {
+export function PortfolioManager({ works, usedBytes, hasProfile, openWorkId = null, profilePublic = true, saved = null, onOpenNew, onOpenEdit }: { works: MyWork[]; usedBytes: number; hasProfile: boolean; openWorkId?: string | null; profilePublic?: boolean; saved?: { id: string; title: string; deleted?: boolean } | null; onOpenNew?: () => void; onOpenEdit?: (id: string) => void }) {
   const router = useRouter();
   // 기획안 화면의 「포트폴리오 작성하기」로 넘어오면(?work=) 그 작품의 편집 칸이 열려 있다.
   const [editing, setEditing] = useState<string | null>(openWorkId && works.some((w) => w.id === openWorkId) ? openWorkId : null);
@@ -522,8 +537,17 @@ export function PortfolioManager({ works, usedBytes, hasProfile, openWorkId = nu
   const [savingId, setSavingId] = useState<string | null>(null);
   const [rowErr, setRowErr] = useState<Record<string, string>>({});
   const isPub = (w: MyWork) => pubOverride[w.id] ?? w.isPublic;
+  // 줄 바로 아래에 보여 줄 말(방금 저장·공개 바꾸기·순서 옮기기)과, 지운 작품이 있던 자리
+  const [rowNote, setRowNote] = useState<{ id: string; text: string } | null>(null);
+  const [gone, setGone] = useState<{ title: string; before: string | null } | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const savedId = saved && !saved.deleted && works.some((w) => w.id === saved.id) ? saved.id : null;
+  useEffect(() => {
+    if (savedId) flash(listRef.current?.querySelector(`[data-row="${savedId}"]`));
+  }, [savedId]);
+  const seen = (pub: boolean) => (!pub ? "비공개라 나에게만 보여요." : profilePublic ? "공개 중이라 포트폴리오에 보여요." : "작품은 공개지만 프로필이 비공개라 아직 나에게만 보여요. 「프로필 등록」에서 공개로 바꾸면 보여요.");
 
-  async function togglePublic(w: MyWork) {
+  async function togglePublic(w: MyWork): Promise<string | null | void> {
     if (savingId === w.id) return;
     const before = isPub(w);
     const next = !before;
@@ -541,7 +565,7 @@ export function PortfolioManager({ works, usedBytes, hasProfile, openWorkId = nu
       setPubOverride((cur) => ({ ...cur, [w.id]: before }));
       return setRowErr((cur) => ({ ...cur, [w.id]: r.error }));
     }
-    setMsg({ text: r.isPublic ? "작품을 포트폴리오에 올렸어요." : "작품을 포트폴리오에서 내렸어요." });
+    setRowNote({ id: w.id, text: `${r.isPublic ? "공개로" : "비공개로"} 바꿨어요. ${seen(r.isPublic)}` });
     router.refresh();
   }
   async function confirmDelete() {
@@ -555,19 +579,25 @@ export function PortfolioManager({ works, usedBytes, hasProfile, openWorkId = nu
     }
     if (editing === del.id) setEditing(null);
     setDel(null);
-    setMsg({ text: "작품을 지웠어요." });
+    const at = list.findIndex((x) => x.id === del.id);
+    setRowNote(null);
+    setGone({ title: del.title, before: list[at + 1]?.id ?? null });
     router.refresh();
   }
   // 손잡이 순서(공통 동작: components/ui/use-live-reorder.ts)
   const reorder = useLiveReorder(
     works.map((w) => w.id),
-    async (ids) => {
+    async (ids, id) => {
       setMsg(null);
+      setGone(null);
+      setRowNote({ id, text: "순서를 저장하는 중" });
       const r = await reorderWorks(ids);
       if (!r.ok) {
-        setMsg({ text: r.error, err: true });
+        setRowNote(null);
+        setRowErr((cur) => ({ ...cur, [id]: r.error }));
         return false;
       }
+      setRowNote({ id, text: `순서를 저장했어요. 지금 ${ids.indexOf(id) + 1}번째예요.` });
       router.refresh();
       return true;
     },
@@ -575,8 +605,16 @@ export function PortfolioManager({ works, usedBytes, hasProfile, openWorkId = nu
   const byId = new Map(works.map((w) => [w.id, w]));
   const list = reorder.order.map((id) => byId.get(id)).filter((w): w is MyWork => Boolean(w));
 
+  const goneNote = gone && <p role="status" className="mp-msg ok pf-rownote"><b>작품을 지웠어요</b> 「{gone.title}」</p>;
   return (
     <div className="pf" aria-busy={busy || undefined}>
+      {saved && (saved.deleted || savedId) && (
+        <p role="status" className="mp-msg ok">
+          <b>「{saved.title}」을(를) {saved.deleted ? "지웠어요" : "저장했어요"}.</b>{" "}
+          {!saved.deleted && seen(isPub(works.find((w) => w.id === savedId)!))}{" "}
+          {!saved.deleted && <Link href={`/portfolio/${saved.id}`}>작품 화면 보기</Link>}
+        </p>
+      )}
       {!hasProfile && <p className="mp-note">작품을 포트폴리오에 올리려면 먼저 위의 「크리에이터 등록」에서 프로필을 만들어 주세요.</p>}
       {msg && (
         <p role={msg.err ? "alert" : "status"} className={`mp-msg ${msg.err ? "err" : "ok"}`}>
@@ -620,12 +658,14 @@ export function PortfolioManager({ works, usedBytes, hasProfile, openWorkId = nu
         </div>
       )}
 
-      <div className="pf-list" {...reorder.listProps}>
-      {list.map((w) => (
-        <div key={w.id} className={`pf-item${reorder.dragging === w.id ? " dragging" : ""}`} {...reorder.itemProps(w.id)}>
+      <div className="pf-list" ref={listRef} {...reorder.listProps}>
+      {list.map((w, wi) => (
+        <Fragment key={w.id}>
+        {gone?.before === w.id && goneNote}
+        <div data-row={w.id} className={`pf-item${reorder.dragging === w.id ? " dragging" : ""}`} {...reorder.itemProps(w.id)}>
           <div className={`pf-row${isPub(w) ? "" : " off"}`}>
             <button type="button" className="pf-grip" aria-label={`${w.title} 순서 바꾸기(끌어서 옮기거나 위아래 화살표 키)`} {...reorder.gripProps(w.id)}>
-              ⠿
+              <b className="pf-no">{wi + 1}</b>⠿
             </button>
             <span className="pf-title">{w.title}</span>
             <span className="pf-meta">
@@ -635,7 +675,7 @@ export function PortfolioManager({ works, usedBytes, hasProfile, openWorkId = nu
             <span className="pf-sw-wrap">
               <button type="button" role="switch" aria-checked={isPub(w)} aria-label={`${w.title} 공개`} className="pf-sw" disabled={busy || savingId === w.id} onClick={() => void togglePublic(w)}>
                 <i aria-hidden="true" />
-                <span>{isPub(w) ? "공개" : "비공개"}</span>
+                <span>{savingId === w.id ? "바꾸는 중" : isPub(w) ? "공개" : "비공개"}</span>
               </button>
             </span>
             <span className="pf-actions">
@@ -647,12 +687,15 @@ export function PortfolioManager({ works, usedBytes, hasProfile, openWorkId = nu
               </button>
             </span>
           </div>
+          {rowNote?.id === w.id && !rowErr[w.id] && <p role="status" className="mp-msg ok pf-rownote">{rowNote.text}</p>}
           {rowErr[w.id] && (
             <AlertPopup key={rowErr[w.id]}>{rowErr[w.id]}</AlertPopup>
           )}
-          {editing === w.id && <WorkEditor key={w.id} work={{ ...w, isPublic: isPub(w) }} onClose={() => setEditing(null)} onTogglePublic={() => void togglePublic(w)} busyOuter={busy} />}
+          {editing === w.id && <WorkEditor key={w.id} work={{ ...w, isPublic: isPub(w) }} onClose={() => setEditing(null)} onTogglePublic={() => togglePublic(w)} busyOuter={busy} />}
         </div>
+        </Fragment>
       ))}
+      {gone && gone.before === null && goneNote}
       </div>
 
       <div className="pf-count pf-count-end">
@@ -763,6 +806,9 @@ export function WorkEditor({
   work,
   onClose,
   onCreated,
+  onSaved,
+  onDeleted,
+  notice,
   onTogglePublic,
   busyOuter,
   onPreview,
@@ -773,8 +819,11 @@ export function WorkEditor({
   profileRoles?: Role[]; // 작품의 역할은 프로필에서 가져온다(시안 01: 여기서 고르지 않음)
   topNote?: ReactNode; // 맨 윗줄에 보일 「작품 4 / 12」「파일 12MB / 20MB」 두 칸
   onClose: () => void;
-  onCreated?: (id: string, allSaved: boolean) => void;
-  onTogglePublic?: () => void;
+  onCreated?: (id: string, problem: string | null, title: string) => void; // problem: 저장은 됐지만 빠진 것이 있으면 그 이유
+  onSaved?: (id: string, title: string) => void;
+  onDeleted?: (id: string, title: string) => void;
+  notice?: string | null; // 열 때 맨 위에 보여 줄 말(만들면서 빠진 것)
+  onTogglePublic?: () => Promise<string | null | void>; // 바꾼 뒤 보여 줄 말
   busyOuter?: boolean;
   onPreview?: (p: WorkPreview) => void;
 }) {
@@ -790,6 +839,8 @@ export function WorkEditor({
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pubNote, setPubNote] = useState("");
+  const flushBlocks = useRef<(() => Promise<boolean>) | null>(null); // 저장하지 않은 주소·문서까지 함께 저장하는 함수(BlockList가 넣어 준다)
   const [newPublic, setNewPublic] = useState(true);
   // 제목 없이 저장하면 가운데 팝업으로 알리고, 버튼을 누르면 제목 칸에 커서를 둔다.
   const [askTitle, setAskTitle] = useState(false);
@@ -868,6 +919,20 @@ export function WorkEditor({
   const [mismatch, setMismatch] = useState(false);
   function askSave() {
     if (!title.trim()) return void save();
+    // 붙일 수 없는 영상 주소가 있으면 저장하지 않고 그 칸으로 간다(작품만 만들어지고 영상이 빠지지 않게)
+    const bad: Record<string, string> = {};
+    for (const sl of slots) {
+      if (sl.kind !== "video" || !sl.url.trim()) continue;
+      if (sl.file) bad[`url-${sl.id}`] = "영상은 유튜브 주소와 파일 중 하나만 넣을 수 있어요. 주소를 지우거나 파일의 「선택 취소」를 눌러 주세요.";
+      else if (!parseYoutubeId(sl.url)) bad[`url-${sl.id}`] = YT_HELP;
+    }
+    const first = Object.keys(bad)[0];
+    if (first) {
+      setErrs(bad);
+      setMsg({ text: "아직 저장하지 않았어요. 영상 주소 칸을 고쳐 주세요.", err: true });
+      setSlotFold((cur) => Object.fromEntries(Object.entries(cur).filter(([k]) => !bad[`url-${k}`])));
+      return focusField(first);
+    }
     const visual = roles.some((x) => x === "video" || x === "art_director");
     const mediaTop = topKind === "image" || topKind === "video";
     // 역할과 대표가 어긋나면 한 번 알려 줄 뿐이다. 등록하면 대표는 그대로 쓰인다(역할이 대표를 바꾸지 않는다, 2026-11-14 아키텍터 지시).
@@ -879,16 +944,16 @@ export function WorkEditor({
     setBusy(true);
     setMsg(null);
     setErrs({});
+    if (work && flushBlocks.current && !(await flushBlocks.current())) return setBusy(false);
     const input = { title, roles, genres, kind: kind || null, form: form || null, logline, planId: work?.planId ?? null };
     const r = work ? await updateWork(work.id, input) : await createWork(input);
-    setBusy(false);
     if (!r.ok) {
+      setBusy(false);
       const fe = { ...(r.fieldErrors ?? {}) } as Record<string, string>;
       if (fe.title) {
-        delete fe.title;
         setErrs(fe);
         setAskTitle(true);
-        const rest = Object.values(fe);
+        const rest = Object.entries(fe).filter(([k]) => k !== "title").map(([, v]) => v);
         return rest.length ? setMsg({ text: rest[0], err: true }) : undefined;
       }
       setErrs(fe);
@@ -910,13 +975,15 @@ export function WorkEditor({
         if (!p.ok) publishErr = p.error;
       }
       router.refresh();
-      onCreated?.(r.id, !publishErr && !failed && !moved);
-      if (publishErr) return setMsg({ text: `작품은 저장했어요. 공개로 올리지는 못했어요. ${publishErr}`, err: true });
-      if (failed) return setMsg({ text: `작품은 저장했어요. ${failed}`, err: true });
-      if (moved) return setMsg({ text: `작품은 저장했어요. 로그라인 자리는 저장하지 못했어요. ${moved}`, err: true });
-      return;
+      const problem = failed ? `작품은 저장했지만 빠진 것이 있어요. ${failed}` : publishErr ? `작품은 저장했어요. 공개로 올리지는 못했어요. ${publishErr}` : moved ? `작품은 저장했어요. 로그라인 자리는 저장하지 못했어요. ${moved}` : null;
+      setBusy(false);
+      if (problem) setMsg({ text: problem, err: true });
+      return onCreated?.(r.id, problem, title.trim());
     }
-    router.push("/creators");
+    setBusy(false);
+    router.refresh();
+    if (onSaved) onSaved(work.id, title.trim());
+    else onClose();
   }
 
   async function removeWork() {
@@ -927,29 +994,24 @@ export function WorkEditor({
     setBusy(false);
     if (!r.ok) return setMsg({ text: r.error, err: true });
     router.refresh();
-    onClose();
+    if (onDeleted) onDeleted(work.id, work.title);
+    else onClose();
   }
 
   const disabled = busy || busyOuter;
   // 새 작품은 처음부터 「공개 중」. 저장할 때 이 값대로 올린다. 이미 있는 작품은 누르는 즉시 바뀐다.
   const shownPublic = work ? work.isPublic : newPublic;
-  function togglePublicChip() {
-    if (work) return onTogglePublic?.();
+  async function togglePublicChip() {
+    setPubNote("");
+    if (work) return setPubNote((await onTogglePublic?.()) || "");
     setNewPublic((v) => !v);
+    setPubNote(newPublic ? "저장하면 나에게만 보여요." : "저장하면 포트폴리오에 바로 보여요.");
   }
   return (
     <div className="mp-work we">
       <div className="we-top" style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center" }}>
         <span className="we-note">{topNote}</span>
-        <button
-          type="button"
-          className={`mp-state ${shownPublic ? "on" : ""}`}
-          onClick={togglePublicChip}
-          disabled={disabled}
-          aria-label={shownPublic ? "공개 중. 누르면 비공개로 바꿉니다" : "비공개. 누르면 공개로 바꿉니다"}
-        >
-          {shownPublic ? "공개 중" : "비공개"}
-        </button>
+        <PublicPick value={shownPublic} onPick={() => void togglePublicChip()} disabled={disabled} busy={busyOuter} />
         <span className="we-top-btns" style={{ justifySelf: "end" }}>
           {work && (
             <button type="button" className="btn btn-ghost we-close" onClick={onClose}>
@@ -957,7 +1019,9 @@ export function WorkEditor({
             </button>
           )}
         </span>
+        {pubNote && <span role="status" className="mp-pick-note" style={{ gridColumn: "1 / -1", textAlign: "center" }}>{pubNote}</span>}
       </div>
+      {notice && <p role="alert" className="mp-msg err" style={{ marginTop: 12, color: "#c83a3a", fontWeight: 700 }}>{notice}</p>}
 
       <div className="we-head">
         {mismatch && (
@@ -1015,6 +1079,7 @@ export function WorkEditor({
             document.body,
           )}
         <input ref={titleRef} className="we-title" type="text" placeholder="〈제목〉" aria-label="작품 제목" value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} aria-invalid={errs.title ? true : undefined} />
+        {errs.title && !title.trim() && <p role="alert" className="we-err">{errs.title}</p>}
         {/* 제목 밑 닉네임은 보이지 않는다(2026-11-14 아키텍터 지시). 공개한 작품은 공개한 날만 */}
         {work && work.isPublic && <p className="we-by">{new Date(work.publishedAt).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}</p>}
         {errs.roles && <AlertPopup key={errs.roles}>{errs.roles}</AlertPopup>}
@@ -1033,7 +1098,7 @@ export function WorkEditor({
       </p>
 
       {work ? (
-        <BlockList work={work} onMessage={setMsg} logline={logline} onLogline={setLogline} loglineErr={errs.logline} />
+        <BlockList work={work} onMessage={setMsg} logline={logline} onLogline={setLogline} loglineErr={errs.logline} flushRef={flushBlocks} />
       ) : (
         <div className="we-body">
           <div {...slotReorder.listProps}>
@@ -1060,7 +1125,8 @@ export function WorkEditor({
                   {sl.kind === "text" && !slotFold[sl.id] && <DocFilePick file={sl.file} onFile={(f) => patchSlot(sl.id, { file: f })} />}
                   {sl.kind === "text" && !slotFold[sl.id] && <textarea className="we-text we-doc-text" rows={3} placeholder="〈직접 입력〉" aria-label="문서" value={sl.text} onChange={(e) => patchSlot(sl.id, { text: e.target.value })} />}
                   {sl.kind === "image" && !slotFold[sl.id] && <ImageSlotBox bare file={sl.file} onFile={(f) => patchSlot(sl.id, { file: f })} />}
-                  {sl.kind === "video" && !slotFold[sl.id] && <input className="mp-input" type="url" aria-label="유튜브 주소" placeholder="영상 〈유튜브 주소〉 https://youtu.be/…" value={sl.url} onChange={(e) => patchSlot(sl.id, { url: e.target.value })} />}
+                  {sl.kind === "video" && !slotFold[sl.id] && <input id={`url-${sl.id}`} className="mp-input" type="url" aria-label="유튜브 주소" aria-invalid={errs[`url-${sl.id}`] ? true : undefined} placeholder="영상 〈유튜브 주소〉 https://youtu.be/…" value={sl.url} onChange={(e) => { patchSlot(sl.id, { url: e.target.value }); setErrs((cur) => Object.fromEntries(Object.entries(cur).filter(([k]) => k !== `url-${sl.id}`))); }} />}
+                  {errs[`url-${sl.id}`] && !slotFold[sl.id] && <p role="alert" className="we-err">{errs[`url-${sl.id}`]}</p>}
                   {sl.kind === "video" && !slotFold[sl.id] && <VideoFilePick file={sl.file} onFile={(f) => patchSlot(sl.id, { file: f })} />}
                 </div>
                 <div className="we-tools">
@@ -1114,11 +1180,13 @@ let emptySeq = 0;
 const LAST = Number.MAX_SAFE_INTEGER;
 const newEmpty = (kind: EmptyKind, at: number, fold = false, sub = firstSub(kind)): EmptySlot => ({ id: `empty-${++emptySeq}`, kind, at, sub, text: "", url: "", fold });
 
-function BlockList({ work, onMessage, logline, onLogline, loglineErr }: { work: MyWork; onMessage: (m: { text: string; err?: boolean } | null) => void; logline: string; onLogline: (v: string) => void; loglineErr?: string }) {
+function BlockList({ work, onMessage, logline, onLogline, loglineErr, flushRef }: { flushRef: React.RefObject<(() => Promise<boolean>) | null>; work: MyWork; onMessage: (m: { text: string; err?: boolean } | null) => void; logline: string; onLogline: (v: string) => void; loglineErr?: string }) {
   const router = useRouter();
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [edits, setEdits] = useState<Record<string, string>>({});
+  const [urlErr, setUrlErr] = useState<Record<string, string>>({}); // 빈 칸마다 붙일 수 없는 주소의 이유
+  const [orderNote, setOrderNote] = useState<{ id: string; text: string } | null>(null);
   // 작품에 이미지 요소가 하나도 없을 때만 맨 끝에 접힌 빈 이미지 칸 하나를 둔다(지울 수 있다). 이미지가 이미 있으면 붙이지 않는다.
   const [empties, setEmpties] = useState<EmptySlot[]>(() => (work.blocks.length >= BLOCK_LIMIT || work.blocks.some((b) => b.kind === "image") ? [] : [newEmpty("image", LAST, true)]));
   const full = work.blocks.length + empties.length >= BLOCK_LIMIT;
@@ -1140,18 +1208,21 @@ function BlockList({ work, onMessage, logline, onLogline, loglineErr }: { work: 
   const rowKey = (r: Row) => (r.type === "empty" ? r.e.id : keyOfItem(r.it));
 
   // 저장된 요소와 빈 칸을 한 줄로 보고 순서를 바꾼다. 빈 칸은 화면 자리만 바꾸고, 저장된 요소의 순서가 바뀌었으면 서버에 저장한다.
-  async function applyRowOrder(keys: string[]) {
+  async function applyRowOrder(keys: string[], movedId = "") {
     setEmpties((cur) => cur.map((x) => ({ ...x, at: keys.indexOf(x.id) })));
     const saved = keys.filter((k) => !empties.some((x) => x.id === k));
     if (saved.join("|") === idsOf().join("|")) return true;
     setPending(saved);
     onMessage(null);
+    setOrderNote({ id: movedId, text: "순서를 저장하는 중" });
     const r = await reorderWorkItems(work.id, saved);
     if (!r.ok) {
       setPending(null);
+      setOrderNote(null);
       onMessage({ text: r.error ?? "순서를 저장하지 못했어요.", err: true });
       return false;
     }
+    setOrderNote({ id: movedId, text: saved[0] === movedId ? "순서를 저장했어요. 이제 이것이 대표예요." : "순서를 저장했어요." });
     router.refresh();
     return true;
   }
@@ -1162,7 +1233,7 @@ function BlockList({ work, onMessage, logline, onLogline, loglineErr }: { work: 
     const keys = rows.map(rowKey);
     const [k] = keys.splice(ri, 1);
     keys.splice(to, 0, k);
-    void applyRowOrder(keys);
+    void applyRowOrder(keys, k);
   };
   const savedBefore = (ri: number) => rows.slice(0, ri).filter((r) => r.type === "saved").length;
   const patchEmpty = (id: string, patch: Partial<EmptySlot>) => setEmpties((cur) => cur.map((x) => (x.id === id ? { ...x, ...patch } : x)));
@@ -1205,7 +1276,57 @@ function BlockList({ work, onMessage, logline, onLogline, loglineErr }: { work: 
     if (ok && slot.e) dropEmpty(slot.e.id);
   }
 
+  const badUrl = (e: EmptySlot) => e.kind === "video" && e.url.trim() !== "" && !parseYoutubeId(e.url);
+  function showBadUrl(e: EmptySlot) {
+    setUrlErr({ [e.id]: YT_HELP });
+    patchEmpty(e.id, { fold: false });
+    focusField(`url-${e.id}`);
+  }
+
+  // 맨 아래 「저장」을 누르면 아직 저장하지 않은 주소와 문서도 함께 저장한다. 하나라도 안 되면 false(저장을 멈춘다)
+  useEffect(() => {
+    flushRef.current = async () => {
+      const bad = empties.find(badUrl);
+      if (bad) {
+        showBadUrl(bad);
+        onMessage({ text: "아직 저장하지 않았어요. 영상 주소 칸을 고쳐 주세요.", err: true });
+        return false;
+      }
+      const ids: string[] = [];
+      const done: string[] = [];
+      let error = "";
+      for (const row of rows) {
+        if (row.type === "saved") {
+          ids.push(keyOfItem(row.it));
+          continue;
+        }
+        const e = row.e;
+        const has = e.kind === "video" ? e.url.trim() : e.kind === "text" ? e.text.trim() : "";
+        if (!has) continue;
+        const r = e.kind === "video" ? await addVideoBlock(work.id, e.url, e.sub || null) : await addTextBlock(work.id, e.text, e.sub || null);
+        if (!r.ok) { error = r.error; break; }
+        ids.push(r.id);
+        done.push(e.id);
+      }
+      if (done.length && !error) {
+        const r = await reorderWorkItems(work.id, ids);
+        if (!r.ok) error = r.error;
+      }
+      setEmpties((cur) => cur.filter((x) => !done.includes(x.id)));
+      for (const [id, body] of Object.entries(edits)) {
+        if (error) break;
+        const b = work.blocks.find((x) => x.id === id);
+        if (!b || b.kind !== "text" || b.body === body) continue;
+        const r = await updateTextBlock(id, body);
+        if (!r.ok) error = r.error;
+      }
+      if (error) onMessage({ text: `다 저장하지 못했어요. ${error}`, err: true });
+      return !error;
+    };
+  });
+
   async function saveEmpty(ri: number, e: EmptySlot) {
+    if (badUrl(e)) return showBadUrl(e);
     const ok = await run(() => (e.kind === "video" ? addVideoBlock(work.id, e.url, e.sub || null) : addTextBlock(work.id, e.text, e.sub || null)), savedBefore(ri));
     if (ok) dropEmpty(e.id);
   }
@@ -1254,7 +1375,8 @@ function BlockList({ work, onMessage, logline, onLogline, loglineErr }: { work: 
                       {!e.fold && e.kind === "image" && <ImageSlotBox bare file={null} onFile={(f) => { if (f) void upload(f, "image", { ri, e }); }} />}
                       {!e.fold && e.kind === "video" && (
                         <>
-                          <input className="mp-input" type="url" aria-label="유튜브 주소" placeholder="영상 〈유튜브 주소〉 https://youtu.be/…" value={e.url} onChange={(ev) => patchEmpty(e.id, { url: ev.target.value })} />
+                          <input id={`url-${e.id}`} className="mp-input" type="url" aria-label="유튜브 주소" aria-invalid={urlErr[e.id] ? true : undefined} placeholder="영상 〈유튜브 주소〉 https://youtu.be/…" value={e.url} onChange={(ev) => { patchEmpty(e.id, { url: ev.target.value }); setUrlErr({}); }} />
+                          {urlErr[e.id] && <p role="alert" className="we-err">{urlErr[e.id]}</p>}
                           {e.url.trim() && (
                             <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void saveEmpty(ri, e)}>
                               주소 저장
@@ -1288,6 +1410,7 @@ function BlockList({ work, onMessage, logline, onLogline, loglineErr }: { work: 
         return (
         <div key={itemId} className={rowReorder.dragging === itemId ? "we-dragging" : undefined} {...rowReorder.itemProps(itemId)}>
         {gap}
+        {orderNote?.id === itemId && <p role="status" className="mp-msg ok pf-rownote">{orderNote.text}</p>}
         <div className={`we-el${savedBefore(ri) === 0 ? " rep" : ""}`} tabIndex={0}>
           <button type="button" className="we-grip" aria-label={`${b ? "요소" : "로그라인"} 순서 바꾸기(끌어서 옮기거나 위아래 화살표 키)`} {...rowReorder.gripProps(itemId)}>
             ⠿

@@ -52,9 +52,10 @@ export default async function AdminHomePage({ searchParams }: { searchParams: SP
   }
 
   const kinds = tab.kinds as BannerKind[];
-  const [bn, wk] = await Promise.all([
+  const [bn, wk, newest] = await Promise.all([
     sb.from("home_banners").select(COLS).in("kind", kinds).order("sort_order").order("created_at"),
     sb.from("story_works").select("id, title").order("title").limit(500),
+    sb.from("home_banners").select("id").in("kind", kinds).order("created_at", { ascending: false }).limit(1),
   ]);
   const err = bn.error ?? wk.error;
   if (err) return <Page>{head}{tabs}<Notice tone="error">{dbError(err.message)}</Notice></Page>;
@@ -73,6 +74,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams: SP
       status: bannerStatus({ is_published: Boolean(r.is_published), starts_at: s, ends_at: e }, now), is_published: Boolean(r.is_published),
     };
   });
+  const last = newest.data?.[0]?.id ? String(newest.data[0].id) : null;
   const edit = editId ? rows.find((r) => r.id === editId) ?? null : null;
   const works = ((wk.data ?? []) as { id: string; title: string }[]);
   return (
@@ -85,7 +87,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams: SP
       </section>
       <section className={card} aria-labelledby="f-h">
         <h2 id="f-h" className="mb-3 text-[16px] font-bold text-title">{edit ? `고치기 · ${edit.title}` : "새로 더하기"}</h2>
-        {editId && !edit ? <Notice tone="error">고칠 줄을 찾지 못했어요.</Notice> : <BannerForm key={`${tab.id}:${edit?.id ?? "new"}`} tab={tab.id} kind={kinds[0]} edit={edit} works={works} />}
+        {editId && !edit ? <Notice tone="error">고칠 줄을 찾지 못했어요.</Notice> : <BannerForm key={`${tab.id}:${edit?.id ?? "new"}`} tab={tab.id} kind={kinds[0]} edit={edit} works={works} last={last} />}
       </section>
     </Page>
   );

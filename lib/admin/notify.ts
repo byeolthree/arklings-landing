@@ -14,28 +14,28 @@ const BAD_BODY = /[\u0001-\u0008\u000b\u000c\u000e-\u001f\u007f<>]/;
 
 export type NotifyValue = { title: string; body: string; audience: string; audience_ref: string | null; link_url: string | null; scheduled_at: string | null };
 // kst: 한국 시간 입력을 시각으로 바꾸는 함수(비면 null, 잘못되면 undefined)
-export function parseNotification(get: (k: string) => string, kst: (v: string) => string | null | undefined): { value?: NotifyValue; error?: string } {
+export function parseNotification(get: (k: string) => string, kst: (v: string) => string | null | undefined): { value?: NotifyValue; error?: string; field?: string } {
   const title = get("title").trim();
   const body = get("body").trim();
   const audience = get("audience");
-  if (title.length < 1 || title.length > 80 || BAD.test(title)) return { error: "제목은 1~80자이고 < > 를 쓸 수 없어요." };
-  if (body.length < 1 || body.length > 1000 || BAD_BODY.test(body)) return { error: "내용은 1~1000자이고 < > 를 쓸 수 없어요." };
-  if (!(audience in AUDIENCE)) return { error: "받는 사람을 골라 주세요." };
+  if (title.length < 1 || title.length > 80 || BAD.test(title)) return { field: "title", error: "제목은 1~80자이고 < > 를 쓸 수 없어요." };
+  if (body.length < 1 || body.length > 1000 || BAD_BODY.test(body)) return { field: "body", error: "내용은 1~1000자이고 < > 를 쓸 수 없어요." };
+  if (!(audience in AUDIENCE)) return { field: "audience", error: "받는 사람을 골라 주세요." };
   let ref: string | null = null;
   if (audience !== "all") {
     ref = get("audience_ref").trim();
-    if (!UUID.test(ref)) return { error: audience === "user" ? "회원 번호(UUID)를 정확히 적어 주세요." : "작품을 골라 주세요." };
+    if (!UUID.test(ref)) return { field: audience === "user" ? "audience_ref_user" : "audience_ref_work", error: audience === "user" ? "회원 번호(UUID)를 정확히 적어 주세요." : "작품을 골라 주세요." };
   }
   const link = get("link_url").trim();
-  if (link && !isLink(link)) return { error: "이동할 곳은 https://… 또는 /… 로 시작해야 해요. (// 나 공백은 안 돼요)" };
+  if (link && !isLink(link)) return { field: "link_url", error: "이동할 곳은 https://… 또는 /… 로 시작해야 해요. (// 나 공백은 안 돼요)" };
   const at = kst(get("scheduled_at"));
-  if (at === undefined) return { error: "예약 시각 형식이 올바르지 않아요." };
+  if (at === undefined) return { field: "scheduled_at", error: "적어 둔 시각의 형식이 올바르지 않아요." };
   return { value: { title, body, audience, audience_ref: ref, link_url: link || null, scheduled_at: at } };
 }
 
-// 목록 상태: 보냄 / 예약(시각 전) / 예약 시각 지남(보내기를 눌러야 나감) / 임시(예약 없음)
+// 목록 상태: 보냄 / 시각 적어 둠(시각 전) / 적어 둔 시각 지남 / 보내기 전(시각 없음). 어느 것도 저절로 나가지 않는다(보내기를 눌러야 나감)
 export function notifyStatus(r: { sent_at: string | null; scheduled_at: string | null }, now = new Date()): string {
   if (r.sent_at) return "보냄";
   if (!r.scheduled_at) return "보내기 전";
-  return new Date(r.scheduled_at) > now ? "예약" : "예약 시각 지남";
+  return new Date(r.scheduled_at) > now ? "시각 적어 둠" : "적어 둔 시각 지남";
 }

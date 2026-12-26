@@ -28,6 +28,7 @@ import {
 } from "@/lib/plans";
 import { FINAL_CHECK_OFFSET, FINAL_CHECKS, LOGLINE_MAX, LOGLINE_MIN, SHORT_CHECK_OFFSET, SHORT_CHECKS, SLOT_QUESTIONS } from "./questions";
 import { EvaluationSection } from "@/components/ai/evaluation-section";
+import { flash } from "@/components/feedback";
 import { trackEvent } from "@/lib/measure/client";
 import { useUndo } from "./use-undo";
 import "./planner.css";
@@ -36,13 +37,47 @@ type Props = {
   loggedIn: boolean;
   displayName: string;
   panel: PlanPanel | null;
+  plans?: { id: string; title: string; when: string }[]; // 기획안을 고르지 않았을 때 보여 줄 내 기획안 목록
   workId?: string | null; // 이 기획안이 붙은 작품(없으면 null)
   workPublic?: boolean; // 그 작품이 포트폴리오에 올라가 있는지
   initialStep?: 1 | 2; // 열 때의 단계(02 모아 보기는 내 기획안이 있을 때만)
   evalRemaining?: number | null; // 오늘 남은 AI 평가 수(로그인·이메일 확인을 마친 사람에게만 값이 있다)
 };
 
-type Msg = { text: string; err?: boolean } | null;
+// at: 문구를 보일 자리(누른 버튼 가까이). 없으면 아래쪽 「저장」 옆
+type At = "foot" | "crumb" | "hist" | "files";
+type Msg = { text: string; err?: boolean; at?: At } | null;
+const NOTE_KEY = "arklings-planner-note"; // 화면을 새로 연 뒤 맨 위에 보여 줄 말(지웠어요 등)
+const leaveNote = (text: string) => {
+  try {
+    sessionStorage.setItem(NOTE_KEY, text);
+  } catch {
+    // 못 적어도 하던 일은 계속한다
+  }
+};
+
+// 「을/를」: 마지막 글자에 받침이 있으면 을
+const eul = (w: string) => {
+  const c = w.charCodeAt(w.length - 1) - 0xac00;
+  return `${w}${c >= 0 && c <= 11171 && c % 28 === 0 ? "를" : "을"}`;
+};
+
+// 두 내용에서 다른 칸의 자리(data-f)와 이름
+function changedFields(a: PlanDraft, b: PlanDraft): { f: string; name: string }[] {
+  const out: { f: string; name: string }[] = [];
+  if (a.title !== b.title) out.push({ f: "title", name: "제목" });
+  SLOT_QUESTIONS.forEach((q, k) => {
+    if (a.slots[k] !== b.slots[k]) out.push({ f: `slot-${k}`, name: q.k });
+    const j = [0, 1, 2].map((x) => k * 3 + x).find((i) => a.checks[i] !== b.checks[i]);
+    if (j !== undefined) out.push({ f: `check-${j}`, name: `${q.k}의 답` });
+  });
+  if (a.edited !== b.edited) out.push({ f: "edited", name: "06 로그라인 완성" });
+  const fin = FINAL_CHECKS.findIndex((_, i) => a.checks[FINAL_CHECK_OFFSET + i] !== b.checks[FINAL_CHECK_OFFSET + i]);
+  if (fin >= 0) out.push({ f: `check-${FINAL_CHECK_OFFSET + fin}`, name: "마지막 확인의 답" });
+  const sh = SHORT_CHECKS.findIndex((_, i) => a.checks[SHORT_CHECK_OFFSET + i] !== b.checks[SHORT_CHECK_OFFSET + i]);
+  if (sh >= 0) out.push({ f: `check-${SHORT_CHECK_OFFSET + sh}`, name: "줄여서 확인의 답" });
+  return out;
+}
 
 const LOCAL_BASE = "arklings-planner-draft";
 // 왼쪽 양식 문장에서 다섯 칸 사이를 잇는 말(lib/plans.ts의 buildSuggestion과 같은 문장)
@@ -100,7 +135,7 @@ function CountLine({ n, min, max }: { n: number; min: number; max: number }) {
 
 function YesNo({ idx, label, value, onPick }: { idx: number; label: string; value: CheckValue; onPick: (i: number, v: CheckValue) => void }) {
   return (
-    <div className="check">
+    <div className="check" data-f={`check-${idx}`}>
       <p>{label}</p>
       <div className="opts yn" role="group" aria-label={label}>
         {(["yes", "no"] as const).map((v) => (
@@ -114,7 +149,7 @@ function YesNo({ idx, label, value, onPick }: { idx: number; label: string; valu
 }
 
 
-export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, workId = null, workPublic = false, initialStep = 1, evalRemaining = null }: Props) {
+export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, plans = [], workId = null, workPublic = false, initialStep = 1, evalRemaining = null }: Props) {
   const router = useRouter();
   const [panel, setPanel] = useState<PlanPanel | null>(initialPanel);
   // 화면을 연 뒤에 다른 창에서 로그인했을 수 있다. 열 때의 값(loggedIn)만 믿지 않고, 서버가 로그인했다고 답하면 이 값을 맞춘다.
@@ -127,6 +162,8 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
   const draft = store.value;
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<{ id: string; text: string } | null>(null); // 방금 저장하거나 고친 이력
+  const [topNote, setTopNote] = useState<string | null>(null);
   const [loginPrompt, setLoginPrompt] = useState<string | null>(null);
   const [editingRev, setEditingRev] = useState<{ id: string; when: string } | null>(null);
   const [focusSlot, setFocusSlot] = useState<number | null>(null);
@@ -154,10 +191,18 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
+    try {
+      const left = sessionStorage.getItem(NOTE_KEY);
+      sessionStorage.removeItem(NOTE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (left) setTopNote(left);
+    } catch {
+      // 무시
+    }
     const local = readLocal(localKey(planId));
     if (local && !sameDraft(local, draftRef.current)) {
       store.set(local);
-      setMsg({ text: planId ? "저장하지 않은 내용을 이 기기에서 불러왔어요." : "저번에 쓰던 내용을 이 기기에서 불러왔어요." });
+      setMsg({ at: "crumb", text: planId ? "저장하지 않은 내용을 이 기기에서 불러왔어요." : "저번에 쓰던 내용을 이 기기에서 불러왔어요." });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -173,6 +218,16 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
     };
   }, [draft, planId]);
 
+  // 되돌리기·다시 하기: 바뀐 칸으로 화면을 옮겨 잠깐 표시하고, 버튼 옆에 어느 칸인지 말한다.
+  const stepBack = useCallback((dir: "undo" | "redo") => {
+    const r = dir === "undo" ? store.undo() : store.redo();
+    if (!r) return;
+    const ch = changedFields(r.from, r.to);
+    const names = ch.length > 3 ? `${ch.slice(0, 3).map((c) => c.name).join(", ")} 등 ${ch.length}칸을` : eul(ch.map((c) => c.name).join(", ") || "바뀐 칸");
+    setMsg({ at: "crumb", text: `${names} ${dir === "undo" ? "되돌렸어요" : "다시 했어요"}` });
+    if (ch[0]) window.setTimeout(() => flash(rootRef.current?.querySelector(`[data-f="${ch[0].f}"]`)), 30);
+  }, [store]);
+
   // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y (Mac은 ⌘)
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -182,12 +237,11 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
       const t = e.target as Node | null;
       if (t && t !== document.body && !rootRef.current?.contains(t)) return;
       e.preventDefault();
-      if (k === "y" || e.shiftKey) store.redo();
-      else store.undo();
+      stepBack(k === "y" || e.shiftKey ? "redo" : "undo");
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [store]);
+  }, [stepBack]);
 
   const setSlot = (k: number, v: string) =>
     store.update((d) => ({ ...d, slots: d.slots.map((s, i) => (i === k ? v : s)) }), `slot-${k}`);
@@ -216,6 +270,7 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
     if (busy) return null;
     setBusy(name);
     setMsg(null);
+    setTopNote(null);
     try {
       return await fn();
     } catch {
@@ -239,32 +294,36 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
     if (!r) return;
     if (!r.ok) {
       if (r.needLogin) {
-        // 로그인하지 않았다: 이 브라우저에만 저장하고 02로 넘어간다.
+        // 로그인하지 않았다: 이 브라우저에만 저장한다(화면은 옮기지 않는다).
         writeLocal(localKey(planId), draft);
         setSavedLocal(draft);
         trackEvent("plan_save", { mode: "local" }); // 사용 기록: 로그인하지 않아 이 브라우저에만 저장
         needLogin("저장");
-        goStep(2);
+        setMsg({ text: "이 브라우저에만 저장했어요. 「02 모아 보기」에서 볼 수 있어요." });
         return;
       }
       return setMsg({ text: r.error, err: true });
     }
+    const changed = changedFields(lastSaved ?? emptyDraft(), draft).map((c) => c.name).join(", ");
     trackEvent("plan_save", { mode: "server" }); // 사용 기록: 로그인해서 서버에 저장
     setLoginPrompt(null);
     setLastSaved(draft);
     clearLocal(localKey(planId));
     if (!authed) {
-      // 화면을 연 뒤에 로그인한 경우: 이름·프로필 상태를 새로 읽으려고 이 기획안의 02 주소로 다시 연다(저장된 내용이 그대로 열린다).
+      // 화면을 연 뒤에 로그인한 경우: 이름·프로필 상태를 새로 읽으려고 이 기획안의 주소로 다시 연다(저장된 내용이 그대로 열린다).
       setAuthedNow(true);
       clearLocal(LOCAL_BASE);
-      router.replace(`/planner?plan=${r.planId}&step=2`);
+      leaveNote("기획안을 저장했어요. 아래 저장 이력의 맨 위가 방금 저장한 것이에요.");
+      router.replace(`/planner?plan=${r.planId}`);
       return;
     }
     if (r.panel) setPanel(r.panel);
     if (!planId) clearLocal(LOCAL_BASE);
     setEditingRev(null);
-    setMsg({ text: planId ? "저장했어요. 이력에 한 건 더해졌어요." : "저장했어요. 내 기획안에 이력이 한 건 남았어요." });
-    goStep(2, r.planId);
+    const when = r.panel?.revisions.find((x) => x.id === r.revisionId)?.createdAt ?? "";
+    setFresh({ id: r.revisionId, text: changed ? `바뀐 칸: ${changed}` : "바뀐 칸 없이 그대로 저장했어요" });
+    setMsg({ text: `기획안을 저장했어요${when ? ` · ${when}` : ""}. ${changed ? `바뀐 칸: ${changed}` : "바뀐 칸은 없어요."}` });
+    window.history.replaceState(null, "", `/planner?plan=${r.planId}`); // 화면은 옮기지 않고 주소만 맞춘다
   }
 
   async function onOverwrite() {
@@ -276,24 +335,32 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
     clearLocal(localKey(planId));
     setEditingRev(null);
     if (r.panel) setPanel(r.panel);
-    setMsg({ text: "이 기록을 고친 내용으로 바꿨어요." });
+    setFresh({ id: editingRev.id, text: "고친 내용으로 바꿨어요" });
+    setMsg({ at: "hist", text: `${editingRev.when} 기록을 고친 내용으로 바꿨어요.` });
+    showFresh(editingRev.id);
   }
 
   async function loadRevision(rev: RevisionItem, mode: "continue" | "edit") {
     if (!planId) return;
     const r = await run(`load-${rev.id}`, () => getRevision(planId, rev.id));
     if (!r) return;
-    if (!r.ok) return setMsg({ text: r.error, err: true });
+    if (!r.ok) return setMsg({ at: "hist", text: r.error, err: true });
     store.set(r.draft);
     setEditingRev(mode === "edit" ? { id: rev.id, when: rev.createdAt } : null);
     setMsg({
+      at: "crumb",
       text:
         mode === "edit"
           ? "이 기록을 고치는 중이에요. 다 고친 뒤 「이 기록에 덮어쓰기」를 눌러 주세요."
           : "이 기록을 불러왔어요. 이어서 쓰고, 마음에 들면 저장을 눌러 새 기록으로 남겨요. (되돌리려면 Ctrl+Z)",
     });
     if (step !== 1) goStep(1);
-    else window.scrollTo({ top: 0, behavior: "smooth" });
+    else rootRef.current?.querySelector(".deck")?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
+  // 저장 이력에서 그 줄로 화면을 옮겨 표시한다
+  function showFresh(id: string) {
+    window.setTimeout(() => flash(rootRef.current?.querySelector(`[data-rev="${id}"]`)), 60);
   }
 
   async function onDeleteRevision(rev: RevisionItem) {
@@ -301,10 +368,10 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
     if (!window.confirm(`${rev.createdAt}의 저장 기록을 지울까요? 되돌릴 수 없어요.`)) return;
     const r = await run(`del-${rev.id}`, () => deleteRevision(planId, rev.id));
     if (!r) return;
-    if (!r.ok) return setMsg({ text: r.error, err: true });
+    if (!r.ok) return setMsg({ at: "hist", text: r.error, err: true });
     if (editingRev?.id === rev.id) setEditingRev(null);
     if (r.panel) setPanel(r.panel);
-    setMsg({ text: "기록을 지웠어요." });
+    setMsg({ at: "hist", text: `${rev.createdAt} 기록을 지웠어요.` });
   }
 
   async function onDeletePlan() {
@@ -312,9 +379,11 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
     if (!window.confirm("이 기획안과 저장 기록을 모두 지울까요? 되돌릴 수 없어요.")) return;
     const r = await run("delplan", () => deletePlan(planId));
     if (!r) return;
-    if (!r.ok) return setMsg({ text: r.error, err: true });
+    if (!r.ok) return setMsg({ at: "hist", text: r.error, err: true });
     clearLocal(localKey(planId));
-    router.replace("/mypage");
+    clearLocal(LOCAL_BASE);
+    leaveNote(`「${lastSaved?.title.trim() || lastSaved?.slots[0].trim().slice(0, 30) || "제목 없는 기획안"}」 기획안을 지웠어요.`);
+    router.replace("/planner"); // 내 기획안 목록이 있는 화면
   }
 
   // 「포트폴리오 작성하기」: 바로 올리지 않는다. 이 기획안이 붙은 작품(비공개)을 만들고 마이페이지의 포트폴리오 등록으로 넘어가 마저 쓴 뒤 거기서 올린다.
@@ -338,7 +407,7 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
     if (!r) return;
     if (!r.ok) {
       if (r.needLogin) return needLogin("내려받기");
-      return setMsg({ text: r.error, err: true });
+      return setMsg({ at: "files", text: r.error, err: true });
     }
     syncLogin();
     const bytes = Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0));
@@ -351,7 +420,7 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
     trackEvent("plan_pdf_download"); // 사용 기록: 내려받기 성공 때만
-    setMsg({ text: "PDF를 내려받았어요." });
+    setMsg({ at: "files", text: `「${r.filename}」 파일을 내려받았어요. 브라우저의 내려받기 폴더에서 열 수 있어요.` });
   }
 
   async function onMail() {
@@ -360,11 +429,11 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
     if (!r) return;
     if (!r.ok) {
       if (r.needLogin) return needLogin("메일 받기");
-      return setMsg({ text: r.error, err: true });
+      return setMsg({ at: "files", text: r.error, err: true });
     }
     syncLogin();
     trackEvent("plan_mail_send"); // 사용 기록: 메일 발송 성공 때만
-    setMsg({ text: `${r.to} 로 PDF를 보냈어요. 안 보이면 스팸함도 확인해 주세요.` });
+    setMsg({ at: "files", text: `${r.to} 로 PDF를 보냈어요. 안 보이면 스팸함도 확인해 주세요.` });
   }
 
   // 제안 문장으로 바꾸기: 바꾸기 전 내 글은 (1) Ctrl+Z, (2) 「바꾸기 전 내 글 되살리기」, (3) 저장 이력으로 남는다.
@@ -395,7 +464,7 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
               <span className="n">02</span>모아 보기
             </button>
             <button className="tab" role="tab" aria-selected="false" type="button" disabled title="준비 중이에요">
-              <span className="n">03</span>편집
+              <span className="n">03</span>편집 <small style={{ fontWeight: 400 }}>준비 중</small>
             </button>
           </div>
         </div>
@@ -403,37 +472,59 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
 
       <section className="stage">
         <div className="wrap">
+          {topNote && (
+            <p role="status" className="pl-note">
+              {topNote}
+            </p>
+          )}
           {authed && (
-            <section className="panel" aria-labelledby="pl-hist-h">
+            <section className="panel" aria-labelledby="pl-hist-h" data-f="hist">
               <h2 id="pl-hist-h">{plan ? "저장 이력" : "내 기획안"}</h2>
               {!plan ? (
-                <p className="sub">「저장」을 누르면 내 기획안이 만들어지고, 누를 때마다 이력이 한 건씩 남아요. 이력은 여기에 쌓여서, 이미 쓴 내용을 다시 쓰지 않고 불러올 수 있어요.</p>
+                <>
+                  <p className="sub">「저장」을 누르면 내 기획안이 만들어지고, 누를 때마다 이력이 한 건씩 남아요. 이력은 여기에 쌓여서, 이미 쓴 내용을 다시 쓰지 않고 불러올 수 있어요.</p>
+                  {plans.length > 0 && (
+                    <ul className="hist">
+                      {plans.map((x) => (
+                        <li key={x.id}>
+                          <span className="when">{x.when}</span>
+                          <Link className="prev" href={`/planner?plan=${x.id}`}>
+                            {x.title}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
               ) : (
                 <>
                   <p className="sub">
                     누를 때마다 한 건씩 쌓여요(최대 {MAX_REVISIONS}건). 불러와서 이어 쓰거나, 그 자리에서 고치거나, 지울 수 있어요. 시각은 한국 시간(KST)이에요.
                   </p>
+                  {msg?.at === "hist" && <p role={msg.err ? "alert" : "status"} className={`pl-note${msg.err ? " err" : ""}`}>{msg.text}</p>}
                   {revisions.length === 0 ? (
                     <p className="empty">남아 있는 이력이 없어요. 저장을 누르면 다시 쌓여요.</p>
                   ) : (
                     <ul className="hist">
                       {revisions.map((r) => (
-                        <li key={r.id}>
+                        <li key={r.id} data-rev={r.id}>
                           <div>
                             <span className="when">{r.createdAt}</span>
                             {r.edited && <span className="badge">직접 고친 글</span>}
                             {editingRev?.id === r.id && <span className="badge">고치는 중</span>}
+                            {fresh?.id === r.id && <span className="badge now">{fresh.text.startsWith("고친") ? "방금 고침" : "방금 저장"}</span>}
+                            {fresh?.id === r.id && <span className="fresh">{fresh.text}</span>}
                           </div>
                           <p className="prev">{r.preview}</p>
                           <div className="row-actions" style={{ marginTop: 0 }}>
                             <button type="button" className="btn btn-ghost sm" onClick={() => loadRevision(r, "continue")} disabled={busy !== null}>
-                              불러와서 이어 쓰기
+                              {busy === `load-${r.id}` ? "불러오는 중" : "불러와서 이어 쓰기"}
                             </button>
                             <button type="button" className="btn btn-ghost sm" onClick={() => loadRevision(r, "edit")} disabled={busy !== null}>
                               이 기록 고치기
                             </button>
                             <button type="button" className="btn btn-ghost sm danger" onClick={() => onDeleteRevision(r)} disabled={busy !== null}>
-                              삭제
+                              {busy === `del-${r.id}` ? "지우는 중" : "삭제"}
                             </button>
                           </div>
                         </li>
@@ -442,7 +533,7 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
                   )}
                   <div className="row-actions">
                     <button type="button" className="btn btn-ghost sm danger" onClick={onDeletePlan} disabled={busy !== null}>
-                      기획안 통째로 삭제
+                      {busy === "delplan" ? "지우는 중" : "기획안 통째로 삭제"}
                     </button>
                   </div>
                 </>
@@ -457,11 +548,12 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
               </span>
               {step === 1 && (
                 <div className="undo-box">
-                  <button type="button" className="btn btn-ghost sm" onClick={() => store.undo()} disabled={!store.canUndo} aria-label="되돌리기 (Ctrl+Z)">
+                  {msg?.at === "crumb" && <span role="status" className="undo-msg">{msg.text}</span>}
+                  <button type="button" className="btn btn-ghost sm" onClick={() => stepBack("undo")} disabled={!store.canUndo} aria-label="되돌리기 (Ctrl+Z)">
                     되돌리기
                   </button>
-                  <button type="button" className="btn btn-ghost sm" onClick={() => store.redo()} disabled={!store.canRedo} aria-label="다시 하기 (Ctrl+Shift+Z)">
-                    다시
+                  <button type="button" className="btn btn-ghost sm" onClick={() => stepBack("redo")} disabled={!store.canRedo} aria-label="다시 하기 (Ctrl+Shift+Z)">
+                    다시 하기
                   </button>
                 </div>
               )}
@@ -500,7 +592,7 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
                 </div>
 
                 <div className="qs">
-                  <div className="qitem">
+                  <div className="qitem" data-f="title">
                     <span className="k">기획안 제목 (선택)</span>
                     <label htmlFor="pl-title" className="hint" style={{ display: "block" }}>
                       비워 두면 사건 칸의 앞부분이 제목이 돼요.
@@ -518,7 +610,7 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
 
                   {SLOT_QUESTIONS.map((q, k) => (
                     <div key={q.k} style={{ display: "contents" }}>
-                      <div className="qitem">
+                      <div className="qitem" data-f={`slot-${k}`}>
                         <span className="k">{q.k}</span>
                         <h3>{q.title}</h3>
                         <p className="hint">{q.hint}</p>
@@ -553,7 +645,7 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
                     </div>
                   ))}
 
-                  <div className="qitem">
+                  <div className="qitem" data-f="edited">
                     <span className="k">06 로그라인 완성</span>
                     <h3>다섯 칸이 한 문장으로 모였어요. 직접 다듬어 보세요.</h3>
                     <textarea
@@ -646,6 +738,7 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
                       <button type="button" className="btn btn-ghost sm" onClick={onMail} disabled={busy !== null}>
                         {busy === "mail" ? "보내는 중…" : "메일로 받기"}
                       </button>
+                      {msg?.at === "files" && <span role={msg.err ? "alert" : "status"} className={`pl-near${msg.err ? " err" : ""}`}>{msg.text}</span>}
                     </div>
                   </div>
 
@@ -683,8 +776,13 @@ export function PlannerEditor({ loggedIn, displayName, panel: initialPanel, work
             <div className="deck-foot">
               <div>
                 <p className={`save-msg ${msg?.err ? "err" : ""}`} role="status" aria-live="polite">
-                  {msg?.text ?? ""}
+                  {msg && (msg.at ?? "foot") === "foot" ? msg.text : ""}
                 </p>
+                {fresh && msg && !msg.at && !msg.err && (
+                  <button type="button" className="btn btn-ghost sm" style={{ marginTop: 8 }} onClick={() => showFresh(fresh.id)}>
+                    저장 이력에서 보기
+                  </button>
+                )}
                 <p className="save-note">
                   쓰는 내용은 이 기기에 자동으로 보관돼요.
                   {authed ? (step === 1 && dirty ? " 아직 서버에 저장하지 않은 내용이 있어요." : "") : " 로그인하지 않으면 이 브라우저에만 저장돼요."}
