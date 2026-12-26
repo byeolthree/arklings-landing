@@ -67,7 +67,7 @@ export type NationScore = { nation: Nation; posts: number; comments: number; lik
 export type KingdomData = {
   nations: Nation[];
   weekly: NationScore[]; // 이번 주 활동이 많은 순(위 3개를 화면에 쓴다)
-  mine: { nickname: string; nation: Nation | null } | null; // 로그인한 사람의 프로듀서 프로필(없으면 null)
+  mine: { nickname: string; nation: Nation | null; posts: number; likes: number; shares: number; credits: number } | null; // 로그인한 사람의 프로듀서 프로필(없으면 null)
   hot: { id: string; title: string; count: number }[]; // 글에 많이 붙은 스토리
   posts: PostView[];
   filterGenres: string[]; // 필터 창의 장르(운영자가 정한 목록 + 작품에 달린 것)
@@ -96,7 +96,16 @@ export async function loadKingdom(cond: Conditions, pin = ""): Promise<Loaded<Ki
     let mine: KingdomData["mine"] = null;
     if (user) {
       const pr = must(await sb.from("producer_profiles").select("nickname, nation_id").eq("user_id", user.id).limit(1)) as { nickname: string; nation_id: number }[];
-      if (pr[0]) mine = { nickname: pr[0].nickname, nation: byId.get(pr[0].nation_id) ?? null };
+      if (pr[0]) {
+        // 내 성적: 프로듀서 화면의 숫자와 같은 곳에서 읽는다
+        const [statRes, postRes] = await Promise.all([
+          sb.from("producer_public_stats").select("recommended_credit_total, share_count").eq("user_id", user.id).limit(1),
+          sb.from("kingdom_posts").select("like_count").eq("author_id", user.id).is("hidden_at", null).limit(1000),
+        ]);
+        const st = (must(statRes) as { recommended_credit_total: number; share_count: number }[])[0];
+        const own = must(postRes) as { like_count: number }[];
+        mine = { nickname: pr[0].nickname, nation: byId.get(pr[0].nation_id) ?? null, posts: own.length, likes: own.reduce((n, p) => n + Number(p.like_count), 0), shares: Number(st?.share_count ?? 0), credits: Number(st?.recommended_credit_total ?? 0) };
+      }
     }
 
     // 많이 이야기하는 스토리: 숨기지 않은 글에 붙은 횟수(공개된 작품만 읽힌다)

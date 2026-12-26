@@ -26,7 +26,7 @@
 .kf-act{display:flex;gap:8px;width:260px;max-width:100%;align-self:center}
 .kf-act>*{flex:1}
 .kd-filters{max-width:880px;margin:0 auto 4px;padding:0 16px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-.kd-main{max-width:1440px;margin:0 auto;padding:20px 80px 80px;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,311fr) minmax(0,654fr) minmax(0,251fr);gap:32px;align-items:start}
+.kd-main{max-width:1440px;margin:0 auto;padding:20px 80px 80px;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:32px;align-items:start}
 .kd-left{min-width:0;display:flex;flex-direction:column;gap:16px;position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-y:auto;padding:4px;box-sizing:border-box}
 .kd-left>*{flex:none}
 .kd-card{background:#fff;border-radius:22px;box-shadow:0 4px 12px rgba(0,0,0,.08);box-sizing:border-box}
@@ -75,13 +75,18 @@
 .kd-empty{padding:56px 28px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .kd-empty b{font-size:17px;color:#2a2025}
 .kd-empty .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;justify-content:center}
-.kd-right{min-width:0;position:sticky;top:84px}
-.kd-right>.kd-btn{margin-top:16px}
-.kd-right .me .tip{font-size:13px}
-.kd-right .me{padding:20px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
-.kd-right .me b{font-size:16px;color:#2a2025}
-.kd-right .me a.go{display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:700;color:#1f5a66}
-.kd-x{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px 0 14px;border-radius:999px;background:#574a50;color:#fff!important;font-size:13px;font-weight:700}
+.kd-left .me{padding:18px 20px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.kd-left .me .who{display:flex;align-items:center;gap:12px}
+.kd-left .me .who div{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.kd-left .me b{font-size:16px;color:#2a2025}
+.kd-left .me .tip{font-size:13px}
+.kd-left .me dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kd-left .me dl div{padding:8px 10px;border-radius:12px;background:#faf7f8}
+.kd-left .me dt{font-size:12px}
+.kd-left .me dd{margin:0;font-size:18px;font-weight:700;color:#2a2025}
+.kd-left .me a.go{display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:700;color:#1f5a66}
+.kd-fab{position:fixed;right:max(12px,calc((100vw - 1440px) / 2 + 12px));bottom:calc(20px + env(safe-area-inset-bottom));z-index:15;width:56px;height:56px;border-radius:50%;background:#a61e5c;color:#fff!important;display:grid;place-items:center;box-shadow:0 8px 20px rgba(166,30,92,.35)}
+.kd-fab:focus-visible{outline:2px solid #2a2025;outline-offset:2px}
 .kd-chipb{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;font-size:13px;border:1px solid}
 /* 프로듀서 */
 .pd-main{max-width:1280px;margin:0 auto;padding:0 80px 80px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px}
@@ -120,16 +125,19 @@
 @media (max-width:1199px){
   .pd-main{padding-left:40px;padding-right:40px}
   .pd-works{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .kd-main{padding-left:40px;padding-right:40px;gap:20px}
+  .kd-main{padding-left:40px;padding-right:76px;gap:20px;grid-template-columns:minmax(0,260px) minmax(0,1fr)}
   .kd-panel{padding-left:20px;padding-right:20px}
+  .kd-war{padding-left:16px;padding-right:16px}.kd-war summary{gap:6px}.kd-war h2,.kd-war .mine{white-space:nowrap}
+}
+@media (max-width:699px){
+  .kd-main{padding:16px 16px 96px;gap:20px;grid-template-columns:minmax(0,1fr)}
+  .kd-left{position:static;max-height:none;overflow:visible;padding:0}
 }
 @media (max-width:899px){
   .kd-hero{padding:56px 16px 32px}.kd-hero h1{font-size:26px}.kd-hero p{font-size:15px}
   .kd-search{padding:0 16px}
   .kd-search form{flex-wrap:wrap}.kd-search form>label{flex-basis:100%!important}.kd-btn,.kd-btnf{flex:1}
   .kd-fpanel{top:calc(100% + 8px);padding:24px 20px;left:16px;right:16px;width:auto;transform:none;max-width:none}
-  .kd-main{padding:16px 16px 56px;gap:20px;grid-template-columns:minmax(0,1fr)}
-  .kd-left,.kd-right{position:static;max-height:none;overflow:visible;padding:0}
   .kd-panel{padding:4px 16px}
   .pd-main{padding:0 16px 56px}.pd-top{padding:24px 20px}
   .pd-stats{grid-template-columns:repeat(2,minmax(0,1fr))}

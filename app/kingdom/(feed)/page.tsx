@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { KingdomSearch } from "@/components/stories/kingdom-filter";
 import { LoadError } from "@/components/stories/shared";
-import { Avatar, CondChips, FeedPost, natColor, NatChip, thumbFill, WriteLink } from "@/components/stories/kingdom-ui";
+import { Avatar, CondChips, FeedPost, natColor, NatChip, thumbFill } from "@/components/stories/kingdom-ui";
 import { getCurrentUser } from "@/lib/auth";
 import { loadKingdom } from "@/lib/kingdom";
 import { conditionHref, hasCond, parseConditions } from "@/lib/kingdom-conditions";
@@ -46,7 +46,7 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
             applyTo="/kingdom"
           />
           <main className="kd-main">
-            <aside className="kd-left" aria-label="진영전과 이야기">
+            <aside className="kd-left" aria-label="진영전, 랭킹, 내 성적">
               <details className="kd-card kd-war" open>
                 <summary>
                   <h2>이번 주 진영전</h2>
@@ -78,6 +78,36 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
                   ))
                 )}
               </section>
+              <section className="kd-card me" aria-label="내 성적">
+                <div className="who">
+                  <Avatar n={r.data.mine?.nation ?? null} cls="kd-av kd-av56" />
+                  {r.data.mine ? (
+                    <div><b>{r.data.mine.nickname}</b><NatChip n={r.data.mine.nation} /></div>
+                  ) : (
+                    <div><b>{viewer ? "프로필이 아직 없어요" : "내 성적"}</b></div>
+                  )}
+                </div>
+                {r.data.mine ? (
+                  <>
+                    <dl>
+                      {([["올린 글", r.data.mine.posts], ["받은 좋아요", r.data.mine.likes], ["공유 수", r.data.mine.shares], ["추천한 크레딧", r.data.mine.credits]] as const).map(([k, v]) => (
+                        <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+                      ))}
+                    </dl>
+                    <Link href="/producers" className="go">내 프로필 보기</Link>
+                  </>
+                ) : viewer ? (
+                  <>
+                    <span className="tip">닉네임과 소속 나라를 정하면 여기에 보여요.</span>
+                    <Link href="/producers/edit" className="go">프로필 만들기</Link>
+                  </>
+                ) : (
+                  <>
+                    <span className="tip">로그인하면 내 글과 좋아요 수가 보여요.</span>
+                    <Link href="/login?next=%2Fkingdom" className="go">로그인하기</Link>
+                  </>
+                )}
+              </section>
             </aside>
             <div className="kd-feed">
               {mineUp && <p role="status" className="kd-posted"><b>글을 올렸어요.</b> 아래 맨 위에 있는 글이에요.</p>}
@@ -106,32 +136,10 @@ export default async function KingdomPage({ searchParams }: { searchParams: SP }
                 </div>
               )}
             </div>
-            <aside className="kd-right" aria-label="내 정보">
-              <div className="kd-card me">
-                <Avatar n={r.data.mine?.nation ?? null} cls="kd-av kd-av56" />
-                {r.data.mine ? (
-                  <>
-                    <b>{r.data.mine.nickname}</b>
-                    <NatChip n={r.data.mine.nation} />
-                    <Link href="/producers" className="go">내 프로필 보기</Link>
-                  </>
-                ) : viewer ? (
-                  <>
-                    <b>프로필이 아직 없어요</b>
-                    <span className="tip">닉네임과 소속 나라를 정하면 여기에 보여요.</span>
-                    <Link href="/producers/edit" className="go">프로필 만들기</Link>
-                  </>
-                ) : (
-                  <>
-                    <b>내 프로필</b>
-                    <span className="tip">로그인하면 내 닉네임과 소속 나라가 보여요.</span>
-                    <Link href="/login?next=%2Fkingdom" className="go">로그인하기</Link>
-                  </>
-                )}
-              </div>
-              <WriteLink />
-            </aside>
           </main>
+          <Link href="/kingdom/write" className="kd-fab" aria-label="글쓰기">
+            <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+          </Link>
         </>
       )}
     </div>
