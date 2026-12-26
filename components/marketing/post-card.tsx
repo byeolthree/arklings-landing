@@ -5,6 +5,8 @@ import { useState } from "react";
 import { confirmDeleted, markSeen, pullNow, tryThreads } from "@/app/actions/studio-channels";
 import { deletePost, makePosts, savePost } from "@/app/actions/studio-marketing";
 import { charCount, copyText, POST_LIMIT, threadPosts, threadsHandle, threadsTopic, threadsCount, xCount } from "@/lib/marketing/editions";
+import { AlertPopup } from "@/components/ui/alert-popup";
+import type { AdminState } from "@/lib/admin/gate";
 import { dayTimeText, num } from "@/lib/marketing/numbers";
 import { CHANNEL_LABEL, postState, SEEN, type Channel, type LastStat, type Post } from "@/lib/marketing/types";
 import { CopyButton, MkForm } from "./form";
@@ -73,14 +75,25 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
   const posted = post.status === "posted";
   const lastLine = caption.split("\n").filter((x) => x.trim()).pop() ?? "";
   const id = `p-${post.id.slice(0, 8)}`;
-  const direct = ch === "threads" && account !== null && !posted; // 버튼으로 바로 올릴 수 있는 카드
   const byUs = post.pub_ids.length > 0;
+  const direct = ch === "threads" && account !== null && !(posted && byUs); // 버튼으로 바로 올릴 수 있는 카드
+  const redo = posted && direct; // 「직접 올렸다」고만 적힌 글: 아클링스에서 올린 적이 없으므로 올리기 버튼을 그대로 보여 준다
   const stuck = !posted && post.pub_state === "failed" && byUs; // 일부만 올라간 글: 고치지 않고 이어서 올린다
   const sending = post.pub_state === "sending";
   const queued = post.pub_state === "queued";
   const by = posted && ch === "threads" ? threadsHandle(post.external_url) : null; // 글이 올라가 있는 계정
   const spotted = post.pub_error === SEEN.yes;
   const missing = post.pub_error === SEEN.no;
+  // 올리기를 누르면 무슨 일이 일어나는지 팝업으로 보여 준다. 올라가면 카드 모양이 바뀌어 버튼 옆 글은 사라지기 때문
+  const [sent, setSent] = useState<{ busy?: boolean; ok?: boolean; message?: string; url?: string } | null>(null);
+  const submit = async (prev: AdminState, fd: FormData) => {
+    if (fd.get("do") !== "publish") return savePost(prev, fd);
+    const busy = window.setTimeout(() => setSent({ busy: true })); // 폼 처리 안에서 바로 바꾸면 끝날 때까지 화면에 안 나온다
+    const r = await savePost(prev, fd).catch((x) => { window.clearTimeout(busy); setSent({ message: "아클링스에서 답을 받지 못했어요. 화면을 새로 열어 됐는지 확인해 주세요." }); throw x; });
+    window.clearTimeout(busy);
+    setSent(r);
+    return r;
+  };
 
   return (
     <section className="panel mk-post" aria-labelledby={`${id}-h`}>
@@ -175,12 +188,12 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
         {sending ? (
           <p className="sm">스레드에 올리고 있어요. 잠시 뒤 화면을 새로 열어 주세요. 10분이 지나도 그대로면 아클링스가 이어서 올려요.</p>
         ) : stuck ? (
-          <MkForm action={savePost} hidden={{ id: post.id }} className="c" busyText="스레드에 올리고 있어요. 창을 닫지 마세요…" confirmText={{ posted: "스레드에서 글이 다 올라간 것을 직접 확인하셨나요?" }}>
+          <MkForm action={submit} hidden={{ id: post.id }} className="c" busyText="스레드에 올리고 있어요. 창을 닫지 마세요…" confirmText={{ posted: "스레드에서 글이 다 올라간 것을 직접 확인하셨나요?" }}>
             <p className="sm" style={{ marginBottom: 10 }}>글 {thread.length}개 가운데 {post.pub_ids.length}개가 올라갔어요.</p>
             <button className="btnp" name="do" value="publish" disabled={!direct}>이어서 올리기</button>
             <button className="lk" name="do" value="posted">직접 마저 올렸어요</button>
           </MkForm>
-        ) : posted ? (
+        ) : posted && !redo ? (
           <>
             {!byUs && <p className="hint">직접 올린 글은 조회수를 가져올 수 없어 비워 둬요. 링크로 들어온 방문은 아클링스가 세요.</p>}
             <MkForm action={savePost} hidden={{ id: post.id }} className="c" confirmText={{ undo: "올리기 전으로 되돌릴까요? 링크로 들어온 방문 기록은 그대로 남아요." }}>
@@ -200,7 +213,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
           </>
         ) : (
           <>
-            <MkForm action={savePost} hidden={{ id: post.id, parts: String(parts.length) }} className="c" busyText={direct ? "처리하고 있어요. 올리는 데 몇 분 걸릴 수 있으니 창을 닫지 마세요…" : undefined} confirmText={{ publish: `스레드 @${account}에 글 ${thread.length}개를 지금 올릴까요?` }}>
+            <MkForm action={submit} hidden={{ id: post.id, parts: String(parts.length) }} className="c" busyText={direct ? "처리하고 있어요. 올리는 데 몇 분 걸릴 수 있으니 창을 닫지 마세요…" : undefined}>
               <details style={{ marginBottom: 14 }}>
                 <summary className="lk">글 고치기</summary>
                 <div className="c" style={{ gap: 14 }}>
@@ -227,7 +240,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
                   <label className="lb" htmlFor={`${id}-w`} style={{ margin: "8px 0 0" }}>올릴 시각</label>
                   <div className="f" style={{ gap: 8 }}><input className="in" style={{ minWidth: 0 }} id={`${id}-w`} name="planned_at" type="datetime-local" defaultValue={planned} /><button className="btng" name="do" value="queue" disabled={blocked || preview} style={{ flex: "none" }}>{queued ? "시각 바꾸기" : "예약하기"}</button></div>
                   {queued && <button className="btnq" name="do" value="unqueue">예약 거두기</button>}
-                  {!queued && <button className="lk" name="do" value="posted">직접 올렸어요</button>}
+                  {!queued && !posted && <button className="lk" name="do" value="posted">직접 올렸어요</button>}
                   <p className="xs">{blocked ? "공개된 뒤에 올리거나 예약할 수 있어요." : `@${account}에 위의 글 ${thread.length}개가 누구나 볼 수 있게 올라가요.${threadsTopic(tags) ? ` 첫 글에는 주제 「${threadsTopic(tags)}」도 붙어요.` : ""}${preview ? " 예약은 실제 사이트에서만 돼요." : ""}`}</p>
                 </div>
               ) : (
@@ -238,11 +251,21 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
                 </>
               )}
             </MkForm>
-            {!queued && <MkForm action={makePosts} hidden={{ ...source, channel: ch }} busyText="AI가 각색하고 있어요. 1분까지 걸릴 수 있어요…" confirmText={{ default: "이 채널의 글만 원본에서 다시 각색해요. 고친 글은 사라져요. 계속할까요?" }}><Upto count={count} id={`${id}-n`} /><button className="btnq" style={{ width: "100%" }}>이 채널만 다시 각색하기</button></MkForm>}
-            <MkForm action={deletePost} hidden={{ id: post.id }} confirmText={{ default: `${CHANNEL_LABEL[ch]}에는 올리지 않을까요? 지금 글은 지워져요. 나중에 「다시 만들기」로 새로 각색할 수 있어요.` }}><button className="lk" data-ing="빼는 중" style={{ width: "100%", justifyContent: "center", color: "var(--body)", fontWeight: 400 }}>이 채널에는 올리지 않기</button></MkForm>
+            {!queued && !posted && <MkForm action={makePosts} hidden={{ ...source, channel: ch }} busyText="AI가 각색하고 있어요. 1분까지 걸릴 수 있어요…" confirmText={{ default: "이 채널의 글만 원본에서 다시 각색해요. 고친 글은 사라져요. 계속할까요?" }}><Upto count={count} id={`${id}-n`} /><button className="btnq" style={{ width: "100%" }}>이 채널만 다시 각색하기</button></MkForm>}
+            {!posted && <MkForm action={deletePost} hidden={{ id: post.id }} confirmText={{ default: `${CHANNEL_LABEL[ch]}에는 올리지 않을까요? 지금 글은 지워져요. 나중에 「다시 만들기」로 새로 각색할 수 있어요.` }}><button className="lk" data-ing="빼는 중" style={{ width: "100%", justifyContent: "center", color: "var(--body)", fontWeight: 400 }}>이 채널에는 올리지 않기</button></MkForm>}
           </>
         )}
       </div>
+
+      {sent && (
+        <AlertPopup
+          key={sent.busy ? "busy" : "end"}
+          onClose={() => setSent(null)}
+          actions={sent.ok && <a className="btnp" href={sent.url ?? `https://www.threads.com/@${encodeURIComponent(account ?? "")}`} target="_blank" rel="noreferrer">{sent.url ? "스레드에서 글 보기" : "스레드 내 프로필 열기"}</a>}
+        >
+          {sent.busy ? "스레드에 올리고 있어요…\n몇 분 걸릴 수 있어요. 창을 닫지 마세요." : sent.ok ? `스레드 @${account}에 올렸어요.\n휴대폰 스레드 앱에서도 확인해 주세요.` : `올리지 못했어요.\n${sent.message ?? ""}`}
+        </AlertPopup>
+      )}
     </section>
   );
 }

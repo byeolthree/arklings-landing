@@ -50,7 +50,7 @@ export async function makePosts(_p: AdminState, fd: FormData): Promise<AdminStat
 }
 
 // 배포함의 카드 하나: 저장 / 스레드에 올리기 / 예약·예약 거두기 / 직접 올렸다고 적기 / 다음에도 이렇게 / 올리기 전으로
-export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState> {
+export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState & { url?: string }> {
   const g = await studioGate();
   if ("error" in g) return bad(g.error);
   const id = str(fd, "id");
@@ -77,13 +77,15 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
     const r = await g.sb.from("mkt_posts").update({ pub_state: null }).eq("id", id).eq("pub_state", "queued").select("id");
     return r.error ? db(r.error.message) : r.data?.length ? done("예약을 거뒀어요.") : bad("이미 올리기 시작했어요. 화면을 새로 열어 확인해 주세요.");
   }
-  const publish = async (site: { url: string }): Promise<AdminState> => {
+  const publish = async (site: { url: string }): Promise<AdminState & { url?: string }> => {
     const admin = createAdminClient();
     if ((await ownerOfPost(admin, id))?.owner !== g.userId) return bad("내 작품의 글만 올릴 수 있어요.");
     const r = await publishPost(admin, id, site.url);
     revalidatePath(BASE, "layout");
     if ("busy" in r) return bad("이미 올리고 있거나 올린 글이에요. 화면을 새로 열어 확인해 주세요.");
-    return r.ok ? done("스레드에 보냈어요. 내 휴대폰의 스레드 앱에서 글이 보이는지 확인해 주세요.") : bad(r.message);
+    if (!r.ok) return bad(r.message);
+    const sent = (await admin.from("mkt_posts").select("external_url").eq("id", id).limit(1)).data?.[0] as { external_url: string | null } | undefined; // 팝업에서 바로 열 글 주소
+    return { ...done("스레드에 보냈어요. 내 휴대폰의 스레드 앱에서 글이 보이는지 확인해 주세요."), url: sent?.external_url ?? undefined };
   };
   if ((act === "publish" || act === "queue") && post.channel !== "threads") return bad("바로 올리기는 지금 스레드에서만 돼요.");
   const site = await publicBase();
@@ -117,7 +119,9 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
     if (acc.error) return db(acc.error.message);
     if (!acc.data?.length || acc.data[0].broken) return bad("스레드 계정을 먼저 연결해 주세요.");
   }
-  const extra = act === "posted" ? { status: "posted", posted_at: new Date().toISOString(), external_url: url || null } : act === "queue" ? { pub_state: "queued" } : {};
+  // 「직접 올렸다」고만 적힌 글을 여기서 올리거나 예약하면 올리기 전으로 되돌린 뒤에 한다(아클링스가 올린 글은 되돌리지 않는다)
+  const again = (act === "publish" || act === "queue") && post.status === "posted" && !post.pub_ids.length;
+  const extra = again ? { status: "ready", posted_at: null, external_url: null, ...(act === "queue" ? { pub_state: "queued" } : {}) } : act === "posted" ? { status: "posted", posted_at: new Date().toISOString(), external_url: url || null } : act === "queue" ? { pub_state: "queued" } : {};
   const r = await g.sb.from("mkt_posts").update({ ...edit, ...extra }).eq("id", id).select("id");
   if (r.error) return db(r.error.message);
   if (!r.data?.length) return bad("게시물을 찾지 못했어요.");
