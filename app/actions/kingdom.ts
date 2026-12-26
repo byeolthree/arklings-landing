@@ -98,6 +98,15 @@ export async function createPost(_p: WriteState, fd: FormData): Promise<WriteSta
   redirect(`/kingdom?posted=${postId}`);
 }
 
+// 글 공유 한 번을 DB에 적는다(0042 create_share_link. 같은 글을 또 공유하면 횟수만 는다). 적지 못해도 주소 복사는 그대로 된다.
+export async function recordPostShare(postId: string): Promise<ActionResult> {
+  const g = await gate();
+  if ("error" in g) return { ok: false, message: g.error };
+  if (!isUuid(postId)) return { ok: false, message: "글 번호가 맞지 않아요." };
+  const r = await g.sb.rpc("create_share_link", { p_kind: "post", p_target: postId, p_platform: "web" });
+  return r.error || !r.data ? { ok: false, message: "공유를 기록하지 못했어요." } : { ok: true };
+}
+
 export async function deletePost(postId: string): Promise<ActionResult> {
   const g = await gate();
   if ("error" in g) return { ok: false, message: g.error };

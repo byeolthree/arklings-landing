@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { KingdomSearch } from "@/components/stories/kingdom-filter";
-import { ProducerCard, SearchPostCard, StoryCard } from "@/components/stories/kingdom-search-ui";
+import { ProducerCard, SearchEmpty, SearchPostCard, StoryCard } from "@/components/stories/kingdom-search-ui";
+import { BackIcon, natColor } from "@/components/stories/kingdom-ui";
 import { LoadError } from "@/components/stories/shared";
+import { conditionHref, conditionParams, LEAD_LABEL, parseConditions } from "@/lib/kingdom-conditions";
 import { loadKingdomSearch } from "@/lib/kingdom-search";
 import { parseSort, parseTab, sortPosts, type SearchSort, type SearchTab } from "@/lib/kingdom-search-rules";
 import "@/components/stories/kingdom.css";
@@ -11,26 +13,16 @@ export const metadata: Metadata = { title: "킹덤 검색" };
 export const dynamic = "force-dynamic";
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-const all = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []);
-const uniq = (a: string[]) => Array.from(new Set(a.map((x) => x.trim()).filter(Boolean))).slice(0, 20);
-const LINEAGE_COLOR: Record<string, string> = { silla: "#a61e5c", goguryeo: "#1f5a66", baekje: "#d89a24", etc: "#574a50" };
-
 export default async function KingdomSearchPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const q = first(sp.q).slice(0, 40);
-  const nations = uniq(all(sp.nation)).map(Number).filter((n) => Number.isInteger(n) && n > 0);
-  const genres = uniq(all(sp.genre)).map((g) => g.slice(0, 20));
-  const works = uniq(all(sp.work));
+  const c = parseConditions(sp);
+  const { q } = c;
   const tab: SearchTab = parseTab(first(sp.tab));
   const sort: SearchSort = parseSort(first(sp.sort));
-  const r = await loadKingdomSearch({ q, nations, genres, works });
+  const r = await loadKingdomSearch(c);
 
   const href = (over: { tab?: SearchTab; sort?: SearchSort }) => {
-    const u = new URLSearchParams();
-    if (q) u.set("q", q);
-    for (const n of nations) u.append("nation", String(n));
-    for (const g of genres) u.append("genre", g);
-    for (const w of works) u.append("work", w);
+    const u = conditionParams(c);
     const t = over.tab ?? tab;
     const s = over.sort ?? sort;
     if (t !== "all") u.set("tab", t);
@@ -56,11 +48,24 @@ export default async function KingdomSearchPage({ searchParams }: { searchParams
   const d = r.data;
   const posts = sortPosts(d.posts, sort, q);
   const total = posts.length + d.stories.length + d.producers.length;
+  const find = (
+    <KingdomSearch
+      key={conditionHref("", c)}
+      c={c}
+      nations={d.nations.map((n) => ({ value: String(n.id), label: n.name, color: natColor(n).c }))}
+      genres={d.filterGenres}
+      eras={d.filterEras}
+      applyTo="/kingdom/search"
+    />
+  );
   const parts: string[] = [];
   if (q) parts.push(`「${q}」`);
-  for (const w of works) parts.push(`#${d.filterWorks.find((x) => x.id === w)?.title ?? "작품"}`);
-  for (const g of genres) parts.push(g);
-  for (const n of nations) parts.push(d.nations.find((x) => x.id === n)?.name ?? String(n));
+  for (const w of c.works) parts.push(`#${d.filterWorks.find((x) => x.id === w)?.title ?? "작품"}`);
+  if (c.lead) parts.push(LEAD_LABEL[c.lead]);
+  parts.push(...c.genres);
+  for (const n of c.nations) parts.push(d.nations.find((x) => x.id === n)?.name ?? String(n));
+  parts.push(...c.eras);
+  if (d.suggest) return <SearchEmpty hero={Hero} find={find} c={c} d={d} s={d.suggest} />;
   const title = parts.length ? `${parts.join(" · ")} 결과` : "전체 글";
   const showPosts = tab === "all" || tab === "post";
   const showStories = tab === "all" || tab === "story";
@@ -76,17 +81,11 @@ export default async function KingdomSearchPage({ searchParams }: { searchParams
   return (
     <div className="kd">
       {Hero}
-      <KingdomSearch
-        q={q}
-        nations={d.nations.map((n) => ({ value: String(n.id), label: n.name, color: LINEAGE_COLOR[n.lineage] ?? "#574a50" }))}
-        genres={d.filterGenres.map((g) => ({ value: g, label: g }))}
-        works={d.filterWorks.map((w) => ({ value: w.id, label: w.title, color: "#1f5a66" }))}
-        picked={{ nation: nations.map(String), genre: genres, work: works }}
-      />
+      {find}
       <main className="ks-main">
         <div className="ks-head">
           <Link href="/kingdom" aria-label="킹덤 전체로" className="back">
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+            <BackIcon />
           </Link>
           <h2>{title}</h2>
           <span className="n">모두 {total}건</span>
@@ -98,14 +97,6 @@ export default async function KingdomSearchPage({ searchParams }: { searchParams
           </nav>
         </div>
 
-        {total === 0 ? (
-          <div className="kd-panel kd-empty">
-            <b>{q || parts.length ? "고른 조건에 맞는 결과가 아직 없어요." : "아직 올라온 글이 없어요."}</b>
-            <span>{parts.length ? "검색어를 바꾸거나 조건을 하나 빼 보세요." : "프로듀서들이 글을 올리면 여기에 모여요."}</span>
-            {parts.length > 0 ? <Link href="/kingdom/search" className="kd-btng">조건 지우기</Link> : <Link href="/kingdom/write" className="kd-btn">첫 글 쓰기</Link>}
-          </div>
-        ) : (
-          <>
             {(showStories || showProducers) && (d.stories.length > 0 || d.producers.length > 0) && (
               <div className="ks-two" data-tab={tab}>
                 {showStories && d.stories.length > 0 && (
@@ -133,8 +124,6 @@ export default async function KingdomSearchPage({ searchParams }: { searchParams
                 {posts.length === 0 ? <p className="ks-none">맞는 글이 없어요.</p> : <div className="ks-cols">{posts.map((p) => <SearchPostCard key={p.id} p={p} q={q} />)}</div>}
               </section>
             )}
-          </>
-        )}
       </main>
     </div>
   );

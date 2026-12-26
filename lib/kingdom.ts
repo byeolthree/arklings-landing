@@ -3,7 +3,8 @@
 // 숨긴 글(hidden_at)은 뺀다. DB가 안 읽히면 오류를 돌려주고 샘플로 채우지 않는다.
 import { getCurrentUser } from "@/lib/auth";
 import { createAuthClient } from "@/lib/supabase/server";
-import { fail, isUuid, must, readPosts, type FanPost, type Loaded, type Nation } from "@/lib/stories";
+import { hasWorkCond, matchWorkIds, type Conditions } from "@/lib/kingdom-conditions";
+import { fail, isUuid, loadTaxonomyOptions, must, readPosts, type FanPost, type Loaded, type Nation } from "@/lib/stories";
 
 export type PostView = FanPost & { kind: "post" | "meme"; works: { id: string; title: string }[] };
 
@@ -69,11 +70,13 @@ export type KingdomData = {
   mine: { nickname: string; nation: Nation | null } | null; // 로그인한 사람의 프로듀서 프로필(없으면 null)
   hot: { id: string; title: string; count: number }[]; // 글에 많이 붙은 스토리
   posts: PostView[];
-  filterGenres: string[]; // 공개된 작품에 실제로 달린 장르 이름
+  filterGenres: string[]; // 필터 창의 장르(운영자가 정한 목록 + 작품에 달린 것)
+  filterEras: string[]; // 필터 창의 시대 배경
   filterWorks: { id: string; title: string }[]; // 공개된 작품
 };
 
-export async function loadKingdom(opt: { q?: string; nations?: number[]; genres?: string[]; works?: string[] }): Promise<Loaded<KingdomData>> {
+// pin: 맨 위에 보일 글 번호(공유 주소·방금 올린 글). 숨긴 글이면 나오지 않는다.
+export async function loadKingdom(cond: Conditions, pin = ""): Promise<Loaded<KingdomData>> {
   try {
     const sb = await createAuthClient();
     const user = await getCurrentUser();
@@ -108,29 +111,49 @@ export async function loadKingdom(opt: { q?: string; nations?: number[]; genres?
       hot = top.filter((t) => tt.has(t[0])).slice(0, 3).map((t) => ({ id: t[0], title: tt.get(t[0])!, count: t[1] }));
     }
 
-    // 필터 창에 보일 장르·작품: 공개된 작품에서만 읽는다
-    const pub = must(await sb.from("story_works").select("id, title, genres").eq("is_published", true).order("title").limit(200)) as { id: string; title: string; genres: string[] }[];
-    const filterGenres = Array.from(new Set(pub.flatMap((w) => w.genres ?? []))).sort((a, b) => a.localeCompare(b, "ko"));
-    const filterWorks = pub.map((w) => ({ id: w.id, title: w.title }));
+    // 필터 창: 장르·시대는 운영자가 정한 목록(taxonomy_items) 순서대로, 작품에만 달린 이름이 있으면 뒤에 붙인다
+    const [pubRes, tax] = await Promise.all([
+      sb.from("story_works").select("id, title, genres, era, protagonist").eq("is_published", true).order("title").limit(200),
+      loadTaxonomyOptions(),
+    ]);
+    const pub = must(pubRes) as { id: string; title: string; genres: string[] | null; era: string | null; protagonist: string | null }[];
+    const filterGenres = Array.from(new Set([...tax.genres, ...pub.flatMap((w) => w.genres ?? [])]));
+    const filterEras = Array.from(new Set([...tax.eras, ...pub.flatMap((w) => (w.era ? [w.era] : []))]));
+    const base = { nations, weekly, mine, hot, filterGenres, filterEras, filterWorks: pub.map((w) => ({ id: w.id, title: w.title })) };
 
-    // 작품·장르 거름: (고른 작품) ∩ (고른 장르가 달린 작품) 에 붙은 글 번호만 통과
-    const genres = opt.genres ?? [];
-    const works = (opt.works ?? []).filter(isUuid);
+    // 작품에 달린 조건(주인공·장르·시대·작품)은 맞는 작품에 붙은 글 번호로 바꿔 거른다
     let idIn: string[] | undefined;
-    if (genres.length || works.length) {
-      let workIds = pub.map((w) => w.id);
-      if (genres.length) workIds = pub.filter((w) => (w.genres ?? []).some((g) => genres.includes(g))).map((w) => w.id);
-      if (works.length) workIds = workIds.filter((id) => works.includes(id));
-      if (workIds.length === 0) idIn = [];
-      else idIn = Array.from(new Set((must(await sb.from("kingdom_post_works").select("post_id").in("work_id", workIds).limit(3000)) as { post_id: string }[]).map((l) => l.post_id)));
+    if (hasWorkCond(cond)) {
+      const workIds = matchWorkIds(pub, cond);
+      idIn = workIds.length ? Array.from(new Set((must(await sb.from("kingdom_post_works").select("post_id").in("work_id", workIds).limit(3000)) as { post_id: string }[]).map((l) => l.post_id))) : [];
+      if (idIn.length === 0) return { ok: true, data: { ...base, posts: [] } };
     }
-    if (idIn && idIn.length === 0) return { ok: true, data: { nations, weekly, mine, hot, posts: [], filterGenres, filterWorks } };
-    const { ids, kinds } = await pickIds({ nations: opt.nations, idIn, q: opt.q, limit: 30 });
-    const posts = ids.length ? await withWorks(await readPosts(ids, { limit: 30 }), kinds) : [];
-    return { ok: true, data: { nations, weekly, mine, hot, posts, filterGenres, filterWorks } };
+    const { ids, kinds } = await pickIds({ nations: cond.nations, idIn, q: cond.q, limit: 30 });
+    if (isUuid(pin) && !ids.includes(pin)) {
+      const extra = await pickIds({ idIn: [pin], limit: 1 });
+      for (const id of extra.ids) {
+        ids.push(id);
+        kinds.set(id, extra.kinds.get(id)!);
+      }
+    }
+    const posts = ids.length ? await withWorks(await readPosts(ids, { limit: 31 }), kinds) : [];
+    if (pin) posts.sort((x, y) => Number(y.id === pin) - Number(x.id === pin));
+    return { ok: true, data: { ...base, posts } };
   } catch (e) {
     return fail(e);
   }
+}
+
+// 좋아요와 댓글이 많은 글. 반응이 하나도 없는 글은 최신순으로 뒤에 온다.
+export async function loadPopularPosts(limit: number): Promise<PostView[]> {
+  const sb = await createAuthClient();
+  const rows = must(await sb.from("kingdom_posts").select("id, kind, like_count, comment_count").is("hidden_at", null).order("created_at", { ascending: false }).limit(300)) as { id: string; kind: "post" | "meme"; like_count: number; comment_count: number }[];
+  const score = (r: (typeof rows)[number]) => Number(r.like_count) + Number(r.comment_count);
+  const top = [...rows].sort((a, b) => score(b) - score(a)).slice(0, limit);
+  if (!top.length) return [];
+  const at = new Map(top.map((r, i) => [r.id, i]));
+  const posts = await withWorks(await readPosts(top.map((r) => r.id), { limit }), new Map(top.map((r) => [r.id, r.kind])));
+  return posts.sort((a, b) => at.get(a.id)! - at.get(b.id)!);
 }
 
 export type ProducerStats = { posts: number; likes: number; recommendedWorks: number; credits: number; shares: number; memes: number };
@@ -143,8 +166,44 @@ export type ProducerView = {
   works: { id: string; title: string; credits: number; memes: number }[]; // 추천한 작품
   posts: PostView[];
   counts: { all: number; meme: number; post: number };
+  faction: Faction | null; // 소속 나라의 이번 주 진영전
 };
+// 한 나라의 이번 주 진영전 자리. 활동이 없으면 rank는 null이다. ratio는 1위와 견준 막대 길이(0~100).
+export type Faction = { nation: Nation; rank: number | null; ratio: number; myPosts: number };
 export type ProducerListItem = { userId: string; nickname: string; nation: Nation | null };
+
+async function loadFaction(userId: string, nation: Nation | null): Promise<Faction | null> {
+  if (!nation) return null;
+  const sb = await createAuthClient();
+  const rows = must(await sb.from("kingdom_nation_week").select("nation_id, week_start, post_count, comment_count, like_count")) as { nation_id: number; week_start: string; post_count: number; comment_count: number; like_count: number }[];
+  const sum = (r: (typeof rows)[number]) => Number(r.post_count) + Number(r.comment_count) + Number(r.like_count);
+  const me = rows.find((r) => r.nation_id === nation.id);
+  if (!me) return null;
+  const my = await sb.from("kingdom_posts").select("id", { count: "exact", head: true }).eq("author_id", userId).eq("nation_id", nation.id).is("hidden_at", null).gte("created_at", me.week_start);
+  if (my.error) throw new Error(my.error.message);
+  const total = sum(me);
+  const top = Math.max(...rows.map(sum));
+  return { nation, rank: total > 0 ? rows.filter((r) => sum(r) > total).length + 1 : null, ratio: top > 0 ? Math.round((total / top) * 100) : 0, myPosts: my.count ?? 0 };
+}
+
+export type MyWriterCard = { nickname: string; nation: Nation | null; memes: number; likes: number; faction: Faction | null };
+// 글쓰기 화면 오른쪽의 내 정보. 프로듀서 프로필이 없으면 null
+export async function loadMyWriterCard(userId: string): Promise<Loaded<MyWriterCard | null>> {
+  try {
+    const sb = await createAuthClient();
+    const pr = must(await sb.from("producer_profiles").select("nickname, nation_id").eq("user_id", userId).limit(1)) as { nickname: string; nation_id: number }[];
+    if (!pr[0]) return { ok: true, data: null };
+    const [natRes, postRes] = await Promise.all([
+      sb.from("nations").select("id, code, name, lineage").eq("id", pr[0].nation_id).limit(1),
+      sb.from("kingdom_posts").select("kind, like_count").eq("author_id", userId).is("hidden_at", null).limit(1000),
+    ]);
+    const nation = (must(natRes) as Nation[])[0] ?? null;
+    const posts = must(postRes) as { kind: string; like_count: number }[];
+    return { ok: true, data: { nickname: pr[0].nickname, nation, memes: posts.filter((p) => p.kind === "meme").length, likes: posts.reduce((n, p) => n + Number(p.like_count), 0), faction: await loadFaction(userId, nation) } };
+  } catch (e) {
+    return fail(e);
+  }
+}
 
 export async function loadProducerList(): Promise<Loaded<ProducerListItem[]>> {
   try {
@@ -193,6 +252,7 @@ export async function loadProducer(userId: string, kind: "all" | "meme" | "post"
         stats: { posts: mine.length, likes: mine.reduce((s, p) => s + Number(p.like_count), 0), recommendedWorks: Number(st?.recommended_work_count ?? 0), credits: Number(st?.recommended_credit_total ?? 0), shares: Number(st?.share_count ?? 0), memes: Number(st?.meme_count ?? 0) },
         works: rec.filter((r) => titles.has(r.work_id)).map((r) => ({ id: r.work_id, title: titles.get(r.work_id)!, credits: Number(r.credits), memes: memeLinks.filter((l) => l.work_id === r.work_id).length })),
         posts,
+        faction: await loadFaction(userId, nation),
         counts: { all: mine.length, meme: memeIds.length, post: mine.length - memeIds.length },
       },
     };

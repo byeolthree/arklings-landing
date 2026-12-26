@@ -1,29 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { conditionHref, LEAD_LABEL, type Conditions, type Lead } from "@/lib/kingdom-conditions";
 
 type Opt = { value: string; label: string; color?: string };
 
 // 킹덤 찾기 줄(검색 + 필터 큰 창). 시안 Kingdom_filter.dc.html.
-// 값은 보내기(GET 폼)로만 주소에 실린다: ?q=&nation=&genre=&work= (같은 이름을 여러 번 쓴다). 보내는 곳은 기본이 검색 결과 화면(/kingdom/search)이다.
-export function KingdomSearch({
-  q,
-  nations,
-  genres,
-  works,
-  picked,
-  action = "/kingdom/search",
-}: {
-  q: string;
-  nations: Opt[];
-  genres: Opt[];
-  works: Opt[];
-  picked: { nation: string[]; genre: string[]; work: string[] };
-  action?: string;
-}) {
+// 값은 보내기(GET 폼)로만 주소에 실린다: ?q=&lead=&genre=&nation=&era=&work= (같은 이름을 여러 번 쓴다).
+// 「검색」은 검색 결과 화면으로, 필터의 「적용」은 지금 보고 있는 화면(applyTo)으로 보낸다.
+// 주인공(퀸·킹)은 처음에는 아무것도 고르지 않은 상태다. 작품이 붙지 않은 글까지 처음부터 빠지지 않게 하기 위해서다.
+export function KingdomSearch({ c, nations, genres, eras, applyTo }: { c: Conditions; nations: Opt[]; genres: string[]; eras: string[]; applyTo: "/kingdom" | "/kingdom/search" }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const count = picked.nation.length + picked.genre.length + picked.work.length;
+  const [lead, setLead] = useState<Lead | null>(c.lead);
 
   useEffect(() => {
     if (!open) return;
@@ -43,7 +32,7 @@ export function KingdomSearch({
         <p className="kf-t">{title}</p>
         <div className="kf-row">
           {list.map((o) => (
-            <label key={o.value} className="kf-chip" style={{ ["--c" as string]: o.color ?? "#574a50" }}>
+            <label key={o.value} className="kf-chip" style={{ ["--c" as string]: o.color ?? "#574a50", ["--t" as string]: o.color === "#d89a24" ? "#9a6a12" : (o.color ?? "#574a50") }}>
               <input type="checkbox" name={name} value={o.value} defaultChecked={on.includes(o.value)} />
               <span>{o.label}</span>
             </label>
@@ -54,24 +43,30 @@ export function KingdomSearch({
 
   return (
     <div className="kd-search" ref={box}>
-      <form action={action} method="get" role="search" key={`${q}|${picked.nation}|${picked.genre}|${picked.work}`}>
+      <form action="/kingdom/search" method="get" role="search">
         <label style={{ flex: 1, display: "flex" }}>
           <span style={{ position: "absolute", left: -9999 }}>킹덤 찾기</span>
-          <input name="q" defaultValue={q} placeholder="글이나 닉네임으로 찾기" maxLength={40} />
+          <input name="q" defaultValue={c.q} placeholder="글이나 닉네임으로 찾기" maxLength={40} />
         </label>
         <button type="submit" className="kd-btn">검색</button>
         <button type="button" className="kd-btnf" aria-expanded={open} aria-controls="kd-filter-panel" onClick={() => setOpen((v) => !v)}>
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
-          필터{count > 0 ? ` ${count}` : ""}
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+          필터
         </button>
         <section id="kd-filter-panel" className="kd-fpanel" hidden={!open} aria-label="필터">
-          {group("장르", "genre", genres, picked.genre)}
-          {group("나라 배경", "nation", nations, picked.nation)}
-          {group("작품", "work", works, picked.work)}
-          {genres.length + nations.length + works.length === 0 && <p style={{ margin: 0, fontSize: 13 }}>고를 수 있는 조건이 아직 없어요.</p>}
+          <div role="group" aria-label="주인공" className="kf-lead">
+            {(["queen", "king"] as const).map((k) => (
+              <button key={k} type="button" aria-pressed={lead === k} onClick={() => setLead(lead === k ? null : k)}>{LEAD_LABEL[k]}</button>
+            ))}
+          </div>
+          {lead && <input type="hidden" name="lead" value={lead} />}
+          {group("장르", "genre", genres.map((g) => ({ value: g, label: g })), c.genres)}
+          {group("나라 배경", "nation", nations, c.nations.map(String))}
+          {group("시대 배경", "era", eras.map((e) => ({ value: e, label: e })), c.eras)}
+          {c.works.map((w) => <input key={w} type="hidden" name="work" value={w} />)}
           <div className="kf-act">
-            <a href={q ? `${action}?q=${encodeURIComponent(q)}` : action} className="kd-btng">초기화</a>
-            <button type="submit" className="kd-btn">적용</button>
+            <a href={conditionHref(applyTo, { ...c, lead: null, genres: [], nations: [], eras: [], works: [] })} className="kd-btng">초기화</a>
+            <button type="submit" formAction={applyTo} className="kd-btn">적용</button>
           </div>
         </section>
       </form>

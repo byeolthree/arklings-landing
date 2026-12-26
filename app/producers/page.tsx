@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Avatar, NatChip, PostMedia, Tags, thumbFill } from "@/components/stories/kingdom-ui";
+import { Avatar, FactionLine, NatChip, PostMedia, Tags, thumbFill, WriteLink } from "@/components/stories/kingdom-ui";
 import { LoadError, ago } from "@/components/stories/shared";
 import { getCurrentUser } from "@/lib/auth";
 import { isUuid } from "@/lib/stories";
 import { loadProducer, loadProducerList } from "@/lib/kingdom";
 import { createAuthClient } from "@/lib/supabase/server";
-import { formatKstShort } from "@/lib/time";
+import { kstIso } from "@/lib/time";
 import "@/components/stories/kingdom.css";
 
 export const metadata: Metadata = { title: "프로듀서" };
@@ -41,6 +41,7 @@ export default async function ProducersPage({ searchParams }: { searchParams: SP
     }
   }
   if (uid && !isUuid(uid)) uid = "";
+  if (uid && !own) own = (await getCurrentUser())?.id === uid; // 내 번호가 붙은 주소로 와도 내 화면이다
 
   if (!uid) {
     const list = await loadProducerList();
@@ -114,19 +115,17 @@ export default async function ProducersPage({ searchParams }: { searchParams: SP
     <div className="kd">
       <Hero />
       <main className="pd-main">
+        {own && <div className="pd-act"><WriteLink /></div>}
         <section className="kd-card pd-top" aria-label="프로필">
           <Avatar n={d.nation} cls="pd-av" />
           <div className="pd-info">
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <h1>{d.nickname}</h1>
               <NatChip n={d.nation} />
-              <span style={{ fontSize: 13 }}>프로듀서 · {formatKstShort(d.since).slice(0, 10)}부터</span>
+              <span style={{ fontSize: 13 }}>프로듀서 · {kstIso(new Date(d.since)).slice(0, 10).replaceAll("-", ". ")}부터</span>
             </div>
             {own && (
-              <span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <Link href="/kingdom/write" className="kd-btnp">글쓰기</Link>
-                <Link href="/producers/edit" className="kd-btng">프로필 꾸미기</Link>
-              </span>
+              <span><Link href="/producers/edit" className="kd-btng">프로필 꾸미기</Link></span>
             )}
           </div>
           <div className="pd-stats">
@@ -134,9 +133,23 @@ export default async function ProducersPage({ searchParams }: { searchParams: SP
             {stat("#e3edef", "#1f5a66", "받은 좋아요", d.stats.likes)}
             {stat("#fbf1de", "#7a5410", "공유 수", d.stats.shares)}
             {stat("#e8edf3", "#3d5670", "추천한 크레딧", d.stats.credits)}
+            {own && (
+              <Link href="/mypage" className="pd-try">
+                <i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 4l2.5 5.1 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z" /></svg></i>
+                크리에이터에 도전하기
+              </Link>
+            )}
           </div>
         </section>
-        <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="pd-mid">
+          {d.faction && (
+            <section className="pd-war">
+              <h2>진영전 <span>{d.faction.nation.name}</span></h2>
+              <FactionLine f={d.faction} label={`이번 주 ${d.faction.nation.name}`} />
+              <p>이번 주에 올린 글 {d.faction.myPosts}개가 {d.faction.nation.name}에 더해졌어요.</p>
+            </section>
+          )}
+        <section className="wide">
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#2a2025" }}>프로듀싱한 스토리</h2>
             <span style={{ fontSize: 13 }}>{d.stats.recommendedWorks}편</span>
@@ -160,6 +173,7 @@ export default async function ProducersPage({ searchParams }: { searchParams: SP
             </div>
           )}
         </section>
+        </div>
         <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#2a2025" }}>올린 글</h2>

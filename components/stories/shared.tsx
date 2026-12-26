@@ -9,6 +9,7 @@ export const NATION_STYLE: Record<string, { c: string; t: string }> = {
   baekje: { c: "#d89a24", t: "#9a6a12" },
   etc: { c: "#574a50", t: "#574a50" },
 };
+export const AVATAR_BG: Record<string, string> = { silla: "#f5ecf0", goguryeo: "#e3edef", baekje: "#fbf1de", etc: "#efe9ec" }; // 나라 계열별 아바타 바탕색(시안)
 export const NATION_FILL = ["#a61e5c", "#5f7c99", "#6f8a7a", "#1f5a66", "#d89a24", "#574a50"]; // 썸네일 색 순환(시안 순서)
 
 export function NationChip({ n }: { n: Nation }) {
