@@ -177,7 +177,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
         ) : stuck ? (
           <MkForm action={savePost} hidden={{ id: post.id }} className="c" busyText="스레드에 올리고 있어요. 창을 닫지 마세요…" confirmText={{ posted: "스레드에서 글이 다 올라간 것을 직접 확인하셨나요?" }}>
             <p className="sm" style={{ marginBottom: 10 }}>글 {thread.length}개 가운데 {post.pub_ids.length}개가 올라갔어요.</p>
-            <button className="btnp" name="do" value="publish" disabled={!direct || preview}>이어서 올리기</button>
+            <button className="btnp" name="do" value="publish" disabled={!direct}>이어서 올리기</button>
             <button className="lk" name="do" value="posted">직접 마저 올렸어요</button>
           </MkForm>
         ) : posted ? (
@@ -230,12 +230,12 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
               {direct ? (
                 <div className="c" style={{ gap: 8 }}>
                   <p className="t">올라갈 계정 <a className="lk" style={{ display: "inline" }} href={`https://www.threads.com/@${encodeURIComponent(account)}`} target="_blank" rel="noreferrer">@{account}</a></p>
-                  <button className="btnp" name="do" value="publish" disabled={blocked || preview}>스레드에 지금 올리기</button>
+                  <button className="btnp" name="do" value="publish" disabled={blocked}>스레드에 지금 올리기</button>
                   <label className="lb" htmlFor={`${id}-w`} style={{ margin: "8px 0 0" }}>올릴 시각</label>
                   <div className="f" style={{ gap: 8 }}><input className="in" style={{ minWidth: 0 }} id={`${id}-w`} name="planned_at" type="datetime-local" defaultValue={planned} /><button className="btng" name="do" value="queue" disabled={blocked || preview} style={{ flex: "none" }}>{queued ? "시각 바꾸기" : "예약하기"}</button></div>
                   {queued && <button className="btnq" name="do" value="unqueue">예약 거두기</button>}
                   {!queued && <button className="lk" name="do" value="posted">직접 올렸어요</button>}
-                  <p className="xs">{preview ? "미리보기 사이트에서는 올라가지 않아요. 실제 사이트에서 올릴 수 있어요." : blocked ? "공개된 뒤에 올리거나 예약할 수 있어요." : `@${account}에 위의 글 ${thread.length}개가 누구나 볼 수 있게 올라가요.${threadsTopic(tags) ? ` 첫 글에는 주제 「${threadsTopic(tags)}」도 붙어요.` : ""}`}</p>
+                  <p className="xs">{blocked ? "공개된 뒤에 올리거나 예약할 수 있어요." : `@${account}에 위의 글 ${thread.length}개가 누구나 볼 수 있게 올라가요.${threadsTopic(tags) ? ` 첫 글에는 주제 「${threadsTopic(tags)}」도 붙어요.` : ""}${preview ? " 예약은 실제 사이트에서만 돼요." : ""}`}</p>
                 </div>
               ) : (
                 <>

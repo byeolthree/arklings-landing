@@ -87,7 +87,8 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
   };
   if ((act === "publish" || act === "queue") && post.channel !== "threads") return bad("바로 올리기는 지금 스레드에서만 돼요.");
   const site = await publicBase();
-  if ((act === "publish" || act === "queue") && !site.live) return bad("여기는 미리보기 사이트라 채널에 올리지 않아요. 실제 사이트의 배포함에서 올릴 수 있어요.");
+  if (act === "queue" && !site.live) return bad("여기는 미리보기 사이트라 예약은 되지 않아요. 지금 올리기는 할 수 있어요.");
+  if (act === "publish" && !site.direct) return bad("지금 주소에서는 채널에 올리지 않아요. 실제 사이트의 배포함에서 올려 주세요.");
   if (act === "publish" && post.pub_state === "failed" && post.pub_ids.length) return publish(site); // 일부가 올라간 글은 그대로 이어서 올린다
   if (act === "posted" && post.pub_state === "failed") {
     const r = await g.sb.from("mkt_posts").update({ status: "posted", posted_at: new Date().toISOString(), external_url: url || null }).eq("id", id);

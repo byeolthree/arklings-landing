@@ -106,7 +106,7 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
       {hidden && <p className="warn" style={{ marginBottom: 16 }}><b>아직 비공개예요.</b> 링크를 누른 분은 {ep && work.is_published ? "회차 대신 작품 화면" : "스토리 목록"}으로 가요. 승인을 받아 공개된 뒤에 올려 주세요.</p>}
       {demand?.data?.demand.status === "draft" && <p className="warn" style={{ marginBottom: 16 }}><b>소개 페이지를 아직 열지 않았어요.</b> 연 뒤에 올려 주세요.</p>}
       {ep?.access === "pass" && <p className="warn" style={{ marginBottom: 16 }}><b>이 회차는 잠겨 있어요.</b> 이용권이 없는 사람은 링크로 들어와도 본문 대신 잠긴 화면을 봐요. 처음 보는 사람에게 알릴 때는 무료 회차나 작품 소개를 각색해 주세요.</p>}
-      {!site.live && <p className="warn" style={{ marginBottom: 16 }}><b>여기는 미리보기 사이트예요.</b> 채널에 바로 올리기와 예약은 꺼 두었어요. 글 속 작품 링크는 실제 사이트 주소로 보이고, 이 기능이 실제 사이트에 공개된 뒤부터 열려요.</p>}
+      {!site.live && <p className="warn" style={{ marginBottom: 16 }}><b>여기는 미리보기 사이트예요.</b> 스레드에 지금 올리기는 여기서도 되고, 누르면 연결한 계정에 진짜로 올라가요. 예약은 실제 사이트에서만 돼요.</p>}
 
       {(latest.length === 0 || missing.length > 0 || latest.some((p) => p.status === "ready")) && (
         <section className="card pad" style={{ marginBottom: 24 }}>
