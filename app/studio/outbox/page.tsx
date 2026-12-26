@@ -25,8 +25,10 @@ export const maxDuration = 300; // 각색(채널마다 최대 1분)과 이어지
 const CONNECT: Record<string, string> = { ok: "스레드 계정을 연결했어요.", no: "연결을 취소했어요.", fail: "스레드 계정을 연결하지 못했어요. 다시 시도해 주세요." };
 
 export default async function OutboxPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requireUser("/studio/outbox");
   const sp = await searchParams;
+  // 로그인하고 돌아올 때도 링크가 가리키던 작품·회차가 그대로 열리게 한다
+  const at = new URLSearchParams(["work", "ep", "demand"].flatMap((k) => (one(sp[k]) ? [[k, one(sp[k])!]] : []))).toString();
+  const user = await requireUser(`/studio/outbox${at ? `?${at}` : ""}`);
   const head = { tab: "outbox", title: "배포함", desc: "AI가 채널마다 각색해요. 보고 고친 뒤 올려 주세요" } as const;
 
   const demandId = one(sp.demand) ?? "";
