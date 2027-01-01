@@ -80,7 +80,7 @@ export async function connectChannel(_p: AdminState, fd: FormData): Promise<Admi
   const base = await linkBase();
   const state = randomUUID();
   const verifier = `${randomUUID()}${randomUUID()}`; // X만 쓴다
-  (await cookies()).set(stateCookie(ch), `${state}.${g.userId}.${verifier}`, { httpOnly: true, secure: base.startsWith("https"), sameSite: "lax", path: "/api/channels", maxAge: 600 });
+  (await cookies()).set(stateCookie(ch), `${state}.${g.userId}.${verifier}`, { httpOnly: true, secure: base.startsWith("https"), sameSite: "lax", path: "/api/channels", maxAge: 1800 }); // 허용 화면에서 읽고 누를 시간 30분
   const back = base + callbackPath(ch);
   redirect(ch === "threads" ? threadsUrl(app.id, back, state) : ch === "instagram" ? instagram.authorizeUrl(app.id, back, state) : ch === "x" ? x.authorizeUrl(app.id, back, state, verifier) : youtube.authorizeUrl(app.id, back, state));
 }
