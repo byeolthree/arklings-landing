@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { saveSlug } from "@/app/actions/studio-marketing";
-import { ChannelIcon, LoadFail, MkPage } from "@/components/marketing/bits";
+import { LoadFail, MkPage } from "@/components/marketing/bits";
 import { CopyButton, MkForm } from "@/components/marketing/form";
+import { Kv, Sec } from "@/components/marketing/side";
 import { LinkPageBody } from "@/components/studio/link-page";
 import { requireUser } from "@/lib/auth";
 import { publicBase } from "@/lib/marketing/link";
@@ -18,24 +19,32 @@ export default async function StudioLinksPage() {
   if (!slug.ok) return <MkPage {...head}><LoadFail message={slug.message} /></MkPage>;
   const [site, page] = await Promise.all([publicBase(), loadLinkItems(slug.data, null)]);
   const url = `${site.url}/links/${slug.data}`;
+  const show = url.replace(/^https?:\/\//, "");
+  const side = (
+    <>
+      <Sec title="주소 끝 글자">
+        <Kv k="지금" v={slug.data} />
+        <details>
+          <summary className="lk">바꾸기</summary>
+          <MkForm action={saveSlug} className="c"><input className="in" name="slug" aria-label="주소 끝 글자" defaultValue={slug.data} minLength={3} maxLength={30} required autoCapitalize="none" spellCheck={false} style={{ marginBottom: 8 }} /><button className="btng">바꾸기</button><p className="hint">영어 소문자와 숫자로 적어요.</p></MkForm>
+        </details>
+      </Sec>
+      <Sec title="알아 둘 것">
+        <p className="sm">끝 글자를 바꾸면 전에 걸어 둔 주소는 열리지 않아요.</p>
+        {!site.live && <p className="sm" style={{ marginTop: 8 }}>여기는 미리보기 사이트라 주소도 미리보기 사이트의 주소예요.</p>}
+      </Sec>
+    </>
+  );
   return (
-    <MkPage {...head}>
-      <div className="st-links">
-        <div className="c" style={{ gap: 24, minWidth: 0 }}>
-          <section className="card pad">
-            <h2 className="h2" style={{ marginBottom: 14 }}>채널마다 주소가 달라요</h2>
-            {CHANNELS.map((c) => <div key={c} className="st-ch"><ChannelIcon channel={c} /><span style={{ flex: 1, minWidth: 0 }}><b className="t" style={{ fontSize: 15 }}>{CHANNEL_LABEL[c]}</b><span className="sm" style={{ display: "block", color: "var(--teal)", overflowWrap: "anywhere" }}>{`${url}?c=${c}`.replace(/^https?:\/\//, "")}</span></span><CopyButton text={`${url}?c=${c}`} label="주소 복사" className={c === "instagram" ? "btnp" : "btng"} style={{ flex: "none" }} /></div>)}
-            {!site.live && <p className="hint">여기는 미리보기 사이트예요. 위의 주소도 미리보기 사이트의 주소예요.</p>}
-          </section>
-          <section className="card pad">
-            <MkForm action={saveSlug} className="f w jb">
-              <div className="f w" style={{ gap: 12, alignItems: "flex-end" }}><div><label className="lb" htmlFor="l-s">주소 끝 글자</label><input className="in" id="l-s" name="slug" defaultValue={slug.data} minLength={3} maxLength={30} required autoCapitalize="none" spellCheck={false} style={{ maxWidth: 260 }} /></div><button className="btnq" style={{ minHeight: 48 }}>바꾸기</button></div>
-              <a className="btnt" href={`/links/${slug.data}`} target="_blank" style={{ alignSelf: "flex-end", minHeight: 48 }}>독자 화면 보기</a>
-            </MkForm>
-            <p className="hint">영어 소문자와 숫자로 적어요. 바꾸면 전에 걸어 둔 주소는 열리지 않아요.</p>
-          </section>
+    <MkPage {...head} side={side} bar={<a className="btng" href={`/links/${slug.data}`} target="_blank">독자 화면 보기</a>}>
+      <div className="panel k-links">
+        <div className="l">
+          {CHANNELS.map((c) => <div key={c} className="k-art k-ch-row"><div style={{ flex: "1 1 220px", minWidth: 0 }}><b className="t" style={{ fontSize: 16 }}>{CHANNEL_LABEL[c]}</b><span className="sm" style={{ display: "block", color: "var(--teal)", overflowWrap: "anywhere" }}>{`${show}?c=${c}`}</span></div><CopyButton text={`${url}?c=${c}`} label="주소 복사" className={c === "instagram" ? "btnp" : "btng"} style={{ flex: "none" }} /></div>)}
         </div>
-        <div className="st-phone" aria-label="독자 화면 미리보기" role="group"><LinkPageBody preview name={page.ok ? page.data?.name ?? "" : ""} items={page.ok ? page.data?.items ?? [] : []} /></div>
+        <div className="r" aria-label="독자 화면 미리보기" role="group">
+          <p className="sm" style={{ fontWeight: 700, color: "var(--teal)", marginBottom: 24 }}>독자에게 보이는 화면</p>
+          <LinkPageBody preview name={page.ok ? page.data?.name ?? "" : ""} items={page.ok ? page.data?.items ?? [] : []} />
+        </div>
       </div>
     </MkPage>
   );

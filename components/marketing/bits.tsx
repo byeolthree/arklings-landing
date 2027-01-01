@@ -2,6 +2,7 @@ import Link from "next/link";
 import { needsSql } from "@/lib/marketing/load";
 import type { Channel } from "@/lib/marketing/types";
 import { storyCoverUrl } from "@/lib/story-files";
+import { Side } from "./side";
 import "./marketing.css";
 
 // 창작자 「내 작품」 화면이 함께 쓰는 작은 부품(서버에서 그린다). 순서와 이름은 시안(2026-12-25)을 따른다
@@ -15,24 +16,27 @@ const TABS = [
   { id: "links", href: `${MK}/links`, label: "프로필 링크" },
 ] as const;
 
-export function MkPage({ tab, title, desc, work, children }: { tab: (typeof TABS)[number]["id"]; title?: string; desc?: string; work?: string; children: React.ReactNode }) {
+// side를 주면 승인 시안의 틀(제목 · 고르는 줄 · 왼쪽 칸 · 패널)로, bare를 주면 제목 없이 넓은 틀로 그린다
+export function MkPage({ tab, title, desc, work, bar, side, sideClosed, bare, children }: { tab: (typeof TABS)[number]["id"]; title?: string; desc?: React.ReactNode; work?: string; bar?: React.ReactNode; side?: React.ReactNode; sideClosed?: boolean; bare?: boolean; children: React.ReactNode }) {
+  const wide = side !== undefined || bare;
   return (
-    <div className="mk">
+    <div className={wide ? "mk k" : "mk"}>
       <nav aria-label="내 작품 메뉴" className="mk-tabs">
         <b className="t">내 작품</b>
         {TABS.map((t) => (
           <Link key={t.id} href={work && t.id !== "demand" && t.id !== "links" ? `${t.href}?work=${work}` : t.href} aria-current={t.id === tab ? "page" : undefined}>{t.label}</Link>
         ))}
       </nav>
-      {title ? (
-        <div className="mk-head">
+      {bare ? null : title ? (
+        <div className={wide ? "k-hero" : "mk-head"}>
           <h1>{title}</h1>
-          {desc && <p>{desc}</p>}
+          {desc && (typeof desc === "string" ? <p>{desc}</p> : <div>{desc}</div>)}
         </div>
       ) : (
         <div style={{ height: 24 }} />
       )}
-      {children}
+      {bar && <div className="k-bar">{bar}</div>}
+      {side === undefined ? children : <div className="k-main"><Side closed={sideClosed}>{side}</Side>{children}</div>}
     </div>
   );
 }

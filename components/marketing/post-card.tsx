@@ -25,25 +25,10 @@ const OPEN: Partial<Record<Channel, { href: string; label: string }>> = {
 // X에서 센 값을 한글 글자 수로 보여 준다(한글 한 글자 = 2)
 const size = (ch: Channel, x: string) => (ch === "x" ? `한글 ${Math.ceil(xCount(x) / 2)}/140자` : ch === "threads" ? `${threadsCount(x)}/500자` : `${charCount(x)}자`);
 
-// 유튜브는 영상을 직접 만들어 올리는 채널이라 접어 두고, 열면 카드가 보인다
-export function PostFold({ label, icon, posted, children }: { label: string; icon: React.ReactNode; posted: boolean; children: React.ReactNode }) {
-  return <details className="mk-fold"><summary className="card f ac">{icon}<b className="t" style={{ flex: 1, fontSize: 15 }}>{label}</b>{posted && <span className="chip ct">직접 올림</span>}<span className="btnq">열기</span></summary>{children}</details>;
-}
-
 // AI에게 원본의 어디까지 보여 줄지. 뒤 이야기가 미리 새어 나가지 않게 창작자가 정한다
 function Upto({ count, id }: { count: number; id: string }) {
   if (count < 2) return null;
   return <label className="f ac w sm" htmlFor={id} style={{ gap: 8, margin: "8px 0" }}>원본 앞에서부터<input className="in" style={{ width: 76, minHeight: 44 }} id={id} name="upto" type="number" min={1} max={Math.min(60, count)} defaultValue={Math.min(count, 10)} />문단</label>;
-}
-
-// 이 채널에 올릴 글이 없을 때의 자리. 「올리지 않기」를 누른 자리에 그대로 남아 다시 만들 수 있게 한다
-export function MissingCard({ channel, source, count, icon }: { channel: Channel; source: Record<string, string>; count: number; icon: React.ReactNode }) {
-  return (
-    <section className="panel mk-post" aria-label={CHANNEL_LABEL[channel]}>
-      <header>{icon}<div style={{ flex: 1, minWidth: 0 }}><h2 className="h3">{CHANNEL_LABEL[channel]}</h2><p className="xs">이 채널에는 올릴 글이 없어요</p></div><span className="chip">올리지 않음</span></header>
-      <div className="ft"><MkForm action={makePosts} hidden={{ ...source, channel }} busyText="AI가 각색하고 있어요. 1분까지 걸릴 수 있어요…"><Upto count={count} id={`none-${channel}`} /><button className="btng" style={{ width: "100%" }}>다시 만들기</button></MkForm></div>
-    </section>
-  );
 }
 
 export function PostCard({ post, link, title, subtitle, cover, planned, views, visits, scores, source, icon, count, account, blocked, preview }: {

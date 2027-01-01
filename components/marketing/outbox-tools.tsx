@@ -2,38 +2,47 @@ import { connectThreads, disconnectThreads, saveStyle } from "@/app/actions/stud
 import type { MyAccount, MyStyle } from "@/lib/marketing/load";
 import { dayTimeText } from "@/lib/marketing/numbers";
 import { STYLE_MAX_CHARS } from "@/lib/marketing/style-file";
-import { ChannelIcon } from "./bits";
+import { CHANNEL_LABEL, CHANNELS, type Channel } from "@/lib/marketing/types";
 import { MkForm } from "./form";
 
-// 배포함 위쪽 두 칸: 각색할 때 따를 내 스타일 파일, 바로 올릴 스레드 계정
-export function OutboxTools({ style, threads, canConnect }: { style: MyStyle | null; threads: MyAccount | null; canConnect: boolean }) {
+// 배포함 옆 칸: 채널마다 따를 스타일 파일
+export function StyleBox({ style, mine }: { style: MyStyle | null; mine: Partial<Record<Channel, string>> }) {
   return (
-    <div className="mk-tools">
-      <section className="card pad c" style={{ gap: 12 }}>
-        <div>
-          <h2 className="h3">내 스타일 파일</h2>
-          <p className="sm" style={{ marginTop: 4 }}>말투와 문체, 줄바꿈처럼 글 쓰는 방식을 적은 파일(스킬 파일)을 올리면 AI가 각색할 때 그대로 따라요. 나만 볼 수 있어요.</p>
+    <div className="c" style={{ gap: 12 }}>
+      {CHANNELS.map((c) => (
+        <div key={c} style={{ borderTop: "1px solid var(--line)", paddingTop: 8 }}>
+          <p className="t sm" style={{ overflowWrap: "anywhere" }}><b>{CHANNEL_LABEL[c]}</b> · {mine[c] ?? (style ? "공통 파일을 따라요" : "파일 없음")}</p>
+          <MkForm action={saveStyle} hidden={{ channel: c }} className="c" busyText="파일을 읽고 있어요…" confirmText={{ delete: `${CHANNEL_LABEL[c]} 지침 파일을 지울까요?` }}>
+            <input className="in" style={{ minWidth: 0, paddingTop: 10 }} type="file" name="file" accept=".md,.markdown,.txt,.skill,.zip" aria-label={`${CHANNEL_LABEL[c]} 스타일 파일 고르기`} />
+            <div className="f ac" style={{ gap: 12 }}><button className="lk">올리기</button>{mine[c] && <button className="lk" name="do" value="delete">지우기</button>}</div>
+          </MkForm>
         </div>
-        {style && <p className="t sm" style={{ overflowWrap: "anywhere" }}><b>{style.name}</b> · {dayTimeText(style.updated_at)}에 저장</p>}
-        <MkForm key={style ? "change" : "first"} action={saveStyle} className="f ac w" busyText="파일을 읽고 있어요…">
-          <input className="in" style={{ flex: "1 1 180px", minWidth: 0, paddingTop: 10 }} type="file" name="file" accept=".md,.markdown,.txt,.skill,.zip" aria-label="스타일 파일 고르기" required />
-          <button className="btng" style={{ marginLeft: 8 }}>{style ? "바꾸기" : "올리기"}</button>
-        </MkForm>
-        {style ? (
-          <details>
-            <summary className="lk">보고 고치기</summary>
-            <MkForm action={saveStyle} className="c" confirmText={{ delete: "스타일 파일을 지울까요? 이미 각색한 글은 그대로 남아요." }}>
-              <textarea key={style.updated_at} className="in" name="body" rows={10} maxLength={STYLE_MAX_CHARS} defaultValue={style.body} aria-label="스타일 내용" />
-              <div className="f w" style={{ gap: 8, marginTop: 10 }}><button className="btnq" name="do" value="edit">고친 것 저장하기</button><button className="lk" name="do" value="delete">지우기</button></div>
+      ))}
+      <details>
+        <summary className="lk">모든 채널 공통 파일</summary>
+        <div className="c" style={{ gap: 8 }}>
+          {style && <p className="t sm" style={{ overflowWrap: "anywhere" }}><b>{style.name}</b> · {dayTimeText(style.updated_at)}에 저장</p>}
+          <MkForm key={style ? "change" : "first"} action={saveStyle} className="c" busyText="파일을 읽고 있어요…">
+            <input className="in" style={{ minWidth: 0, paddingTop: 10 }} type="file" name="file" accept=".md,.markdown,.txt,.skill,.zip" aria-label="공통 스타일 파일 고르기" required />
+            <button className="lk">{style ? "바꾸기" : "올리기"}</button>
+          </MkForm>
+          {style && (
+            <MkForm action={saveStyle} className="c" confirmText={{ delete: "공통 스타일 파일을 지울까요? 이미 각색한 글은 그대로 남아요." }}>
+              <textarea key={style.updated_at} className="in" name="body" rows={8} maxLength={STYLE_MAX_CHARS} defaultValue={style.body} aria-label="스타일 내용" />
+              <div className="f w" style={{ gap: 12 }}><button className="lk" name="do" value="edit">고친 것 저장하기</button><button className="lk" name="do" value="delete">지우기</button></div>
             </MkForm>
-          </details>
-        ) : (
-          <p className="xs">파일이 없으면 원본의 문체를 이어 가요. .md, .txt, .skill, .zip을 받아요.</p>
-        )}
-      </section>
+          )}
+        </div>
+      </details>
+      <p className="xs">.md, .txt, .skill, .zip을 받아요. 파일이 없으면 원본의 문체를 이어 가요.</p>
+    </div>
+  );
+}
 
-      <section className="card pad c" style={{ gap: 12 }}>
-        <div className="f ac" style={{ gap: 12 }}><ChannelIcon channel="threads" size={40} /><div style={{ minWidth: 0 }}><h2 className="h3">스레드 계정</h2><p className="sm" style={{ overflowWrap: "anywhere" }}>{threads && !threads.broken ? <>글이 <b className="t">@{threads.username}</b>에 올라가요</> : threads ? "연결이 끊겼어요" : "아직 연결하지 않았어요"}</p></div></div>
+export function ThreadsBox({ threads, canConnect }: { threads: MyAccount | null; canConnect: boolean }) {
+  return (
+    <div className="c" style={{ gap: 12 }}>
+        <div><p className="sm" style={{ overflowWrap: "anywhere" }}>{threads && !threads.broken ? <>글이 <b className="t">@{threads.username}</b>에 올라가요</> : threads ? "연결이 끊겼어요" : "아직 연결하지 않았어요"}</p></div>
         {!canConnect ? (
           <p className="sm">아클링스가 스레드에 앱을 등록해야 연결할 수 있어요. 등록이 끝날 때까지는 글을 복사해 직접 올려 주세요.</p>
         ) : (
@@ -59,7 +68,6 @@ export function OutboxTools({ style, threads, canConnect }: { style: MyStyle | n
           </>
         )}
         <p className="xs">인스타그램, X, 유튜브는 각색한 글을 복사해 직접 올려요.</p>
-      </section>
     </div>
   );
 }

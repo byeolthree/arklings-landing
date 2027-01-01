@@ -175,6 +175,53 @@ export async function saveGoals(_p: AdminState, fd: FormData): Promise<AdminStat
   return done(set.length ? `목표를 저장했어요. ${set.map((x) => `${METRIC_LABEL[x.metric as keyof typeof METRIC_LABEL]} ${x.target}%`).join(", ")}` : "목표를 모두 비웠어요.");
 }
 
+// 성적판의 목표. 폼에 실린 칸만 고친다(실리지 않은 목표는 그대로). 비율은 mkt_goals, 사람 수·횟수와 「지금 하나」는 mkt_boards(0064)
+const COUNT_KEYS = ["star", "visits", "visitors", "opened", "again", "paid", "shares"] as const;
+export async function saveBoard(_p: AdminState, fd: FormData): Promise<AdminState> {
+  const g = await studioGate();
+  if ("error" in g) return bad(g.error);
+  const work = str(fd, "work_id");
+  if (!UUID.test(work)) return bad("작품을 먼저 골라 주세요.");
+  const value = (k: string) => text(fd, k).replace(/[%,\s명번]/g, "");
+  const set: { work_id: string; metric: string; target: number; updated_at: string }[] = [];
+  const clear: string[] = [];
+  for (const m of METRICS) {
+    if (!fd.has(`goal_${m}`)) continue;
+    const v = value(`goal_${m}`);
+    if (!v) { clear.push(m); continue; }
+    const n = Number(v);
+    if (!Number.isFinite(n) || n <= 0 || n > 100) return badAt(`goal_${m}`, "0보다 크고 100까지의 숫자로 적어 주세요.");
+    set.push({ work_id: work, metric: m, target: Math.round(n * 10) / 10, updated_at: new Date().toISOString() });
+  }
+  const counts: Record<string, number | null> = {};
+  for (const k of COUNT_KEYS) {
+    if (!fd.has(`n_${k}`)) continue;
+    const v = value(`n_${k}`);
+    const n = Number(v);
+    if (v && (!Number.isInteger(n) || n <= 0 || n > (k === "opened" ? 100 : 100_000_000))) return badAt(`n_${k}`, k === "opened" ? "1부터 100까지의 숫자로 적어 주세요." : "1 이상의 숫자로 적어 주세요.");
+    counts[k] = v ? n : null;
+  }
+  if (set.length) {
+    const r = await g.sb.from("mkt_goals").upsert(set);
+    if (r.error) return db(r.error.message);
+  }
+  if (clear.length) {
+    const r = await g.sb.from("mkt_goals").delete().eq("work_id", work).in("metric", clear);
+    if (r.error) return db(r.error.message);
+  }
+  const focus = str(fd, "focus");
+  const cur = await g.sb.from("mkt_boards").select("targets").eq("work_id", work).limit(1);
+  if (!cur.error) {
+    const targets: Record<string, number> = { ...((cur.data?.[0]?.targets ?? {}) as Record<string, number>) };
+    for (const [k, v] of Object.entries(counts)) if (v === null) delete targets[k]; else targets[k] = v;
+    const r = await g.sb.from("mkt_boards").upsert({ work_id: work, targets, ...(isMetric(focus) ? { focus } : {}), updated_at: new Date().toISOString() });
+    if (r.error) return db(r.error.message);
+  }
+  revalidatePath(BASE, "layout");
+  if (cur.error && Object.values(counts).some((v) => v !== null)) return bad("비율 목표는 저장했어요. 사람 수·횟수 목표와 「지금 하나」는 아직 저장할 준비가 안 됐어요.");
+  redirect(`${BASE}/scores?work=${work}`);
+}
+
 export async function addChange(_p: AdminState, fd: FormData): Promise<AdminState> {
   const g = await studioGate();
   if ("error" in g) return bad(g.error);

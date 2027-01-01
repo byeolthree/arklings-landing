@@ -118,8 +118,10 @@ export function CopyButton({ text, html, label, className = "btnq", style }: { t
 }
 
 // 고르면 바로 그 화면으로 옮겨 가는 목록
-export function Picker({ label, value, options, base, param }: { label: string; value: string; options: { id: string; name: string }[]; base: string; param: string }) {
+export function Picker({ label, value, options, base, param, bare, className = "k-pick" }: { label: string; value: string; options: { id: string; name: string }[]; base: string; param: string; bare?: boolean; className?: string }) {
   const router = useRouter();
+  const go = (v: string) => router.push(`${base}${base.includes("?") ? "&" : "?"}${param}=${encodeURIComponent(v)}`, { scroll: false });
+  if (bare) return <select className={className} aria-label={label} value={value} onChange={(e) => go(e.target.value)}>{options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>;
   return (
     <label className="f ac w" style={{ gap: 10 }}>
       <span className="k">{label}</span>

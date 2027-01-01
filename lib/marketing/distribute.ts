@@ -42,6 +42,8 @@ export async function distribute(g: StudioGate, from: From, channels: readonly C
     g.sb.from("mkt_channel_rules").select("channel, link_text, hashtags"),
     g.sb.from("mkt_styles").select("name, body").eq("owner_id", g.userId).limit(1),
   ]);
+  const own = await g.sb.from("mkt_channel_styles").select("channel, name, body").eq("owner_id", g.userId); // 0064 실행 전에는 오류가 나고, 그때는 공통 파일을 따른다
+  const byChannel = new Map(((own.data ?? []) as { channel: Channel; name: string; body: string }[]).map((x) => [x.channel, x]));
   const err = old.error ?? ruleRows.error ?? styleRow.error;
   if (err) return { db: err.message };
   const rows = (old.data ?? []) as (Pick<Post, "id" | "channel" | "status" | "pub_state" | "pub_ids"> & { pub_container: string | null })[];
@@ -64,10 +66,11 @@ export async function distribute(g: StudioGate, from: From, channels: readonly C
   if (!holds.ok) return { missing: holds.reason === "limit" ? "limit" : "ai" };
   const text = adaptText(src, Math.min(60, Math.max(1, upto ?? (src.paragraphs.length || 1))));
   const out = await Promise.all(todo.map(async ({ ch, ready }): Promise<{ ch: Channel; ok: true } | { ch: Channel; ok: false; code?: AiFailCode; db?: string }> => {
-    const a = await runAdapt(handle, ch, src, text, style.body);
+    const mine = byChannel.get(ch) ?? style;
+    const a = await runAdapt(handle, ch, src, text, mine.body);
     if (!a.ok) return { ch, ok: false, code: a.code };
     const e = fitEdition(ch, src, a.draft, rules.get(ch));
-    const body = { ...row, channel: ch, title: e.title, parts: e.parts, caption: e.caption, hashtags: e.hashtags, ai_model: handle.name.slice(0, 100), ai_style: style.name, updated_at: new Date().toISOString() };
+    const body = { ...row, channel: ch, title: e.title, parts: e.parts, caption: e.caption, hashtags: e.hashtags, ai_model: handle.name.slice(0, 100), ai_style: mine.name, updated_at: new Date().toISOString() };
     const r = ready ? await g.sb.from("mkt_posts").update(body).eq("id", ready).eq("status", "ready").is("pub_state", null).select("id") : await g.sb.from("mkt_posts").insert({ ...body, code: newCode() }).select("id");
     // 못 올린 판(failed)을 다시 각색하면 그 표시도 지운다
     if (!r.error && ready && !r.data?.length) {
