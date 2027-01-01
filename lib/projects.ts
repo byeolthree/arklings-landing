@@ -1,6 +1,5 @@
 // 「프로젝트」 화면이 서울 DB를 읽는 한 곳. 기록은 DB 함수 project_feed(0065)가 모아 주고, 회원 번호는 넘어오지 않는다.
 import type { ProjectRecord } from "@/components/projects/types";
-import { needsSql } from "@/lib/marketing/load";
 import { mediaKind, PROJECT_MEDIA_BUCKET, recordDate, type FeedRow } from "@/lib/project-rules";
 import { createAuthClient } from "@/lib/supabase/server";
 
@@ -8,10 +7,10 @@ export const projectMediaUrl = (path: string) => `${process.env.NEXT_PUBLIC_SUPA
 
 export type ProjectsData = { records: ProjectRecord[]; savedIds: string[]; followed: string[] };
 
-export async function loadProjects(): Promise<{ ok: true; data: ProjectsData } | { ok: false; missing: boolean }> {
+export async function loadProjects(): Promise<{ ok: true; data: ProjectsData } | { ok: false }> {
   try {
     const { data, error } = await (await createAuthClient()).rpc("project_feed");
-    if (error) return { ok: false, missing: needsSql(error.message) };
+    if (error) return { ok: false };
     const rows = (data ?? []) as FeedRow[];
     const saved = rows.filter((r) => r.saved_at !== null).sort((a, b) => b.saved_at!.localeCompare(a.saved_at!));
     return {
@@ -36,6 +35,6 @@ export async function loadProjects(): Promise<{ ok: true; data: ProjectsData } |
       },
     };
   } catch {
-    return { ok: false, missing: false };
+    return { ok: false };
   }
 }
