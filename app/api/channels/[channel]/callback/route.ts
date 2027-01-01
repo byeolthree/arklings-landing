@@ -32,10 +32,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ chan
   try {
     let id: string, username: string, token: string, expires: number;
     if (channel === "instagram") {
-      const t = await instagram.exchangeCode(app, code, redirect);
-      ({ id, username } = await instagram.readMe(t.access_token));
-      token = pack(g.userId, channel, t.access_token, app);
-      expires = Date.now() + t.expires_in * 1000;
+      const t = await instagram.connect(app, code, redirect);
+      if (!t) return back("type"); // 페이스북 페이지에 연결된 인스타그램 프로페셔널 계정이 없다
+      id = `${t.id}-${t.userId}`; // 앞은 인스타그램 계정, 뒤는 연결을 끊었다는 알림에 오는 페이스북 사용자 번호
+      username = t.username;
+      token = pack(g.userId, channel, t.token, app);
+      expires = Date.now() + LONG_MS;
     } else {
       const t = channel === "x" ? await x.exchangeCode(app, code, redirect, verifier ?? "") : await youtube.exchangeCode(app, code, redirect);
       if (!t.refresh_token) return back("fail");

@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { copyText, threadPosts, threadsCount, threadsHandle, threadsTopic, xCount } from "@/lib/marketing/editions";
 import { EXPOSING_HOST, PREVIEW_BASE } from "@/lib/marketing/link";
 import { CHANNELS, type Channel, type Post } from "@/lib/marketing/types";
-import { appOf, markBroken, openAccount, pack } from "./accounts";
+import { appOf, markBroken, openAccount, LONG_MS, pack } from "./accounts";
 import { cardUrls, dropCards } from "./cards";
 import { ChannelError, type Account, type FailKind, type Insight } from "./error";
 import * as instagram from "./instagram";
@@ -468,9 +468,12 @@ export async function runTick(sb: SupabaseClient, base: string | null): Promise<
       const app = appOf(a.channel);
       const acc = app && (await openAccount(sb, a.owner_id, a.channel));
       if (!app || !acc) continue;
-      if ((a.channel === "threads" || a.channel === "instagram") && now - new Date(a.refreshed_at).getTime() > 7 * 24 * HOUR) {
+      const stale = now - new Date(a.refreshed_at).getTime() > 7 * 24 * HOUR;
+      // 인스타그램의 페이지 출입증은 끝나는 날이 없어 새로 받지 않고 쓰는 기한만 늘린다
+      if (a.channel === "instagram" && stale) await sb.from("mkt_accounts").update({ expires_at: iso(now + LONG_MS), refreshed_at: iso(now) }).eq("owner_id", a.owner_id).eq("channel", a.channel);
+      if (a.channel === "threads" && stale) {
         try {
-          const t = await (a.channel === "threads" ? api : instagram).refreshToken(acc.token);
+          const t = await api.refreshToken(acc.token);
           await sb.from("mkt_accounts").update({ token_enc: pack(a.owner_id, a.channel, t.access_token, app), expires_at: iso(now + t.expires_in * 1000), refreshed_at: iso(now) }).eq("owner_id", a.owner_id).eq("channel", a.channel).eq("account_id", acc.id);
           out.renewed += 1;
         } catch (e) {

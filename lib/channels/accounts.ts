@@ -1,5 +1,5 @@
 // 채널별 앱 값과 연결한 계정의 출입증(서버 전용).
-// 스레드·인스타그램은 60일짜리 출입증 하나, X·유튜브는 짧은 출입증과 새로 받는 값을 함께 잠가 둔다.
+// 스레드는 60일짜리 출입증 하나, 인스타그램은 페이스북 페이지 출입증 하나, X·유튜브는 짧은 출입증과 새로 받는 값을 함께 잠가 둔다.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Channel } from "@/lib/marketing/types";
 import { lock, unlock } from "./crypt";
@@ -36,7 +36,8 @@ export async function openAccount(sb: SupabaseClient, owner: string, channel: Ch
   if (!row || row.broken || new Date(row.expires_at).getTime() <= Date.now()) return null;
   const plain = unlock(row.token_enc, bound(owner, channel), app.secret);
   if (!plain) return null;
-  if (channel === "threads" || channel === "instagram") return { id: row.account_id, token: plain };
+  if (channel === "threads") return { id: row.account_id, token: plain };
+  if (channel === "instagram") return { id: row.account_id.split("-")[0], token: plain };
   let kept: Kept;
   try {
     kept = JSON.parse(plain) as Kept;

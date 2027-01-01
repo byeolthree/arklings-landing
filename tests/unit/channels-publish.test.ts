@@ -4,6 +4,7 @@ import { pack } from "@/lib/channels/accounts";
 import { cardCount, cardDir, cardName } from "@/lib/channels/cards";
 import { finishVideo, publishPost, settleVideos, startVideo } from "@/lib/channels/publish";
 import { readReport } from "@/lib/channels/youtube";
+import { authorizeUrl, connect, INSTAGRAM_CONFIG_ID } from "@/lib/channels/instagram";
 
 // X·인스타그램·유튜브에 올리기. 채널은 모두 흉내 낸 것이고 진짜 계정에는 아무것도 보내지 않는다.
 const SECRET = "test-secret";
@@ -114,6 +115,27 @@ function fakeInstagram() {
   });
   return { live, cards };
 }
+
+describe("인스타그램 연결", () => {
+  const graph = (pages: unknown[]) => vi.stubGlobal("fetch", async (u: string) => {
+    const url = new URL(u);
+    if (url.pathname.endsWith("/oauth/access_token")) return json({ access_token: url.searchParams.get("grant_type") === "fb_exchange_token" ? "LONG" : "SHORT" });
+    if (url.pathname.endsWith("/me/accounts")) return json({ data: url.searchParams.get("access_token") === "LONG" ? pages : [] });
+    return json({ id: "555" });
+  });
+  it("페이스북 로그인 구성으로 허락을 받는다", () => {
+    const url = new URL(authorizeUrl("1", "https://a.test/cb", "s"));
+    expect([url.hostname, url.searchParams.get("config_id"), url.searchParams.get("response_type")]).toEqual(["www.facebook.com", INSTAGRAM_CONFIG_ID, "code"]);
+  });
+  it("인스타그램이 연결된 페이지를 골라 그 페이지 출입증을 받는다", async () => {
+    graph([{ access_token: "P0" }, { access_token: "P1", instagram_business_account: { id: "990", username: "test_ig" } }]);
+    expect(await connect({ id: "1", secret: SECRET }, "code", "https://a.test/cb")).toEqual({ id: "990", userId: "555", username: "test_ig", token: "P1" });
+  });
+  it("연결된 인스타그램이 없으면 null", async () => {
+    graph([{ access_token: "P0" }]);
+    expect(await connect({ id: "1", secret: SECRET }, "code", "https://a.test/cb")).toBeNull();
+  });
+});
 
 describe("인스타그램에 올리기", () => {
   const post = newPost("instagram");

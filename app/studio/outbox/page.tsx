@@ -33,7 +33,7 @@ const ORDER: Channel[] = ["threads", "instagram", "x", "youtube"];
 const NAME = (c: Channel) => (c === "threads" ? "스레드" : CHANNEL_LABEL[c]);
 export const maxDuration = 300; // 각색(채널마다 최대 1분)과 이어지는 글 올리기를 기다린다
 
-const CONNECT: Record<string, string> = { ok: "계정을 연결했어요.", no: "연결을 취소했어요. 「연결」을 다시 누르면 돼요.", fail: "계정을 연결하지 못했어요. 「연결」을 다시 눌러 주세요.", type: "이 구글 계정에는 유튜브 채널이 없어요. 채널을 만들거나 다른 계정을 골라 「연결」을 다시 눌러 주세요." };
+const CONNECT: Record<string, string> = { ok: "계정을 연결했어요.", no: "연결을 취소했어요. 「연결」을 다시 누르면 돼요.", fail: "계정을 연결하지 못했어요. 「연결」을 다시 눌러 주세요.", type: "이 구글 계정에는 유튜브 채널이 없어요. 채널을 만들거나 다른 계정을 골라 「연결」을 다시 눌러 주세요.", noPage: "페이스북 페이지에 연결된 인스타그램 프로페셔널 계정이 없어요. 인스타그램 계정을 비즈니스나 크리에이터 계정으로 바꾸고 페이스북 페이지에 연결한 뒤 「연결」을 다시 눌러 주세요." };
 
 export default async function OutboxPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -89,7 +89,7 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
   const on = (c: Channel) => (accounts[c] && !accounts[c]!.broken && appOf(c) ? accounts[c]!.username : null);
   const ready_ = CHANNELS.filter((c) => !!appOf(c));
   after(() => refreshStats(createAdminClient(), user.id).catch(() => {}));
-  const told = CONNECT[one(sp.connect) ?? ""];
+  const told = one(sp.connect) === "type" && one(sp.ch) === "instagram" ? CONNECT.noPage : CONNECT[one(sp.connect) ?? ""];
   const notice = told && isChannel(one(sp.ch)) ? `${NAME(one(sp.ch) as Channel)}: ${told}` : told;
   const blocked = hidden || demand?.data?.demand.status === "draft";
   const linkOf = (p: Post) => `${site.url}/go/${p.code}`;
