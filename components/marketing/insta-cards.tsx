@@ -11,7 +11,7 @@ type Font = { serif: string; sans: string };
 const fonts = (): Font => {
   const s = getComputedStyle(document.documentElement);
   const pick = (v: string, d: string) => s.getPropertyValue(v).trim() || d;
-  return { serif: pick("--font-noto-serif", "serif"), sans: pick("--font-noto-sans", "sans-serif") };
+  return { serif: pick("--font-noto-sans", "sans-serif"), sans: pick("--font-noto-sans", "sans-serif") };
 };
 
 // 낱말이 끊기지 않게 줄을 나눈다. 한 낱말이 한 줄보다 길 때만 글자에서 나눈다.

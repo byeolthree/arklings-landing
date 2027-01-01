@@ -9,7 +9,7 @@ import { THREADS_CALLBACK, THREADS_STATE } from "@/lib/channels/connect";
 import { openAccount, ownerOfPost, pullStats, resetDeleted, sendTrial } from "@/lib/channels/publish";
 import { authorizeUrl, threadsApp } from "@/lib/channels/threads";
 import { linkBase } from "@/lib/marketing/link";
-import { SEEN } from "@/lib/marketing/types";
+import { CHANNEL_LABEL, isChannel, SEEN } from "@/lib/marketing/types";
 import { cleanStyle, readStyleFile } from "@/lib/marketing/style-file";
 import { studioDbError, studioGate } from "@/lib/studio";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,6 +24,8 @@ const done = (message: string): AdminState => {
 export async function saveStyle(_p: AdminState, fd: FormData): Promise<AdminState> {
   const g = await studioGate();
   if ("error" in g) return bad(g.error);
+  const ch = str(fd, "channel");
+  if (ch) return saveChannelStyle(g.sb, g.userId, ch, fd);
   if (str(fd, "do") === "delete") {
     const r = await g.sb.from("mkt_styles").delete().eq("owner_id", g.userId);
     return r.error ? bad(studioDbError(r.error.message)) : done("스타일 파일을 지웠어요. 다음부터는 원본의 문체를 따라 각색해요.");
@@ -42,6 +44,23 @@ export async function saveStyle(_p: AdminState, fd: FormData): Promise<AdminStat
   if (!s.ok) return bad(s.error);
   const r = await g.sb.from("mkt_styles").upsert({ owner_id: g.userId, name: s.name, body: s.body, updated_at: new Date().toISOString() });
   return r.error ? bad(studioDbError(r.error.message)) : done("스타일 파일을 올렸어요. 다음에 각색하는 글부터 따라요.");
+}
+
+// 채널 하나의 스타일 파일(0064). 올리기와 지우기만 한다. 고치려면 파일을 다시 올린다
+async function saveChannelStyle(sb: Extract<Awaited<ReturnType<typeof studioGate>>, { sb: unknown }>["sb"], owner: string, channel: string, fd: FormData): Promise<AdminState> {
+  if (!isChannel(channel)) return bad("채널을 찾지 못했어요.");
+  const fail = (m: string) => bad(/schema cache|does not exist|could not find/i.test(m) ? "채널별 파일은 아직 준비 중이에요." : studioDbError(m));
+  if (str(fd, "do") === "delete") {
+    const r = await sb.from("mkt_channel_styles").delete().eq("owner_id", owner).eq("channel", channel);
+    return r.error ? fail(r.error.message) : done(`${CHANNEL_LABEL[channel]} 지침 파일을 지웠어요.`);
+  }
+  const f = fd.get("file");
+  if (!(f instanceof File) || !f.size) return bad("올릴 파일을 골라 주세요.");
+  const s = f.size > 4_000_000 ? null : readStyleFile(f.name, new Uint8Array(await f.arrayBuffer()));
+  if (!s) return bad("파일은 1MB까지 올릴 수 있어요.");
+  if (!s.ok) return bad(s.error);
+  const r = await sb.from("mkt_channel_styles").upsert({ owner_id: owner, channel, name: s.name, body: s.body, updated_at: new Date().toISOString() });
+  return r.error ? fail(r.error.message) : done(`${CHANNEL_LABEL[channel]} 지침 파일을 올렸어요. 다음에 각색하는 글부터 따라요.`);
 }
 
 // 스레드의 허용 화면으로 보낸다. 돌아올 때 같은 브라우저, 같은 회원인지 쿠키로 확인한다

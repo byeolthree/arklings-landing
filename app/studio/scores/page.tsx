@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { saveGoals } from "@/app/actions/studio-marketing";
-import { Bar, ChannelIcon, Empty, LoadFail, MK, MkPage } from "@/components/marketing/bits";
-import { FlowChart } from "@/components/marketing/flow-chart";
+import { saveBoard } from "@/app/actions/studio-marketing";
+import { Bar, Empty, LoadFail, MK, MkPage } from "@/components/marketing/bits";
 import { MkForm, Picker } from "@/components/marketing/form";
 import { requireUser } from "@/lib/auth";
-import { loadChanges, loadGoals, loadPosts, loadReport, loadWorkDecisions, loadMyWorks } from "@/lib/marketing/load";
-import { dayText, farthestGoal, goalText, lastDays, metricRate, monthRange, num, pctText, prevMonth, rangeText, rateText } from "@/lib/marketing/numbers";
-import { CHANNEL_LABEL, METRIC_LABEL, METRIC_MEANING, METRICS, isUp } from "@/lib/marketing/types";
+import { loadBoard, loadChanges, loadGoals, loadNorthStar, loadPosts, loadReport, loadWorkDecisions, loadMyWorks } from "@/lib/marketing/load";
+import { dayText, goalText, lastDays, metricRate, monthRange, num, prevMonth, rangeText, rate, rateText, type Rate } from "@/lib/marketing/numbers";
+import { CHANNEL_LABEL, METRIC_LABEL, METRICS, isMetric, type Metric } from "@/lib/marketing/types";
 import { one } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "내 작품 · 성적판", robots: { index: false, follow: false } };
@@ -30,25 +29,12 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   if (!rep.ok || !goalsR.ok || !posts.ok || !changes.ok) return <MkPage {...head} work={work.id}><LoadFail message={bad && !bad.ok ? bad.message : ""} /></MkPage>;
   const r = rep.data;
   const goals = goalsR.data;
-  const weak = farthestGoal(r, goals);
   const q = (x: Record<string, string>) => `${MK}/scores?${new URLSearchParams({ work: work.id, ...x })}`;
   const byId = new Map(posts.data.map((p) => [p.id, p]));
-  const maxVisit = Math.max(1, ...r.channels.map((c) => c.visits));
-  const pm = prevMonth();
-  const steps = [
-    { name: "작품 방문", n: r.visits, sub: `${rangeText(range)} 동안 찾아온 방문` },
-    { name: "감상 시작", n: r.opened, sub: r.visits ? `방문 ${num(r.visits)} 중` : "회차를 연 방문" },
-    { name: "끝까지 봄", n: r.finished, sub: r.opened ? `시작한 방문 ${num(r.opened)} 중` : "끝까지 본 방문" },
-    { name: "다음 회차", n: r.wentNext, sub: r.finishedWithNext ? `다음 회차가 있는 회차를 끝까지 본 ${num(r.finishedWithNext)} 중` : "이어서 본 방문" },
-  ];
-
   const controls = (
     <div className="f w ac jb" style={{ gap: 12, marginBottom: 20 }}>
-      <Picker label="작품" value={work.id} options={works.data.map((w) => ({ id: w.id, name: w.is_published ? w.title : `${w.title} (비공개)` }))} base={month ? `${MK}/scores?m=${one(sp.m)}` : `${MK}/scores?days=${days}`} param="work" />
-      <nav className="f w" style={{ gap: 8 }} aria-label="기간">
-        {[7, 28].map((d) => <Link key={d} className={!month && d === days ? "btnp" : "btnq"} aria-current={!month && d === days ? "true" : undefined} href={q({ days: String(d) })}>최근 {d}일</Link>)}
-        <Link className={month ? "btnp" : "btnq"} aria-current={month ? "true" : undefined} href={q({ m: pm })}>월간 결산</Link>
-      </nav>
+      <Picker label="작품" value={work.id} options={works.data.map((w) => ({ id: w.id, name: w.is_published ? w.title : `${w.title} (비공개)` }))} base={`${MK}/scores?m=${one(sp.m)}`} param="work" />
+      <Link className="btnq" href={`${MK}/scores?work=${work.id}`}>‹ 성적판으로</Link>
     </div>
   );
 
@@ -89,71 +75,124 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
     );
   }
 
-  return (
-    <MkPage {...head} desc={r.visits ? `${num(r.visits)}번 찾아왔고, ${num(r.wentNext)}번은 다음 회차까지 이어졌어요` : head.desc} work={work.id}>
-      {controls}
-      {!r.visits && <div style={{ marginBottom: 24 }}><Empty text={posts.data.some((p) => p.status === "posted") ? `${rangeText(range)}에는 아직 찾아온 방문이 없어요` : "배포하고 첫 방문이 들어오면 성적이 나와요"} href={`${MK}/outbox?work=${work.id}`} label="배포함 보기" /></div>}
-      <div className="two">
-        <div className="c" style={{ gap: 24, minWidth: 0 }}>
-          {r.visits > 0 && (
-            <>
-              <section className="panel" style={{ overflow: "hidden" }}>
-                <div className="pad f jb ac w" style={{ gap: 8, paddingBottom: 16 }}><h2 className="h2">어디까지 봤나요</h2><span className="xs"><b className="t">{work.title}</b> {rangeText(range)}</span></div>
-                <div className="mk-steps">{steps.map((s) => <div key={s.name}><p className="xs">{s.name}</p><p className="num">{num(s.n)}</p><p className="xs">{s.sub}</p></div>)}</div>
-                <FlowChart values={steps.map((s) => s.n)} />
-                <p className="xs" style={{ padding: "12px 30px 20px" }}>단위는 방문이에요. 같은 사람이 다시 오면 한 번 더 세요. 내가 들어간 것은 빼고 세요.</p>
-              </section>
-              <section className="panel pad">
-                <h2 className="h2" style={{ marginBottom: 8 }}>어디서 왔나요</h2>
-                <div className="mk-src-row hd"><span /><span /><span className="barcell" /><span className="n">방문</span><span className="n">끝까지 봄</span><span className="n">가입</span></div>
-                {r.channels.map((c) => (
-                  <div className="mk-src-row" key={c.channel ?? "none"}>
-                    <ChannelIcon channel={c.channel} />
-                    <div style={{ minWidth: 0 }}><b className="t">{c.channel ? CHANNEL_LABEL[c.channel] : "알 수 없음"}</b><p className="xs">{!c.channel ? "주소를 직접 열었거나 다른 곳에서 온 방문" : c.views === null ? "가져온 조회수가 없어요" : `조회 ${num(c.views)}번 중 ${num(c.viewVisits)}번`}</p></div>
-                    <span className="barcell"><Bar value={c.visits} max={maxVisit} /></span>
-                    <span className="n num" style={{ fontSize: 16 }}>{num(c.visits)}</span><span className="n">{num(c.finished)}</span><b className="n t">{num(c.joined)}</b>
-                  </div>
-                ))}
-              </section>
-            </>
-          )}
-        </div>
-        <aside className="c" style={{ gap: 24, minWidth: 0 }}>
-          <section className="dark pad">
-            <div className="f jb ac"><h2 className="h3">내가 정한 목표</h2><span className="xs">흰 눈금이 목표예요</span></div>
-            <div style={{ margin: "10px 0" }}>
-              {METRICS.map((m) => {
-                const v = metricRate(r, m);
-                return (
-                  <div className="mk-goal" key={m} title={METRIC_MEANING[m]}>
-                    <span className="f jb ac"><span className="sm">{METRIC_LABEL[m]}</span><span><b style={{ fontSize: 16 }}>{rateText(v)}</b>{goals[m] && <b className="sm" style={{ marginLeft: 8, color: "#ffd98a" }}>목표 {goals[m]}%</b>}</span></span>
-                    <span className="bar"><i style={{ width: `${v?.enough ? v.pct : 0}%`, background: goals[m] && v?.enough && v.pct! < goals[m]! ? "var(--gold)" : "#d2528a" }} />{goals[m] && <em style={{ left: `calc(${Math.min(100, goals[m]!)}% - 1px)` }} />}</span>
-                    <span className="xs">{METRIC_MEANING[m]}</span>
-                  </div>
-                );
-              })}
-            </div>
-            {weak && <p className="sm" style={{ borderTop: "1px solid #4a3c42", padding: "14px 0" }}><b>{METRIC_LABEL[weak]}</b>이 목표와 가장 멀어요. {goalText(metricRate(r, weak), goals[weak])}.</p>}
-            <Link className="btnp" style={{ width: "100%" }} href={`${MK}/changes?${new URLSearchParams({ work: work.id, new: "1", ...(weak ? { metric: weak } : {}) })}`}>이 부분 바꿔 보기</Link>
-            <details><summary className="lk" style={{ color: "#fff" }}>목표 정하기</summary>
-              <MkForm action={saveGoals} hidden={{ work_id: work.id }} className="c">
-                {METRICS.map((m) => <label key={m} className="f ac jb" style={{ gap: 10, marginBottom: 8 }}><span className="sm">{METRIC_LABEL[m]} (%)</span><input className="in" style={{ width: 96, minHeight: 44 }} name={`goal_${m}`} inputMode="decimal" defaultValue={goals[m] ?? ""} placeholder="비움" /></label>)}
-                <button className="btng">목표 저장하기</button>
-              </MkForm>
-            </details>
-          </section>
-          {r.posts.length > 0 && (
-            <section className="panel pad">
-              <h2 className="h3" style={{ marginBottom: 12 }}>사람을 많이 데려온 게시물</h2>
-              {r.posts.slice(0, 5).map((x) => {
-                const p = byId.get(x.id);
-                return <div key={x.id} className="f ac" style={{ gap: 12, padding: "14px 0", borderTop: "1px solid var(--line)" }}><ChannelIcon channel={p?.channel ?? null} size={40} /><div style={{ flex: 1, minWidth: 0 }}><b className="t sm" style={{ display: "block" }}>{p?.title || "작품 소개 페이지의 게시물"}</b><p className="xs">{p?.posted_at ? `${dayText(p.posted_at)}${isUp(p) ? "에 올림" : "에 보냄"} · ` : ""}끝까지 {num(x.finished)}</p></div><div style={{ textAlign: "right" }}><b className="num" style={{ fontSize: 18 }}>{num(x.visits)}</b><p className="xs">방문</p></div></div>;
-              })}
-            </section>
-          )}
-          {goals.fan && r.joined > 0 ? <p className="xs">가입 {num(r.joined)}명 · 목표 {pctText(goals.fan)}</p> : null}
-        </aside>
+  const [board, north] = await Promise.all([loadBoard(work.id), loadNorthStar(work.id, range)]);
+  const edit = one(sp.edit) === "1";
+  const asked = one(sp.focus);
+  const focus: Metric = edit && isMetric(asked) ? asked : board.focus;
+  const t = board.targets;
+  const goalCell = (name: string, value: number | undefined, unit: string) =>
+    edit ? (
+      <label className="k-goal"><input name={name} defaultValue={value ?? ""} inputMode="decimal" aria-label={`목표 (${unit})`} />{unit}</label>
+    ) : (
+      <span style={{ fontSize: 16 }}>{value ? <>목표 <b className="t">{num(value)}{unit}</b></> : "목표 없음"}</span>
+    );
+  const pctOf = (value: number | null, target: number | undefined) => (value === null || !target ? 0 : Math.min(100, (value / target) * 100));
+  const rateValue = (m: Metric) => metricRate(r, m);
+  const rateNow = (v: Rate | null) => (v?.enough ? v.pct : null);
+  const f = rateValue(focus);
+  // 「계속 챙기는 숫자」: 방문과 두 비율은 늘, 나머지는 목표를 정했을 때(고칠 때는 모두)
+  const kpis = (["complete", "inflow", "fan", "revisit", "next"] as Metric[]).filter((m) => m !== focus && (edit || m === "complete" || m === "inflow" || goals[m]));
+  const opened = rate(r.opened, r.visits);
+  const steps: { name: string; desc: string; value: string | null; now: number | null; key: string; unit: string; none?: string }[] = [
+    { name: "찾아옴", desc: "작품에 온 사람", value: `${num(r.visitors)}명`, now: r.visitors, key: "visitors", unit: "명" },
+    { name: "처음 감상함", desc: "감상을 시작한 비율", value: rateText(opened), now: rateNow(opened), key: "opened", unit: "%" },
+    { name: "다시 옴", desc: "7일 안에 또 온 사람", value: `${num(r.again)}명`, now: r.again, key: "again", unit: "명" },
+    { name: "돈을 냄", desc: "결제한 사람", value: null, now: null, key: "paid", unit: "명", none: "아직 결제 기능이 없어요" },
+    { name: "남에게 알림", desc: "공유한 횟수", value: null, now: null, key: "shares", unit: "번", none: "아직 웹 공유를 세지 않아요" },
+  ];
+  const maxVisit = Math.max(1, ...r.channels.map((c) => c.visits));
+  const title = (
+    <div className="k-title">
+      <h1>{edit ? "목표 정하기" : "성적판"}</h1>
+      <div className="f w" style={{ gap: 8 }}>
+        {edit ? <><Link className="btng" href={`${MK}/scores?work=${work.id}`} scroll={false}>취소</Link><button className="btnp">목표 저장</button></> : <Link className="btng" href={`${MK}/scores?work=${work.id}&edit=1`} scroll={false}>목표 고치기</Link>}
       </div>
+    </div>
+  );
+  const body = (
+    <>
+      {title}
+      <section className="k-star">
+        <div>
+          <p style={{ fontWeight: 700 }}>모두가 함께 가는 곳</p>
+          <h2>한국 고대사와 신화가 주류 장르가 되는 것</h2>
+          <p style={{ marginTop: 32 }}>{north ? <>아클링스 전체에서 최근 28일 동안 작품을 끝까지 본 사람 <b>{num(north.all)}명</b></> : "아클링스 전체 합계는 아직 세기 전이에요"}</p>
+        </div>
+        <div>
+          <p>그중 내 작품을 끝까지 본 사람</p>
+          <p className="num">{north ? <>{num(north.mine)}<small style={{ fontSize: 22 }}>명</small></> : "–"}</p>
+          <span className="bar" style={{ marginTop: 8 }}><i style={{ width: `${pctOf(north?.mine ?? null, t.star)}%` }} /></span>
+          <div className="f ac" style={{ gap: 12, marginTop: 8, minHeight: 44 }}><span>내 목표</span>{edit ? goalCell("n_star", t.star, "명") : t.star ? <b style={{ fontSize: 22 }}>{num(t.star)}명</b> : <span>없음</span>}</div>
+        </div>
+      </section>
+
+      <div className="k-two">
+        <div className="l">
+          <p className="sm" style={{ fontWeight: 700, color: "var(--jaju)" }}>지금 하나만 집중할 숫자</p>
+          <div style={{ marginTop: 8, minHeight: 44, display: "flex", alignItems: "center" }}>
+            {edit ? <Picker bare className="k-sel" label="집중할 숫자" value={focus} options={METRICS.map((m) => ({ id: m, name: METRIC_LABEL[m] }))} base={`${MK}/scores?work=${work.id}&edit=1`} param="focus" /> : <b className="t" style={{ fontSize: 22 }}>{METRIC_LABEL[focus]}</b>}
+          </div>
+          <div className="f jb" style={{ alignItems: "flex-end", marginTop: 12, gap: 12 }}>
+            {f?.enough && f.pct !== null ? <p className="k-huge">{f.pct}<small>%</small></p> : <p className="k-huge sub">{rateText(f)}</p>}
+            <div style={{ minHeight: 44, display: "flex", alignItems: "center" }}>{goalCell(`goal_${focus}`, goals[focus], "%")}</div>
+          </div>
+          <div style={{ marginTop: 12 }}><Bar value={rateNow(f) ?? 0} max={goals[focus] ?? 0} /></div>
+
+          <div style={{ marginTop: 24, minHeight: 44, display: "flex", alignItems: "center" }}><b className="t" style={{ fontSize: 18 }}>계속 챙기는 숫자</b></div>
+          <div className="k-kpi"><span>방문</span><b>{num(r.visits)}번</b><span className="g">{goalCell("n_visits", t.visits, "번")}</span></div>
+          {kpis.map((m) => <div className="k-kpi" key={m}><span>{METRIC_LABEL[m]}</span><b>{rateText(rateValue(m))}</b><span className="g">{goalCell(`goal_${m}`, goals[m], "%")}</span></div>)}
+        </div>
+
+        <div className="r">
+          <div className="f ac jb w" style={{ minHeight: 44, gap: 8 }}>
+            <b className="t" style={{ fontSize: 18 }}>독자가 거치는 다섯 걸음</b>
+            <span className="f ac w sm" style={{ gap: 6 }}>
+              {works.data.length > 1 && !edit ? <Picker bare label="작품" value={work.id} options={works.data.map((w) => ({ id: w.id, name: w.title }))} base={`${MK}/scores`} param="work" /> : work.title}
+              {" · 최근 28일"}
+              {!edit && <Link className="lk" href={q({ m: prevMonth() })}>월간 결산 ›</Link>}
+            </span>
+          </div>
+          <div style={{ marginTop: 8 }}>
+            {steps.map((s, i) => (
+              <div className="k-step" key={s.key}>
+                <span className="n">{i + 1}</span>
+                <div className="w"><b>{s.name}</b><p className="sm">{s.desc}</p></div>
+                <span className={`v${s.value === null ? " none" : ""}`}>{s.value ?? "–"}</span>
+                <span className="m">{s.none ?? <Bar value={s.now ?? 0} max={t[s.key] ?? 0} />}</span>
+                <span className="g">{goalCell(`n_${s.key}`, t[s.key], s.unit)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+
+  return (
+    <MkPage {...head} work={work.id} bare>
+      {edit ? <MkForm key={focus} action={saveBoard} hidden={{ work_id: work.id, focus }}>{body}</MkForm> : body}
+
+      {!edit && r.visits > 0 && (
+        <div className="k-two">
+          <div className="l">
+            {r.posts.length > 0 && (
+              <>
+                <b className="t" style={{ fontSize: 18 }}>많이 데려온 글</b>
+                <div style={{ marginTop: 8 }}>
+                  {r.posts.slice(0, 5).map((x) => {
+                    const p = byId.get(x.id);
+                    return <div key={x.id} className="k-kpi"><span>{p ? `${CHANNEL_LABEL[p.channel]} · ${p.title || work.title}` : "작품 소개 페이지의 게시물"}</span><b>{num(x.visits)}</b><span className="sm">방문</span></div>;
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+          <div className="r">
+            <div className="k-src" style={{ borderTop: 0 }}><b style={{ fontSize: 18, width: "auto", flex: 1 }}>어디서 왔나</b><span className="r1 xs">방문</span><span className="r2 xs">끝까지 봄</span><span className="r3 xs">가입</span></div>
+            {r.channels.map((c) => <div className="k-src" key={c.channel ?? "none"}><b>{c.channel ? CHANNEL_LABEL[c.channel] : "알 수 없음"}</b><Bar value={c.visits} max={maxVisit} /><b className="r1 t">{num(c.visits)}</b><span className="r2">{num(c.finished)}</span><span className="r3">{num(c.joined)}</span></div>)}
+          </div>
+        </div>
+      )}
     </MkPage>
   );
 }

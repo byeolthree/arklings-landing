@@ -271,3 +271,21 @@ export async function loadSource(sb: Sb, from: { episode?: string; work?: string
 }
 
 export const loadMyName = async () => (await readDisplayName(await me())) || "내 이름";
+
+// 채널별 스타일 파일(0064). 실행 전이거나 못 읽으면 빈 목록
+export async function loadChannelStyles(): Promise<Partial<Record<Channel, string>>> {
+  const r = await attempt(async (sb) => must(await sb.from("mkt_channel_styles").select("channel, name").eq("owner_id", await me())) as { channel: Channel; name: string }[]);
+  return r.ok ? Object.fromEntries(r.data.map((x) => [x.channel, x.name])) : {};
+}
+
+// 성적판의 목표(0064). 실행 전에는 빈 값
+export type Board = { focus: Metric; targets: Record<string, number> };
+export async function loadBoard(workId: string): Promise<Board> {
+  const r = await attempt(async (sb) => (must(await sb.from("mkt_boards").select("focus, targets").eq("work_id", workId).limit(1)) as Board[])[0]);
+  return r.ok && r.data ? r.data : { focus: "next", targets: {} };
+}
+// 회차를 끝까지 본 사람: 아클링스 전체와 내 작품(0064). 실행 전에는 null
+export async function loadNorthStar(workId: string, range: { from: Date; to: Date }): Promise<{ all: number; mine: number } | null> {
+  const r = await attempt(async (sb) => must(await sb.rpc("mkt_north_star", { p_work: workId, p_from: range.from.toISOString(), p_to: range.to.toISOString() })) as { all: number; mine: number });
+  return r.ok ? r.data : null;
+}
