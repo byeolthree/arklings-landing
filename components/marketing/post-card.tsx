@@ -11,7 +11,7 @@ import { dayTimeText, num } from "@/lib/marketing/numbers";
 import { CHANNEL_LABEL, postState, SEEN, type Channel, type LastStat, type Post } from "@/lib/marketing/types";
 import { CopyButton, MkForm } from "./form";
 import { InstaCards } from "./insta-cards";
-import { sendVideo, uploadCards, VideoAttach } from "./send";
+import { sendVideo, uploadCards, useVideo, VideoAttach } from "./send";
 
 const AT: Record<Channel, { name: string; eun: string; home: (a: string) => string }> = {
   threads: { name: "스레드", eun: "는", home: (a) => `https://www.threads.com/@${encodeURIComponent(a)}` },
@@ -76,6 +76,8 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
   const queued = post.pub_state === "queued";
   const by = posted && ch === "threads" ? threadsHandle(post.external_url) : null; // 글이 올라가 있는 계정
   const [video, setVideoSent] = useState<{ busy?: boolean; ok?: boolean; message?: string; url?: string } | null>(null);
+  const scheduled = !!useVideo(post.id)?.at;
+  const onYouTube = ch === "youtube" && queued && byUs; // 유튜브가 예약을 들고 있어 여기서는 못 바꾼다
   const spotted = post.pub_error === SEEN.yes;
   const missing = post.pub_error === SEEN.no;
   // 올리기를 누르면 무슨 일이 일어나는지 팝업으로 보여 준다. 올라가면 카드 모양이 바뀌어 버튼 옆 글은 사라지기 때문
@@ -179,7 +181,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
             <p className="xs">{views ? `${dayTimeText(views.at)}에 가져왔어요.` : "아직 가져온 성적이 없어요."} 올린 날은 1시간마다, 그 뒤 30일까지는 6시간마다 가져와요.</p>
           </div>
         )}
-        {!posted && post.pub_error && <p className="warn" role="status"><b>스레드에 올리지 못했어요.</b> {post.pub_error}</p>}
+        {!posted && post.pub_error && <p className="warn" role="status"><b>{name}에 올리지 못했어요.</b> {post.pub_error}</p>}
         {!posted && !direct && !sending && (
           <div className="c" style={{ gap: 8 }}>
             {ch === "instagram" && <CopyButton text={copyText(ch, e, link)} label="소개 문구 복사하기" className="btng" />}
@@ -194,6 +196,12 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
       <div className="ft">
         {sending ? (
           <p className="sm">스레드에 올리고 있어요. 잠시 뒤 화면을 새로 열어 주세요. 10분이 지나도 그대로면 아클링스가 이어서 올려요.</p>
+        ) : onYouTube ? (
+          <div className="c" style={{ gap: 8 }}>
+            <p className="sm">{post.planned_at ? `${dayTimeText(post.planned_at)}에 유튜브에서 공개돼요.` : "유튜브에 예약했어요."} 시각을 바꾸거나 거두려면 유튜브 스튜디오에서 해 주세요.</p>
+            <a className="btnq" href="https://studio.youtube.com/" target="_blank" rel="noreferrer">유튜브 스튜디오 열기</a>
+            <MkForm action={pullNow} hidden={{ id: post.id }}><button className="lk" style={{ width: "100%", justifyContent: "center" }}>유튜브에서 다시 확인하기</button></MkForm>
+          </div>
         ) : stuck ? (
           <MkForm action={submit} hidden={{ id: post.id }} className="c" busyText="스레드에 올리고 있어요. 창을 닫지 마세요…" confirmText={{ posted: "스레드에서 글이 다 올라간 것을 직접 확인하셨나요?" }}>
             <p className="sm" style={{ marginBottom: 10 }}>글 {thread.length}개 가운데 {post.pub_ids.length}개가 올라갔어요.</p>
@@ -263,7 +271,7 @@ export function PostCard({ post, link, title, subtitle, cover, planned, views, v
             {direct && ch === "youtube" && (
               <div className="c" style={{ gap: 8, marginTop: 12 }}>
                 <VideoAttach id={post.id} />
-                <button type="button" className="btnp" disabled={blocked || video?.busy} onClick={async () => { setVideoSent({ busy: true }); setVideoSent(await sendVideo(post.id)); }}>{video?.busy ? "올리고 있어요…" : "유튜브에 지금 올리기"}</button>
+                <button type="button" className="btnp" disabled={blocked || video?.busy} onClick={async () => { setVideoSent({ busy: true }); setVideoSent(await sendVideo(post.id)); }}>{video?.busy ? "올리고 있어요…" : scheduled ? "유튜브에 예약하기" : "유튜브에 지금 올리기"}</button>
                 {video?.busy && <p className="xs">창을 닫지 마세요.</p>}
                 {video?.message && <p role="status" className={`sm ${video.ok ? "ok" : "err"}`}>{video.message}</p>}
               </div>

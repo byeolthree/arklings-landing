@@ -9,7 +9,7 @@ import { CopyButton } from "./form";
 import { sendVideo, uploadCards, useVideo, type CardMeta } from "./send";
 
 export type BulkItem = { post: Post; link: string; planned: string; direct: boolean; card?: CardMeta };
-type Result = { busy?: boolean; ok?: boolean; message?: string; url?: string };
+type Result = { busy?: boolean; ok?: boolean; message?: string; url?: string; at?: string };
 
 const OPEN: Record<Channel, { href: (t: string) => string; label: string }> = {
   threads: { href: (t) => `https://www.threads.com/intent/post?text=${encodeURIComponent(t)}`, label: "스레드에서 쓰기" },
@@ -82,7 +82,7 @@ export function BulkBar({ items }: { items: BulkItem[] }) {
                 <section key={p.channel} className="k-art" style={{ marginTop: 8 }}>
                   <div className="f ac jb" style={{ gap: 8 }}>
                     <b className="t">{NAME(p.channel)}</b>
-                    <span className="sm" role="status">{r?.busy ? "올리는 중…" : r?.ok ? (x.direct ? "올렸어요" : "올렸다고 적었어요") : r ? "올리지 못했어요" : "직접 올려 주세요"}</span>
+                    <span className="sm" role="status">{r?.busy ? "올리는 중…" : r?.ok ? (x.direct ? (r.at ? "예약했어요" : "올렸어요") : "올렸다고 적었어요") : r ? "올리지 못했어요" : "직접 올려 주세요"}</span>
                   </div>
                   {r?.message && <p className={`sm ${r.ok ? "ok" : "err"}`}>{r.message}</p>}
                   {x.direct && r?.ok && r.url && <a className="lk" href={r.url} target="_blank" rel="noreferrer">{NAME(p.channel)}에서 보기</a>}

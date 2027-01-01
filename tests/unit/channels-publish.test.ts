@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pack } from "@/lib/channels/accounts";
 import { cardCount, cardDir, cardName } from "@/lib/channels/cards";
-import { finishVideo, publishPost, startVideo } from "@/lib/channels/publish";
+import { finishVideo, publishPost, settleVideos, startVideo } from "@/lib/channels/publish";
+import { readReport } from "@/lib/channels/youtube";
 
 // X·인스타그램·유튜브에 올리기. 채널은 모두 흉내 낸 것이고 진짜 계정에는 아무것도 보내지 않는다.
 const SECRET = "test-secret";
@@ -15,6 +16,7 @@ function fakeDb(post: Row, channel: Channel, files: string[] = []) {
     mkt_posts: [post],
     story_works: [{ id: "w", author_id: "me", is_published: true }],
     admins: [],
+    mkt_demands: [],
     member_grades: [{ user_id: "me", grade: "certified_creator" }],
     mkt_accounts: [{ owner_id: "me", channel, account_id: "77", token_enc: token, expires_at: new Date(Date.now() + 1e9).toISOString(), broken: false }],
   };
@@ -27,7 +29,7 @@ function fakeDb(post: Row, channel: Channel, files: string[] = []) {
       return { data: hit.map((r) => ({ ...r })), error: null };
     };
     const q = {
-      select: () => q, limit: () => q,
+      select: () => q, limit: () => q, or: () => q,
       update: (p: Row) => { patch = p; return q; },
       eq: (k: string, v: unknown) => { tests.push((r) => r[k] === v); return q; },
       is: (k: string, v: unknown) => { tests.push((r) => (r[k] ?? null) === v); return q; },
@@ -164,5 +166,35 @@ describe("유튜브에 올리기", () => {
     await startVideo(sb, "p", "https://a.test", file);
     expect(await finishVideo(sb, "p", "me", "v1")).toMatchObject({ ok: false });
     expect(tables.mkt_posts[0]).toMatchObject({ status: "ready", pub_state: "failed" });
+  });
+});
+
+describe("유튜브 예약과 분석", () => {
+  const at = new Date(Date.now() + 86400_000).toISOString();
+  const account = { id: "77", username: "t", token: "TOKEN" };
+  it("예약하면 비공개로 올려 「예약됨」으로 두고, 공개된 뒤에 「올림」으로 옮긴다", async () => {
+    let status: Row = { privacyStatus: "private", publishAt: at };
+    let sent: Row | undefined;
+    vi.stubGlobal("fetch", async (u: string, init?: { body?: string }) => {
+      if (new URL(u).pathname === "/upload/youtube/v3/videos") { sent = (JSON.parse(init!.body!) as { status: Row }).status; return json({}, 200, { location: "https://www.googleapis.com/upload/session" }); }
+      return json({ items: [{ id: "v1", snippet: { channelId: "77" }, status }] });
+    });
+    const { sb, tables } = fakeDb(newPost("youtube"), "youtube");
+    await startVideo(sb, "p", "https://a.test", { size: 10, type: "video/mp4", synthetic: false, kids: false, origin: "https://a.test", publishAt: at });
+    expect(sent).toMatchObject({ privacyStatus: "private", publishAt: at });
+    expect(await finishVideo(sb, "p", "me", "v1")).toMatchObject({ ok: true, at });
+    expect(tables.mkt_posts[0]).toMatchObject({ status: "ready", pub_state: "queued", planned_at: at, pub_ids: ["v1"] });
+    await settleVideos(sb, "me", account);
+    expect(tables.mkt_posts[0]).toMatchObject({ status: "ready", pub_state: "queued" });
+    status = { privacyStatus: "public" };
+    await settleVideos(sb, "me", account);
+    expect(tables.mkt_posts[0]).toMatchObject({ status: "posted", pub_state: null });
+  });
+  it("평균 시청 비율·새 구독자·들어온 곳을 읽고, 집계 전이면 비운다", async () => {
+    let rows: unknown[][] = [[12, 45.67, 3]];
+    vi.stubGlobal("fetch", async (u: string) => json({ rows: new URL(u).searchParams.get("dimensions") ? [["YT_SEARCH", 8], ["SHORTS", 0]] : rows }));
+    expect(await readReport(account, "v1", "2027-01-01", "2027-01-02")).toEqual({ percent: 45.7, subscribers: 3, sources: [{ type: "YT_SEARCH", views: 8 }] });
+    rows = [];
+    expect(await readReport(account, "v1", "2027-01-01", "2027-01-02")).toBeNull();
   });
 });

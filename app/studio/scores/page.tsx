@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { after } from "next/server";
+import { Suspense } from "react";
 import { saveBoard } from "@/app/actions/studio-marketing";
 import { Bar, Empty, LoadFail, MK, MkPage } from "@/components/marketing/bits";
 import { MkForm, Picker } from "@/components/marketing/form";
+import { YouTubeReport } from "@/components/marketing/youtube-report";
 import { requireUser } from "@/lib/auth";
 import { refreshStats } from "@/lib/channels/publish";
 import { loadBoard, loadChanges, loadGoals, loadNorthStar, loadPosts, loadReport, loadShares, loadWorkDecisions, loadMyWorks } from "@/lib/marketing/load";
@@ -182,6 +184,12 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   return (
     <MkPage {...head} work={work.id} bare>
       {edit ? <MkForm key={focus} action={saveBoard} hidden={{ work_id: work.id, focus }}>{body}</MkForm> : body}
+
+      {!edit && (
+        <Suspense fallback={null}>
+          <YouTubeReport owner={user.id} posts={posts.data} title={work.title} />
+        </Suspense>
+      )}
 
       {!edit && r.visits > 0 && (
         <div className="k-two">

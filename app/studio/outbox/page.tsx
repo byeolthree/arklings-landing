@@ -124,7 +124,7 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
     if (p.channel === "youtube") {
       return (
         <>
-          {on("youtube") !== null && p.status === "ready" ? <VideoAttach id={p.id} /> : <div className="k-video">{p.status === "posted" ? "올린 영상은 유튜브에 있어요" : "영상은 직접 올려요"}</div>}
+          {on("youtube") !== null && p.status === "ready" && p.pub_state !== "queued" ? <VideoAttach id={p.id} /> : <div className="k-video">{p.status === "posted" ? "올린 영상은 유튜브에 있어요" : p.pub_state === "queued" ? "예약한 영상은 유튜브에 있어요" : "영상은 직접 올려요"}</div>}
           <p className="t" style={{ fontWeight: 700, margin: "16px 0 8px" }}>{p.title}</p>
           <p className="k-tx" style={{ WebkitLineClamp: 5 }}>{copyText("youtube", p, linkOf(p))}</p>
         </>

@@ -242,7 +242,7 @@ export async function publishPost(sb: SupabaseClient, id: string, base: string, 
 
 // 유튜브: 한 줄을 차지하고 올릴 자리를 만들어 브라우저에 준다. 파일은 브라우저가 바로 올리고, 끝나면 finishVideo가 확인한다
 export type VideoStart = { ok: true; uploadUrl: string } | { ok: true; uploadUrl: null } | { ok: false; message: string };
-export async function startVideo(sb: SupabaseClient, id: string, base: string, file: { size: number; type: string; synthetic: boolean; kids: boolean; origin: string }): Promise<VideoStart> {
+export async function startVideo(sb: SupabaseClient, id: string, base: string, file: { size: number; type: string; synthetic: boolean; kids: boolean; origin: string; publishAt?: string }): Promise<VideoStart> {
   const no = (why: Why) => ({ ok: false as const, message: publishMessage("youtube", why) });
   const read = await sb.from("mkt_posts").select(`${COLS}, pub_state, pub_at`).eq("id", id).eq("channel", "youtube").eq("status", "ready").limit(1);
   const p = read.data?.[0] as unknown as (Row & Pick<Post, "pub_state" | "pub_at">) | undefined;
@@ -261,8 +261,9 @@ export async function startVideo(sb: SupabaseClient, id: string, base: string, f
     if (!acc) return no("account");
     if (p.pub_container === "video" && p.pub_at) {
       const found = await youtube.findUploaded(acc, title, at); // 지난번에 답을 못 받은 영상이 올라가 있는지 먼저 본다
-      if (found) {
-        await sb.from("mkt_posts").update({ status: "posted", posted_at: new Date().toISOString(), pub_state: null, pub_container: null, pub_ids: [found], external_url: `https://www.youtube.com/watch?v=${found}` }).eq("id", id).eq("status", "ready");
+      const video = found ? await youtube.readVideo(acc, found) : null;
+      if (video) {
+        await sb.from("mkt_posts").update(recordVideo(video)).eq("id", id).eq("status", "ready");
         return { ok: true, uploadUrl: null };
       }
     }
@@ -279,7 +280,37 @@ export async function startVideo(sb: SupabaseClient, id: string, base: string, f
     return no(kind);
   }
 }
-export async function finishVideo(sb: SupabaseClient, id: string, owner: string, videoId: string): Promise<{ ok: boolean; message: string; url?: string }> {
+type Video = NonNullable<Awaited<ReturnType<typeof youtube.readVideo>>>;
+const videoUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+// 아직 공개 시각이 오지 않은 영상은 「예약됨」으로 둔다. 유튜브가 그 시각에 스스로 공개한다
+const waiting = (v: Video) => v.status?.privacyStatus === "private" && !!v.status.publishAt && new Date(v.status.publishAt).getTime() > Date.now();
+const recordVideo = (v: Video) =>
+  waiting(v)
+    ? { pub_state: "queued", planned_at: v.status!.publishAt!, pub_error: "", pub_container: null, pub_ids: [v.id], external_url: videoUrl(v.id) }
+    : { status: "posted", posted_at: new Date().toISOString(), pub_state: null, pub_container: null, pub_ids: [v.id], external_url: videoUrl(v.id) };
+
+// 예약해 둔 영상을 유튜브에서 다시 읽어, 공개됐으면 「올림」으로 옮기고 유튜브 스튜디오에서 바꾸거나 지운 것을 따라간다
+export async function settleVideos(sb: SupabaseClient, owner: string, acc: Account): Promise<void> {
+  const ids = (((await sb.from("story_works").select("id").eq("author_id", owner).limit(100)).data ?? []) as { id: string }[]).map((w) => w.id);
+  const demands = (((await sb.from("mkt_demands").select("id").eq("owner_id", owner).limit(100)).data ?? []) as { id: string }[]).map((d) => d.id);
+  const mine = [ids.length && `work_id.in.(${ids.join(",")})`, demands.length && `demand_id.in.(${demands.join(",")})`].filter(Boolean).join(",");
+  if (!mine) return;
+  const rows = ((await sb.from("mkt_posts").select("id, planned_at, pub_ids").eq("channel", "youtube").eq("status", "ready").eq("pub_state", "queued").or(mine).limit(20)).data ?? []) as { id: string; planned_at: string | null; pub_ids: string[] }[];
+  for (const p of rows) {
+    if (!p.pub_ids[0]) continue;
+    const v = await youtube.readVideo(acc, p.pub_ids[0]);
+    const lost = (message: string) => ({ pub_state: "failed", pub_error: message, pub_ids: [], pub_container: null, external_url: null });
+    const next = !v
+      ? lost("유튜브에서 예약한 영상을 찾지 못했어요. 다시 올려 주세요.")
+      : waiting(v)
+        ? { planned_at: v.status!.publishAt! }
+        : v.status?.privacyStatus === "private"
+          ? lost("유튜브에서 예약이 풀려 영상이 비공개로 남아 있어요. 유튜브 스튜디오에서 지우거나 공개한 뒤 다시 확인해 주세요.")
+          : { status: "posted", posted_at: p.planned_at && new Date(p.planned_at).getTime() <= Date.now() ? p.planned_at : new Date().toISOString(), pub_state: null };
+    await sb.from("mkt_posts").update(next).eq("id", p.id).eq("status", "ready").eq("pub_state", "queued");
+  }
+}
+export async function finishVideo(sb: SupabaseClient, id: string, owner: string, videoId: string): Promise<{ ok: boolean; message: string; url?: string; at?: string }> {
   const fail = async (message: string) => {
     await sb.from("mkt_posts").update({ pub_state: "failed", pub_error: message }).eq("id", id).eq("status", "ready").eq("pub_state", "sending");
     return { ok: false, message };
@@ -289,9 +320,10 @@ export async function finishVideo(sb: SupabaseClient, id: string, owner: string,
     const acc = await openAccount(sb, owner, "youtube");
     const v = acc ? await youtube.readVideo(acc, videoId) : null;
     if (!acc || !v || v.snippet?.channelId !== acc.id) return fail("올린 영상을 유튜브에서 확인하지 못했어요. 유튜브를 먼저 확인해 주세요.");
-    const url = `https://www.youtube.com/watch?v=${v.id}`;
-    const r = await sb.from("mkt_posts").update({ status: "posted", posted_at: new Date().toISOString(), pub_state: null, pub_container: null, pub_ids: [v.id], external_url: url }).eq("id", id).eq("status", "ready").select("id");
+    const url = videoUrl(v.id);
+    const r = await sb.from("mkt_posts").update(recordVideo(v)).eq("id", id).eq("status", "ready").select("id");
     if (r.error || !r.data?.length) return { ok: false, message: "영상은 올라갔지만 적지 못했어요. 화면을 새로 열어 확인해 주세요.", url };
+    if (waiting(v)) return { ok: true, message: "유튜브에 예약했어요. 정한 시각에 공개돼요.", url, at: v.status!.publishAt };
     return { ok: true, message: v.status?.privacyStatus === "public" ? "유튜브에 올렸어요." : "유튜브에 올렸지만 비공개 상태예요. 유튜브 스튜디오에서 공개로 바꿔 주세요.", url };
   } catch {
     return fail("유튜브에서 답을 받지 못했어요. 유튜브를 먼저 확인해 주세요.");
@@ -408,7 +440,9 @@ export async function refreshStats(sb: SupabaseClient, owner: string): Promise<v
   for (const { channel } of rows) {
     try {
       const acc = await openAccount(sb, owner, channel);
-      if (acc) await statsFor(sb, owner, channel, acc, Date.now());
+      if (!acc) continue;
+      if (channel === "youtube") await settleVideos(sb, owner, acc);
+      await statsFor(sb, owner, channel, acc, Date.now());
     } catch (e) {
       console.error("[channel] 성적을 가져오지 못했습니다.", { channel, why: e instanceof Error ? e.message.slice(0, 40) : "" });
     }
@@ -443,6 +477,7 @@ export async function runTick(sb: SupabaseClient, base: string | null): Promise<
           if (e instanceof ChannelError && e.kind === "token") { await markBroken(sb, a.owner_id, a.channel); continue; }
         }
       }
+      if (a.channel === "youtube") await settleVideos(sb, a.owner_id, acc);
       out.stats += await statsFor(sb, a.owner_id, a.channel, acc, now);
     } catch (e) {
       console.error("[channel] 계정 하나를 건너뜁니다.", { channel: a.channel, why: e instanceof Error ? e.message.slice(0, 40) : "" });
