@@ -1,0 +1,29 @@
+/* 샘플 그래프 둘의 모양(샘플 화면 전용) */
+.pjs-a{padding:22px 40px 24px;display:flex;flex-direction:column;gap:12px;font-size:14px;color:#574a50}
+.pjs-a em{font-style:normal}
+.pjs-a b{display:block;font-size:18px;line-height:1.5;color:#2a2025}
+.pjs-a p{margin:4px 0 0;display:flex;align-items:center;gap:16px}
+.pjs-a i{display:block;width:76%;height:56px;border-radius:0 6px 6px 0;background:#a61e5c}
+.pjs-a strong{font-size:56px;line-height:1;color:#2a2025;white-space:nowrap}
+.pjs-a .g b,.pjs-a .g strong{color:#574a50}
+.pjs-a .g i{width:19.4%;background:#8fa3a8}
+.pjs-a .g strong{font-size:28px}
+.pjs-at{display:block;padding:16px 14px}
+.pjs-at i{display:block;width:84px;height:16px;border-radius:0 3px 3px 0;background:#a61e5c}
+.pjs-at i:first-child{width:21px;margin-bottom:8px;background:#8fa3a8}
+.pjs-b svg{display:block;width:100%}
+.pjs-b .w{aspect-ratio:16/9;max-height:480px}
+.pjs-b .m{display:none}
+.pj-drop .pjs-b svg{height:100%}
+@media (max-width:899px){
+.pjs-a{padding:16px 16px 18px;gap:10px;font-size:12px}
+.pjs-a em{display:block}
+.pjs-a b{font-size:14px}
+.pjs-a p{margin-top:2px;gap:10px}
+.pjs-a i{width:60%;height:40px;border-radius:0 5px 5px 0}
+.pjs-a strong{font-size:38px}
+.pjs-a .g i{width:16.6%}
+.pjs-a .g strong{font-size:22px}
+.pjs-b .w{display:none}
+.pjs-b .m{display:block}
+}

@@ -14,6 +14,8 @@ export async function SiteHeader() {
   const creator = admin || (user ? (await certified()) === true : false);
   const [count, list, unread] = user ? await Promise.all([countNewCollab(user.id, admin), listNewCollab(user.id, admin), countUnreadNotifications()]) : [null, [], null];
   const notices: NavNotice[] = toNotices(list);
+  // 「프로젝트」는 아직 저장되지 않는 샘플 화면이라 미리보기와 내 컴퓨터에서만 메뉴에 둔다
+  const projectsHref = process.env.VERCEL_ENV === "production" ? undefined : "/dev-preview/projects";
   // 종 아이콘 개수 = 접수 상태 협업 신청 수 + 읽지 않은 알림 수
-  return <SiteNav loggedIn={user !== null} userId={user?.id} newCount={bellCount(count, unread)} unreadNotifications={unread ?? 0} notices={notices} isAdmin={admin} isCreator={creator} />;
+  return <SiteNav loggedIn={user !== null} userId={user?.id} newCount={bellCount(count, unread)} unreadNotifications={unread ?? 0} notices={notices} isAdmin={admin} isCreator={creator} projectsHref={projectsHref} />;
 }
