@@ -163,7 +163,7 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
 
   return (
     <MkPage tab="outbox" title="배포함" desc={desc} work={work?.id} bar={<BulkBar items={ready} />} side={side} sideClosed={!notice}>
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div className="k-colw">
         {(opened || asked) && (
           <div role="status" className="note mk-done" style={{ marginBottom: 16 }}>
             <b>{opened ? `${ep.episode_no}화를 공개했어요` : `${ep.episode_no}화의 승인을 신청했어요`}</b>{" · "}

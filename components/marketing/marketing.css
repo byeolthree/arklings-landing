@@ -172,8 +172,10 @@
 .mk .k-pick { border: 0; background: transparent; font: inherit; color: inherit; max-width: 100%; text-align: center; cursor: pointer; min-height: 36px; }
 
 /* 배포함: 네 채널을 한 패널에 */
-.mk .k-cols { display: grid; grid-template-columns: minmax(0, 1fr); padding: 20px 8px; flex: 1; min-width: 0; } @media (min-width: 700px) { .mk .k-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (min-width: 1100px) { .mk .k-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.k-col { min-width: 0; padding: 0 16px 16px; border-left: 1px solid var(--line); } .k-col:first-child { border-left: 0; }
+/* 칸 수는 화면이 아니라 패널이 놓인 자리의 폭을 따른다. 옆 칸을 열면 자리가 좁아져 2칸으로 접힌다 */
+.k-colw { flex: 1; min-width: 0; container-type: inline-size; }
+.mk .k-cols { display: grid; grid-template-columns: minmax(0, 1fr); padding: 20px 8px; min-width: 0; }
+.k-col { min-width: 0; padding: 0 16px 16px; }
 .k-col > header { display: flex; align-items: center; gap: 8px; min-height: 44px; } .mk .k-col h2 { font-size: 14px; } .k-col header .xs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; font-size: 11px; }
 .mk .k-more { width: 44px; height: 44px; border: 0; background: none; color: var(--body); cursor: pointer; font-size: 18px; font-weight: 700; flex: none; border-radius: 10px; } .mk .k-more:hover { background: var(--tint); }
 .k-tx { font-size: 13px; line-height: 1.65; color: var(--title); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 9; overflow: hidden; }
@@ -203,4 +205,6 @@
 .mk .k-col .chip { background: #fff; border: 1px solid var(--jaju); color: var(--jaju); }
 .mk .k-col .btnp { background: #fff; color: var(--jaju); border: 1px solid var(--jaju); box-shadow: none; }
 .mk .k-hero .k-pick { padding: 0 6px; font-size: 18px; }
-@media (max-width: 699px) { .k-col { border-left: 0; } .k-col + .k-col { border-top: 1px solid var(--line); padding-top: 16px; } }
+.k-col { border-left: 0; } .k-col + .k-col { border-top: 1px solid var(--line); padding-top: 16px; }
+@container (min-width: 480px) { .mk .k-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .k-col + .k-col { border-top: 0; padding-top: 0; } .k-col:nth-child(even) { border-left: 1px solid var(--line); } .k-col:nth-child(n+3) { border-top: 1px solid var(--line); padding-top: 16px; } }
+@container (min-width: 840px) { .mk .k-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); } .k-col:nth-child(n+2) { border-left: 1px solid var(--line); } .k-col:nth-child(n+3) { border-top: 0; padding-top: 0; } }
