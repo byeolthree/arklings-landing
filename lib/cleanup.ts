@@ -1,3 +1,4 @@
+import { PROJECT_MEDIA_BUCKET } from "@/lib/project-rules";
 import { BUCKET } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -96,6 +97,32 @@ export async function runCleanup(now: Date = new Date()): Promise<CleanupResult>
     }
   } catch (e) {
     fail("짝 없는 파일 정리", e);
+  }
+
+  // 2-2) 「프로젝트」에 올리다 그만둔 이미지·영상과 탈퇴한 사람의 파일: 어느 글에도 붙어 있지 않고 하루 넘은 것. 보관함이 아직 없으면(0065 실행 전) 목록이 빈다.
+  try {
+    const box = sb.storage.from(PROJECT_MEDIA_BUCKET);
+    const old: string[] = [];
+    for (let offset = 0; offset < 10000; offset += 1000) {
+      const files = await box.list("", { limit: 1000, offset, sortBy: { column: "name", order: "asc" } });
+      if (files.error && /not found/i.test(files.error.message)) break;
+      if (files.error) throw files.error;
+      old.push(...(files.data ?? []).filter((f) => f.id && f.created_at && now.getTime() - new Date(f.created_at).getTime() > ORPHAN_MIN_AGE_MS).map((f) => f.name));
+      if ((files.data ?? []).length < 1000) break;
+    }
+    for (let k = 0; k < old.length; k += 100) {
+      const chunk = old.slice(k, k + 100);
+      const { data: used, error: usedErr } = await sb.from("project_notes").select("media_path").in("media_path", chunk);
+      if (usedErr) throw usedErr;
+      const keep = new Set((used ?? []).map((u) => u.media_path as string));
+      const orphans = chunk.filter((p) => !keep.has(p));
+      if (orphans.length === 0) continue;
+      const { error: rmErr } = await box.remove(orphans);
+      if (rmErr) throw rmErr;
+      r.orphanFiles += orphans.length;
+    }
+  } catch (e) {
+    fail("프로젝트 파일 정리", e);
   }
 
   // 3) 오래된 기록

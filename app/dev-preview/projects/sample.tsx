@@ -30,7 +30,7 @@ const readersThumb = (
   <svg viewBox="0 0 112 72" aria-hidden="true"><path d="M14 14L56 48L98 58" fill="none" stroke="#8fa3a8" strokeWidth="3" /><path d="M14 14L56 33L98 44" fill="none" stroke="#a61e5c" strokeWidth="3" /><circle cx="98" cy="44" r="4" fill="#a61e5c" /><circle cx="98" cy="58" r="4" fill="#8fa3a8" /></svg>
 );
 
-type Row = Omit<ProjectRecord, "id" | "saves" | "comments"> & Partial<Pick<ProjectRecord, "saves" | "comments">>;
+type Row = Omit<ProjectRecord, "id" | "group" | "mine" | "saves" | "comments"> & Partial<Pick<ProjectRecord, "saves" | "comments">>;
 const ROWS: Row[] = [
   { stage: "공개", by: "하연", work: DA, date: "12월 26일", line: "「불 꺼진 성의 춤」 3화" },
   { stage: "홍보", by: SAMPLE_ME, work: BE, date: "12월 25일", line: "「금허리띠의 주인」 1화를 X에 배포" },
@@ -49,4 +49,4 @@ const ROWS: Row[] = [
   { stage: "기획", by: SAMPLE_ME, work: BE, date: "12월 8일", line: "「금허리띠의 주인」 기획안" }
 ];
 
-export const SAMPLE_RECORDS: ProjectRecord[] = ROWS.map((r, i) => ({ saves: 0, comments: [], ...r, id: String(i) }));
+export const SAMPLE_RECORDS: ProjectRecord[] = ROWS.map((r, i) => ({ saves: 0, comments: [], ...r, id: String(i), group: r.work, mine: r.by === SAMPLE_ME }));

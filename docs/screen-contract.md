@@ -173,7 +173,8 @@
 
 | 화면 | 주소 | 로그인 | 부르는 처리 함수 | 입력 칸 | 보여 주는 것 | 이동 |
 |---|---|---|---|---|---|---|
-| 프로젝트(샘플) | `/dev-preview/projects` | 아니오 | 아직 없음. 저장·댓글·알림 신청·수정은 화면 안에서만 바뀌고 새로고침하면 사라진다 | 검색어, 단계 필터, 댓글, 수정 창의 글과 이미지·영상 | 지어낸 기록 15건(`app/dev-preview/projects/sample.tsx`). 화면 부품은 `components/projects/` | 실제 사이트(production)에서는 404이고 상단 메뉴에도 보이지 않는다. 서버 저장이 붙으면 실제 주소를 새로 만든다 |
+| 프로젝트 | `/projects` | 보기는 아니오, 저장·댓글·알림 신청·수정은 예 | `app/actions/projects.ts`: **`prepareProjectMedia(type, size)`**(올릴 자리) → 브라우저가 보관함 `project-media`에 올림 → **`saveProjectNote(recordId, text, path)`**, **`setProjectSave(recordId, on)`**, **`setProjectFollow(groupId, on)`**, **`addProjectComment(recordId, text)`**, **`deleteProjectComment(id)`** | 검색어, 단계 필터, 댓글(500자), 수정 창의 글(2000자)과 이미지·영상 하나(30MB) | DB 함수 `project_feed`(0065)가 모아 주는 기록. 공개 기획안, 공개된 작품의 표지·공개·회차·채널 배포·조정 기록이 저절로 나온다. 특이사항·성과 글이 있는 기록만 크게 보이고 저장·댓글이 된다 | 로그인 전에 누르면 `/login?next=/projects`. 공유 주소와 알림은 `/projects#r-<기록 번호>` |
+| 프로젝트(샘플) | `/dev-preview/projects` | 아니오 | 없음. 저장·댓글·알림 신청·수정은 화면 안에서만 바뀌고 새로고침하면 사라진다 | 아래와 같음 | 지어낸 기록 15건(`app/dev-preview/projects/sample.tsx`) | 실제 사이트(production)에서는 404 |
 
 ## 스토리 목록 시안 (샘플, 2026-12-09)
 

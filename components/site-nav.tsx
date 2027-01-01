@@ -11,7 +11,7 @@ import { createBrowserSupabase } from "@/lib/supabase/browser";
 // ＋ 드롭다운(등록할 곳)은 아래 PLUS_ITEMS를 쓴다.
 const MENU: { label: string; href?: string; plain?: boolean }[] = [
   { label: "스토리", href: "/stories", plain: true },
-  { label: "프로젝트" }, // 주소는 SiteHeader가 넘긴다. 아직 샘플 화면이라 실제 사이트(production)에서는 줄이 보이지 않는다.
+  { label: "프로젝트", href: "/projects" },
   { label: "크리에이터", href: "/creators" },
   { label: "라이브러리", href: "/library" },
   { label: "킹덤", href: "/kingdom", plain: true },
@@ -49,7 +49,7 @@ const BellIcon = () => (
 );
 
 // 로그인하면 아이콘 셋(＋ · 사람 · 종), 아니면 ＋와 사람 둘. 종의 개수와 목록은 서버가 읽은 새 협업 신청(SiteHeader)이다.
-export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, notices, isAdmin = false, isCreator = false, projectsHref }: { loggedIn: boolean; userId?: string; newCount: number | null; unreadNotifications?: number; notices: NavNotice[]; isAdmin?: boolean; isCreator?: boolean; projectsHref?: string }) {
+export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, notices, isAdmin = false, isCreator = false }: { loggedIn: boolean; userId?: string; newCount: number | null; unreadNotifications?: number; notices: NavNotice[]; isAdmin?: boolean; isCreator?: boolean }) {
   const [open, setOpen] = useState(false);
   const [drop, setDrop] = useState<Drop>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -98,8 +98,8 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
   const onLibrary = pathname.startsWith("/library") || pathname.startsWith("/dev-preview/library");
   const onStories = pathname.startsWith("/stories");
   const onKingdom = pathname.startsWith("/kingdom") || pathname.startsWith("/producers");
-  const menu = MENU.map((m) => (m.label === "프로젝트" ? { ...m, href: projectsHref } : m)).filter((m) => m.label !== "프로젝트" || m.href);
-  const isOn = (href: string) => (href === projectsHref ? pathname.startsWith(href) : href === "/library" ? onLibrary : href === "/stories" ? onStories : href === "/kingdom" ? onKingdom : onCreators);
+  const onProjects = pathname.startsWith("/projects") || pathname.startsWith("/dev-preview/projects");
+  const isOn = (href: string) => (href === "/projects" ? onProjects : href === "/library" ? onLibrary : href === "/stories" ? onStories : href === "/kingdom" ? onKingdom : onCreators);
   const hrefOf = (href: string) => href;
 
   // 랜딩처럼 아래로 내리면 메뉴 아래에 옅은 선이 생긴다.
@@ -178,7 +178,7 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
           Arklings
         </Link>
         <nav className="lk-nav-links" aria-label="주요 메뉴">
-          {menu.map((m) =>
+          {MENU.map((m) =>
             m.href ? (
               <Link key={m.label} href={hrefOf(m.href)} aria-current={isOn(m.href) ? "page" : undefined}>
                 {m.label}
@@ -298,7 +298,7 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
         </div>
       </div>
       <nav className={`lk-menu${open ? " open" : ""}`} id="lk-menu" aria-label="모바일 메뉴" aria-hidden={!open}>
-        {menu.map((m) =>
+        {MENU.map((m) =>
           m.href ? (
             <Link key={m.label} href={hrefOf(m.href)} onClick={close} tabIndex={open ? 0 : -1} aria-current={isOn(m.href) ? "page" : undefined}>
               {m.label}

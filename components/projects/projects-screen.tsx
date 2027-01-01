@@ -1,12 +1,18 @@
 "use client";
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { flushSync } from "react-dom";
+import { addProjectComment, deleteProjectComment, saveProjectNote, setProjectFollow, setProjectSave, type Done } from "@/app/actions/projects";
+import { AlertPopup } from "@/components/ui/alert-popup";
+import { COMMENT_MAX } from "@/lib/project-rules";
+import { uploadProjectMedia } from "@/lib/project-upload-client";
 import { Icon, MediaView, Track } from "./parts";
 import { STAGES, type Comment, type Media, type ProjectRecord, type Stage } from "./types";
 import { WriteWindow } from "./write-window";
 import "./projects.css";
 
+const OFFLINE = { ok: false as const, message: "연결이 끊겼어요. 잠시 뒤 다시 시도해 주세요." };
 const NARROW = "(max-width: 899px)";
 const watchNarrow = (cb: () => void) => {
   const m = window.matchMedia(NARROW);
@@ -15,11 +21,12 @@ const watchNarrow = (cb: () => void) => {
 };
 const flip = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [x, ...list]);
 
-// 「프로젝트」 화면. records는 최신순이다. 저장·댓글·알림 신청·수정은 아직 이 화면 안에서만 바뀐다(서버 저장은 다음 단계).
-export function ProjectsScreen({ records: initial, me, savedIds = [] }: { records: ProjectRecord[]; me: string | null; savedIds?: string[] }) {
+// 「프로젝트」 화면. records는 최신순이다. live가 없으면(샘플) 저장·댓글·알림 신청·수정이 이 화면 안에서만 바뀐다.
+export function ProjectsScreen({ records: initial, me, savedIds = [], followed = [], live = false }: { records: ProjectRecord[]; me: string | null; savedIds?: string[]; followed?: string[]; live?: boolean }) {
+  const router = useRouter();
   const [records, setRecords] = useState(initial);
   const [saved, setSaved] = useState(savedIds);
-  const [bells, setBells] = useState<string[]>([]);
+  const [bells, setBells] = useState(followed);
   const [q, setQ] = useState("");
   const [find, setFind] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -29,6 +36,7 @@ export function ProjectsScreen({ records: initial, me, savedIds = [] }: { record
   const [logs, setLogs] = useState<string[]>([]); // 이전 기록을 펼친 것
   const [talk, setTalk] = useState<string | null>(null);
   const [shared, setShared] = useState<{ id: string; ok: boolean } | null>(null);
+  const [alert, setAlert] = useState("");
   const [writing, setWriting] = useState<string | null>(null);
 
   const count = (r: ProjectRecord) => r.saves + (saved.includes(r.id) ? 1 : 0) - (savedIds.includes(r.id) ? 1 : 0);
@@ -65,6 +73,72 @@ export function ProjectsScreen({ records: initial, me, savedIds = [] }: { record
     } catch {
       setShared({ id, ok: false });
     }
+  };
+  // 로그인해야 하는 동작. 로그인 전이면 로그인 화면으로 갔다가 이 화면으로 돌아온다.
+  const needLogin = () => {
+    if (live && me === null) router.push("/login?next=/projects");
+    return live && me === null;
+  };
+  // 먼저 화면을 바꾸고, 서버가 받지 못하면 되돌리고 알린다.
+  const sync = async (run: () => Promise<Done>, undo: () => void) => {
+    if (!live) return;
+    const r = await run().catch((): Done => OFFLINE);
+    if (r.ok) return;
+    undo();
+    setAlert(r.message);
+  };
+  const toggleSave = (id: string) => {
+    if (needLogin()) return;
+    const on = !saved.includes(id);
+    const turn = (to: boolean) => setSaved((l) => (to ? [id, ...l.filter((x) => x !== id)] : l.filter((x) => x !== id)));
+    turn(on);
+    void sync(() => setProjectSave(id, on), () => turn(!on));
+  };
+  const toggleBell = (group: string) => {
+    if (needLogin()) return;
+    const on = !bells.includes(group);
+    const turn = (to: boolean) => setBells((l) => (to ? [group, ...l.filter((x) => x !== group)] : l.filter((x) => x !== group)));
+    turn(on);
+    void sync(() => setProjectFollow(group, on), () => turn(!on));
+  };
+  const comments = (id: string, f: (l: Comment[]) => Comment[]) => setRecords((l) => l.map((r) => (r.id === id ? { ...r, comments: f(r.comments) } : r)));
+  // 남겼으면 true. 실패하면 쓰던 글을 칸에 그대로 둔다.
+  const comment = async (id: string, text: string): Promise<boolean> => {
+    if (needLogin()) return false;
+    const r = live ? await addProjectComment(id, text).catch(() => OFFLINE) : { ok: true as const, id: undefined };
+    if (!r.ok) {
+      setAlert(r.message);
+      return false;
+    }
+    comments(id, (l) => [...l, { id: r.id, who: me ?? "", text, mine: true }]);
+    return true;
+  };
+  const uncomment = (id: string, c: Comment) => {
+    comments(id, (l) => l.filter((x) => x !== c));
+    void sync(() => deleteProjectComment(c.id ?? ""), () => comments(id, (l) => [...l, c]));
+  };
+  // 글을 올린다. 실패하면 창에 보일 문구를 돌려준다.
+  const post = async (r: ProjectRecord, v: { text: string; media?: Media; file?: File }): Promise<string | null> => {
+    let media = v.media;
+    if (live) {
+      try {
+        let path = media && media.kind !== "node" ? (media.path ?? null) : null;
+        if (v.file) {
+          const up = await uploadProjectMedia(v.file);
+          if (!up.ok) return up.message;
+          path = up.path;
+        }
+        const done = await saveProjectNote(r.id, v.text, path);
+        if (!done.ok) return done.message;
+        media = path && done.url && media && media.kind !== "node" ? { kind: media.kind, url: done.url, alt: r.line, path } : undefined;
+      } catch {
+        return OFFLINE.message;
+      }
+    }
+    patch(r.id, { text: v.text, media });
+    setFolded((l) => l.filter((x) => x !== r.id));
+    setWriting(null);
+    return null;
   };
   const patch = (id: string, v: Partial<ProjectRecord>) => setRecords((l) => l.map((r) => (r.id === id ? { ...r, ...v } : r)));
 
@@ -129,21 +203,22 @@ export function ProjectsScreen({ records: initial, me, savedIds = [] }: { record
                 <Article
                   key={r.id}
                   r={r}
-                  own={me !== null && r.by === me}
-                  earlier={records.slice(records.indexOf(r) + 1).filter((x) => x.work === r.work)}
+                  own={r.mine}
+                  earlier={records.slice(records.indexOf(r) + 1).filter((x) => x.group === r.group)}
                   saves={count(r)}
                   saved={saved.includes(r.id)}
-                  bell={bells.includes(r.work)}
+                  bell={bells.includes(r.group)}
                   folded={folded.includes(r.id)}
                   logOpen={logs.includes(r.id)}
                   talking={talk === r.id}
                   shared={shared?.id === r.id ? shared.ok : null}
-                  onSave={() => setSaved(flip(saved, r.id))}
-                  onBell={() => setBells(flip(bells, r.work))}
+                  onSave={() => toggleSave(r.id)}
+                  onBell={() => toggleBell(r.group)}
                   onFold={() => setFolded(flip(folded, r.id))}
                   onLog={() => setLogs(flip(logs, r.id))}
                   onTalk={() => setTalk(talk === r.id ? null : r.id)}
-                  onComment={(c) => patch(r.id, { comments: [...r.comments, { who: me ?? "", text: c }] })}
+                  onComment={(c) => comment(r.id, c)}
+                  onUncomment={(c) => uncomment(r.id, c)}
                   onShare={() => share(r.id)}
                   onOnly={() => search(r.work)}
                   onWrite={() => setWriting(r.id)}
@@ -160,13 +235,10 @@ export function ProjectsScreen({ records: initial, me, savedIds = [] }: { record
           key={write.id}
           record={write}
           onClose={() => setWriting(null)}
-          onPost={(v: { text: string; media?: Media }) => {
-            patch(write.id, v);
-            setFolded((l) => l.filter((x) => x !== write.id));
-            setWriting(null);
-          }}
+          onPost={(v) => post(write, v)}
         />
       )}
+      {alert && <AlertPopup onClose={() => setAlert("")}>{alert}</AlertPopup>}
     </div>
   );
 }
@@ -244,7 +316,8 @@ type ArticleProps = {
   onFold: () => void;
   onLog: () => void;
   onTalk: () => void;
-  onComment: (text: string) => void;
+  onComment: (text: string) => Promise<boolean>;
+  onUncomment: (c: Comment) => void;
   onShare: () => void;
   onOnly: () => void;
   onWrite: () => void;
@@ -294,7 +367,7 @@ function Article(p: ArticleProps) {
             <button type="button" className={p.shared === null ? "act" : "act on"} onClick={p.onShare}><Icon name="share" /><span aria-live="polite">{p.shared === null ? "공유" : p.shared ? "주소 복사됨" : "복사하지 못했어요"}</span></button>
             {!p.own && <button type="button" className="act" aria-pressed={p.bell} onClick={p.onBell}><Icon name="bell" />{p.bell ? "알림 신청함" : "알림 신청"}</button>}
           </div>
-          {p.talking && <Talk comments={r.comments} onSend={p.onComment} />}
+          {p.talking && <Talk comments={r.comments} onSend={p.onComment} onRemove={p.onUncomment} />}
           <button type="button" className="more" aria-expanded={p.logOpen} aria-label={p.logOpen ? "이전 기록 접기" : "이전 기록 펼치기"} onClick={p.onLog}>
             <Icon name={p.logOpen ? "up" : "down"} size={24} />
           </button>
@@ -305,14 +378,22 @@ function Article(p: ArticleProps) {
   );
 }
 
-function Talk({ comments, onSend }: { comments: Comment[]; onSend: (text: string) => void }) {
+function Talk({ comments, onSend, onRemove }: { comments: Comment[]; onSend: (text: string) => Promise<boolean>; onRemove: (c: Comment) => void }) {
   const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    const t = draft.trim();
+    if (!t || busy) return;
+    setBusy(true);
+    if (await onSend(t)) setDraft("");
+    setBusy(false);
+  };
   return (
     <div className="talk">
-      {comments.map((c, i) => <p key={i}><b>{c.who}</b> {c.text}</p>)}
-      <form onSubmit={(e) => { e.preventDefault(); const t = draft.trim(); if (!t) return; onSend(t); setDraft(""); }}>
-        <input aria-label="댓글 쓰기" placeholder="댓글 쓰기" value={draft} onChange={(e) => setDraft(e.target.value)} />
-        <button type="submit" className="pj-btn">남기기</button>
+      {comments.map((c, i) => <p key={c.id ?? i}><b>{c.who}</b> {c.text}{c.mine && <button type="button" className="rm" aria-label="내 댓글 지우기" onClick={() => onRemove(c)}>지우기</button>}</p>)}
+      <form onSubmit={(e) => { e.preventDefault(); void send(); }}>
+        <input aria-label="댓글 쓰기" placeholder="댓글 쓰기" maxLength={COMMENT_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        <button type="submit" className="pj-btn" disabled={busy}>남기기</button>
       </form>
     </div>
   );
