@@ -6,18 +6,22 @@ import { ChannelIcon, Empty, LoadFail, MK, MkPage } from "@/components/marketing
 import { MkForm, Picker } from "@/components/marketing/form";
 import { BulkBar, type BulkItem } from "@/components/marketing/bulk-bar";
 import { InstaCards } from "@/components/marketing/insta-cards";
-import { StyleBox, ThreadsBox } from "@/components/marketing/outbox-tools";
+import { AccountsBox, StyleBox } from "@/components/marketing/outbox-tools";
+import { VideoAttach } from "@/components/marketing/send";
 import { Pop } from "@/components/marketing/pop";
 import { PostCard } from "@/components/marketing/post-card";
 import { Sec } from "@/components/marketing/side";
 import { isoToKstInput } from "@/lib/admin/gate";
 import { requireUser } from "@/lib/auth";
-import { threadsApp } from "@/lib/channels/threads";
+import { appOf } from "@/lib/channels/accounts";
+import { refreshStats } from "@/lib/channels/publish";
+import { after } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { publicBase } from "@/lib/marketing/link";
 import { loadDemand, loadEpisodesLite, loadLastViews, loadPosts, loadReport, loadChannelStyles, loadSource, loadTools, loadMyWorks, type EpisodeLite } from "@/lib/marketing/load";
 import { dayTimeText } from "@/lib/marketing/numbers";
 import { copyText, threadPosts } from "@/lib/marketing/editions";
-import { CHANNEL_LABEL, CHANNELS, epTitle, postState, type Channel, type Post } from "@/lib/marketing/types";
+import { CHANNEL_LABEL, CHANNELS, epTitle, isChannel, postState, type Channel, type Post } from "@/lib/marketing/types";
 import { isUuid } from "@/lib/stories";
 import { demandImageUrl, storyCoverUrl } from "@/lib/story-files";
 import { createAuthClient } from "@/lib/supabase/server";
@@ -29,7 +33,7 @@ const ORDER: Channel[] = ["threads", "instagram", "x", "youtube"];
 const NAME = (c: Channel) => (c === "threads" ? "스레드" : CHANNEL_LABEL[c]);
 export const maxDuration = 300; // 각색(채널마다 최대 1분)과 이어지는 글 올리기를 기다린다
 
-const CONNECT: Record<string, string> = { ok: "스레드 계정을 연결했어요.", no: "연결을 취소했어요.", fail: "스레드 계정을 연결하지 못했어요. 다시 시도해 주세요." };
+const CONNECT: Record<string, string> = { ok: "계정을 연결했어요.", no: "연결을 취소했어요. 「연결」을 다시 누르면 돼요.", fail: "계정을 연결하지 못했어요. 「연결」을 다시 눌러 주세요.", type: "이 구글 계정에는 유튜브 채널이 없어요. 채널을 만들거나 다른 계정을 골라 「연결」을 다시 눌러 주세요." };
 
 export default async function OutboxPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -81,13 +85,18 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
   const due = posts.data.filter((p) => p.status === "ready" && !p.pub_state && p.planned_at && new Date(p.planned_at).getTime() <= now);
   const hidden = ep ? !ep.is_published || !work.is_published : !demand && !work.is_published;
   const visitsOf = (id: string) => (rep?.ok ? (rep.data.posts.find((x) => x.id === id)?.visits ?? 0) : null);
-  const account = tools.ok && tools.data.threads && !tools.data.threads.broken && threadsApp() ? tools.data.threads.username : null;
+  const accounts = tools.ok ? tools.data.accounts : {};
+  const on = (c: Channel) => (accounts[c] && !accounts[c]!.broken && appOf(c) ? accounts[c]!.username : null);
+  const ready_ = CHANNELS.filter((c) => !!appOf(c));
+  after(() => refreshStats(createAdminClient(), user.id).catch(() => {}));
+  const told = CONNECT[one(sp.connect) ?? ""];
+  const notice = told && isChannel(one(sp.ch)) ? `${NAME(one(sp.ch) as Channel)}: ${told}` : told;
   const blocked = hidden || demand?.data?.demand.status === "draft";
   const linkOf = (p: Post) => `${site.url}/go/${p.code}`;
-  const card = (p: Post) => <PostCard key={p.id} post={p} link={linkOf(p)} title={title} subtitle={subtitle} cover={cover} planned={isoToKstInput(p.planned_at)} views={(views.ok && views.data[p.id]) || null} visits={visitsOf(p.id)} scores={demand ? null : `${MK}/scores?work=${work.id}`} source={source} count={count} account={account} blocked={blocked} preview={!site.live} icon={<ChannelIcon channel={p.channel} size={40} />} />;
+  const card = (p: Post) => <PostCard key={p.id} post={p} link={linkOf(p)} title={title} subtitle={subtitle} cover={cover} planned={isoToKstInput(p.planned_at)} views={(views.ok && views.data[p.id]) || null} visits={visitsOf(p.id)} scores={demand ? null : `${MK}/scores?work=${work.id}`} source={source} count={count} account={on(p.channel)} blocked={blocked} preview={!site.live} icon={<ChannelIcon channel={p.channel} size={40} />} />;
   const ready: BulkItem[] = latest
     .filter((p) => p.status === "ready" && p.pub_state !== "sending" && p.pub_state !== "queued")
-    .map((p) => ({ post: p, link: linkOf(p), planned: isoToKstInput(p.planned_at), direct: p.channel === "threads" && !!account && !blocked && site.direct }));
+    .map((p) => ({ post: p, link: linkOf(p), planned: isoToKstInput(p.planned_at), direct: on(p.channel) !== null && !blocked && site.direct, card: p.channel === "instagram" ? { title, subtitle, cover } : undefined }));
   const fileOf = (c: Channel) => mine_[c] ?? (tools.ok ? tools.data.style?.name : undefined) ?? "지침 파일 없음";
   const adapt = !src || (!count && !src.src.intro) ? (
     <p className="sm">실을 글이 아직 없어요. <Link href={demand ? `${MK}/demand?id=${demandId}` : ep ? `${MK}/works/${work.id}/episode?ep=${ep.id}` : `${MK}/works/${work.id}`} className="lk" style={{ minHeight: 0 }}>본문이나 소개를 먼저 올려 주세요</Link></p>
@@ -115,14 +124,14 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
     if (p.channel === "youtube") {
       return (
         <>
-          <div className="k-video">영상은 직접 올려요</div>
+          {on("youtube") !== null && p.status === "ready" ? <VideoAttach id={p.id} /> : <div className="k-video">{p.status === "posted" ? "올린 영상은 유튜브에 있어요" : "영상은 직접 올려요"}</div>}
           <p className="t" style={{ fontWeight: 700, margin: "16px 0 8px" }}>{p.title}</p>
           <p className="k-tx" style={{ WebkitLineClamp: 5 }}>{copyText("youtube", p, linkOf(p))}</p>
         </>
       );
     }
     const chain = threadPosts(p.channel, p, linkOf(p));
-    const name = p.channel === "threads" && account ? account : "내 계정";
+    const name = on(p.channel) ?? "내 계정";
     return (
       <>
         {chain.slice(0, 2).map((t, i) => (
@@ -148,12 +157,12 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
       {demand && <div className="k-sec"><Link className="lk" href={`${MK}/demand?id=${demandId}`}>‹ 수요 결과로 돌아가기</Link></div>}
       <Sec title="원본과 각색">{adapt}</Sec>
       {tools.ok && <Sec title="스타일 파일"><StyleBox style={tools.data.style} mine={mine_} /></Sec>}
-      {tools.ok && <Sec title="스레드 계정"><ThreadsBox threads={tools.data.threads} canConnect={!!threadsApp()} /></Sec>}
+      {tools.ok && <Sec title="채널 계정"><AccountsBox accounts={accounts} ready={ready_} /></Sec>}
     </>
   );
 
   return (
-    <MkPage tab="outbox" title="배포함" desc={desc} work={work?.id} bar={<BulkBar items={ready} />} side={side} sideClosed={!CONNECT[one(sp.connect) ?? ""]}>
+    <MkPage tab="outbox" title="배포함" desc={desc} work={work?.id} bar={<BulkBar items={ready} />} side={side} sideClosed={!notice}>
       <div style={{ flex: 1, minWidth: 0 }}>
         {(opened || asked) && (
           <div role="status" className="note mk-done" style={{ marginBottom: 16 }}>
@@ -162,7 +171,7 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
             <p className="sm" style={{ marginTop: 4 }}>{opened ? "" : "결과는 알림으로 알려 드려요. "}{!latest.length ? "채널에 알릴 글은 아직 없어요. 아래에서 각색해 주세요." : one(sp.kept) ? "전에 고쳐 둔 채널 글은 그대로 두었어요. 본문을 바꿨다면 옆 칸의 「다시 각색하기」로 새로 만들 수 있어요." : "채널마다 각색한 글을 아래에 담았어요. 보고 고친 뒤 올려 주세요."}</p>
           </div>
         )}
-        {CONNECT[one(sp.connect) ?? ""] && <p role="status" className="note" style={{ marginBottom: 16 }}>{CONNECT[one(sp.connect) ?? ""]}</p>}
+        {notice && <p role="status" className="note" style={{ marginBottom: 16 }}>{notice}</p>}
         {due.length > 0 && <div className="warn" style={{ marginBottom: 16 }}><b>올릴 시각이 된 글이 있어요.</b> {due.map((p) => `${p.title || title} · ${CHANNEL_LABEL[p.channel]} (${dayTimeText(p.planned_at!)})`).join(", ")}</div>}
         {hidden && <p className="warn" style={{ marginBottom: 16 }}><b>아직 비공개예요.</b> 링크를 누른 분은 {ep && work.is_published ? "회차 대신 작품 화면" : "스토리 목록"}으로 가요. 승인을 받아 공개된 뒤에 올려 주세요.</p>}
         {demand?.data?.demand.status === "draft" && <p className="warn" style={{ marginBottom: 16 }}><b>소개 페이지를 아직 열지 않았어요.</b> 연 뒤에 올려 주세요.</p>}
@@ -195,7 +204,7 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
             })}
           </div>
         )}
-        {!site.live && <p className="xs" style={{ marginTop: 12 }}>여기는 미리보기 사이트예요. 스레드에 지금 올리기는 여기서도 진짜로 올라가요. 예약은 실제 사이트에서만 돼요.</p>}
+        {!site.live && <p className="xs" style={{ marginTop: 12 }}>여기는 미리보기 사이트예요. 지금 올리기는 여기서도 진짜로 올라가요. 예약은 실제 사이트에서만 돼요.</p>}
       </div>
     </MkPage>
   );

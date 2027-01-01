@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { intOr, kstToIso, str, UUID, type AdminState } from "@/lib/admin/gate";
-import { ownerOfPost, publishPost } from "@/lib/channels/publish";
+import { ownerOfPost, publishMessage, publishPost } from "@/lib/channels/publish";
 import { ADAPT_FAIL, distribute } from "@/lib/marketing/distribute";
 import { defaultHashtags, POST_LIMIT, threadPosts } from "@/lib/marketing/editions";
 import { publicBase } from "@/lib/marketing/link";
@@ -85,9 +85,9 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
     if ("busy" in r) return bad("이미 올리고 있거나 올린 글이에요. 화면을 새로 열어 확인해 주세요.");
     if (!r.ok) return bad(r.message);
     const sent = (await admin.from("mkt_posts").select("external_url").eq("id", id).limit(1)).data?.[0] as { external_url: string | null } | undefined; // 팝업에서 바로 열 글 주소
-    return { ...done("스레드에 보냈어요. 내 휴대폰의 스레드 앱에서 글이 보이는지 확인해 주세요."), url: sent?.external_url ?? undefined };
+    return { ...done(`${CHANNEL_LABEL[post.channel]}에 보냈어요. 내 휴대폰 앱에서 글이 보이는지 확인해 주세요.`), url: sent?.external_url ?? undefined };
   };
-  if ((act === "publish" || act === "queue") && post.channel !== "threads") return bad("바로 올리기는 지금 스레드에서만 돼요.");
+  if ((act === "publish" || act === "queue") && post.channel === "youtube") return bad("유튜브는 배포함에서 영상을 붙여 올려 주세요.");
   const site = await publicBase();
   if (act === "queue" && !site.live) return bad("여기는 미리보기 사이트라 예약은 되지 않아요. 지금 올리기는 할 수 있어요.");
   if (act === "publish" && !site.direct) return bad("지금 주소에서는 채널에 올리지 않아요. 실제 사이트의 배포함에서 올려 주세요.");
@@ -115,9 +115,9 @@ export async function savePost(_p: AdminState, fd: FormData): Promise<AdminState
   if (act === "queue") {
     if (!planned || new Date(planned).getTime() < Date.now() + 60_000) return badAt("planned_at", "올릴 시각을 지금보다 뒤로 적어 주세요.");
     if (!parts.length) return bad("올릴 글이 비어 있어요.");
-    const acc = await g.sb.from("mkt_accounts").select("broken").eq("owner_id", g.userId).eq("channel", "threads").limit(1);
+    const acc = await g.sb.from("mkt_accounts").select("broken").eq("owner_id", g.userId).eq("channel", post.channel).limit(1);
     if (acc.error) return db(acc.error.message);
-    if (!acc.data?.length || acc.data[0].broken) return bad("스레드 계정을 먼저 연결해 주세요.");
+    if (!acc.data?.length || acc.data[0].broken) return bad(publishMessage(post.channel, "account"));
   }
   // 「직접 올렸다」고만 적힌 글을 여기서 올리거나 예약하면 올리기 전으로 되돌린 뒤에 한다(아클링스가 올린 글은 되돌리지 않는다)
   const again = (act === "publish" || act === "queue") && post.status === "posted" && !post.pub_ids.length;

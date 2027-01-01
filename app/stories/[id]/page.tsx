@@ -82,7 +82,7 @@ export default async function StoryHomePage({ params, searchParams }: { params: 
           {work.genres.map((g) => <GenreChip key={g} g={g} />)}
           {work.nations.map((n) => <NationChip key={n.id} n={n} />)}
         </div>
-        <div className="acts"><ShareButton /></div>
+        <div className="acts"><ShareButton workId={work.id} /></div>
       </div>
       <main className="sk-main" style={{ paddingTop: 8 }}>
         <section style={{ marginTop: 32 }}>

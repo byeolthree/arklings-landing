@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CARD_TEXT_MAX } from "@/lib/marketing/editions";
 
 // 인스타그램 카드 그림(1080×1350). 표지 1장 + 글 여러 장 + 마지막 1장을 브라우저에서 그려 그림 파일로 저장한다.
 const W = 1080;
@@ -103,6 +104,21 @@ async function draw(cv: HTMLCanvasElement, card: Card, p: { title: string; subti
   ctx.textAlign = "right";
   ctx.fillText(p.page, W - 100, H - 90);
   ctx.textAlign = "left";
+}
+
+// 인스타그램에 올릴 JPEG 그림들. 서버의 자리 이름·장수와 같게 만든다(표지 1 + 글 최대 8 + 마지막 1)
+export async function cardBlobs({ title, subtitle, cover, parts, caption }: { title: string; subtitle: string; cover: string | null; parts: string[]; caption: string }): Promise<Blob[]> {
+  const linkLine = caption.split("\n").filter((x) => x.trim()).pop() ?? "";
+  const cards: Card[] = [{ kind: "cover", text: "" }, ...parts.filter((x) => x.trim()).slice(0, CARD_TEXT_MAX).map((text): Card => ({ kind: "text", text })), { kind: "end", text: linkLine }];
+  const out: Blob[] = [];
+  for (let n = 0; n < cards.length; n += 1) {
+    const cv = document.createElement("canvas");
+    await draw(cv, cards[n], { title, subtitle, cover, page: `${n + 1}/${cards.length}` });
+    const blob = await new Promise<Blob | null>((ok) => cv.toBlob(ok, "image/jpeg", 0.9));
+    if (!blob) throw new Error("blob");
+    out.push(blob);
+  }
+  return out;
 }
 
 export function InstaCards({ title, subtitle, cover, parts, linkLine }: { title: string; subtitle: string; cover: string | null; parts: string[]; linkLine: string }) {

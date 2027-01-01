@@ -183,7 +183,7 @@ export const loadLastViews = (postIds: string[]) =>
     return out;
   });
 
-// 배포함 위쪽: 내 스타일 파일과 연결한 스레드 계정
+// 배포함 위쪽: 내 스타일 파일과 연결한 채널 계정
 export type MyStyle = { name: string; body: string; updated_at: string };
 export type MyAccount = { username: string; expires_at: string; broken: boolean };
 export const loadTools = () =>
@@ -191,9 +191,9 @@ export const loadTools = () =>
     const id = await me();
     const [s, a] = await Promise.all([
       sb.from("mkt_styles").select("name, body, updated_at").eq("owner_id", id).limit(1),
-      sb.from("mkt_accounts").select("username, expires_at, broken").eq("owner_id", id).eq("channel", "threads").limit(1),
+      sb.from("mkt_accounts").select("channel, username, expires_at, broken").eq("owner_id", id),
     ]);
-    return { style: (must(s) as MyStyle[])[0] ?? null, threads: (must(a) as MyAccount[])[0] ?? null };
+    return { style: (must(s) as MyStyle[])[0] ?? null, accounts: Object.fromEntries((must(a) as (MyAccount & { channel: Channel })[]).map((x) => [x.channel, x])) as Partial<Record<Channel, MyAccount>> };
   });
 
 export const loadReport = (workId: string, range: { from: Date; to: Date }, channel: string | null = null) =>
@@ -287,5 +287,15 @@ export async function loadBoard(workId: string): Promise<Board> {
 // 회차를 끝까지 본 사람: 아클링스 전체와 내 작품(0064). 실행 전에는 null
 export async function loadNorthStar(workId: string, range: { from: Date; to: Date }): Promise<{ all: number; mine: number } | null> {
   const r = await attempt(async (sb) => must(await sb.rpc("mkt_north_star", { p_work: workId, p_from: range.from.toISOString(), p_to: range.to.toISOString() })) as { all: number; mine: number });
+  return r.ok ? r.data : null;
+}
+
+// 독자가 이 작품을 공유한 횟수(0066). 표가 없거나 못 읽으면 null
+export async function loadShares(workId: string, range: { from: Date; to: Date }): Promise<number | null> {
+  const r = await attempt(async (sb) => {
+    const q = await sb.from("mkt_shares").select("work_id", { count: "exact", head: true }).eq("work_id", workId).gte("at", range.from.toISOString()).lt("at", range.to.toISOString());
+    if (q.error || q.count === null) throw q.error ?? new Error("no count");
+    return q.count;
+  });
   return r.ok ? r.data : null;
 }

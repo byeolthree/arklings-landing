@@ -1,6 +1,7 @@
 // 스레드(Threads) 공식 API(서버 전용). developers.facebook.com/documentation/threads (2026-12-25 확인)
 // 주소와 응답에 출입증이 들어 있으므로 로그에는 종류와 번호만 남긴다.
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { ChannelError, type Account, type FailKind, type Insight } from "./error";
 
 const HOST = "https://graph.threads.com";
 const API = `${HOST}/v1.0`;
@@ -13,13 +14,7 @@ export const threadsApp = (): { id: string; secret: string } | null => {
   return id && secret ? { id, secret } : null;
 };
 
-// token: 연결이 끊김 / limit: 하루 한도 / refused: 채널이 거절함 / unknown: 답을 못 받아 됐는지 모름
-export type FailKind = "token" | "limit" | "refused" | "unknown";
-export class ThreadsError extends Error {
-  constructor(public kind: FailKind, public code = 0) {
-    super(`threads_${kind}_${code}`);
-  }
-}
+export { ChannelError as ThreadsError, type Account, type FailKind, type Insight };
 
 async function call<T>(url: string, params: Record<string, string>, method: "GET" | "POST" = "GET"): Promise<T> {
   const q = new URLSearchParams(params);
@@ -29,13 +24,13 @@ async function call<T>(url: string, params: Record<string, string>, method: "GET
     res = await fetch(method === "GET" ? `${url}?${q}` : url, { method, ...(method === "POST" ? { body: q } : {}), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20_000) });
     body = (await res.json()) as Record<string, unknown>;
   } catch {
-    throw new ThreadsError("unknown");
+    throw new ChannelError("unknown");
   }
   if (res.ok && !body.error) return body as T;
   const code = Number((body.error as { code?: unknown } | undefined)?.code ?? body.code ?? res.status) || res.status;
-  if (code === 190 || code === 102 || code === 10 || (code >= 200 && code < 300) || res.status === 401) throw new ThreadsError("token", code);
-  if ([4, 17, 32, 613].includes(code) || res.status === 429) throw new ThreadsError("limit", code);
-  throw new ThreadsError(res.status >= 500 || code === 1 || code === 2 ? "unknown" : "refused", code);
+  if (code === 190 || code === 102 || code === 10 || (code >= 200 && code < 300) || res.status === 401) throw new ChannelError("token", code);
+  if ([4, 17, 32, 613].includes(code) || res.status === 429) throw new ChannelError("limit", code);
+  throw new ChannelError(res.status >= 500 || code === 1 || code === 2 ? "unknown" : "refused", code);
 }
 
 export const authorizeUrl = (appId: string, redirect: string, state: string) =>
@@ -50,7 +45,6 @@ export async function exchangeCode(app: { id: string; secret: string }, code: st
 export const refreshToken = (token: string) => call<Token>(`${HOST}/refresh_access_token`, { grant_type: "th_refresh_token", access_token: token });
 export const readMe = (token: string) => call<{ id: string; username?: string }>(`${API}/me`, { fields: "id,username", access_token: token });
 
-export type Account = { id: string; token: string };
 export const createText = async (a: Account, p: { text: string; replyTo?: string; topic?: string }) =>
   (await call<{ id: string }>(`${API}/${a.id}/threads`, { media_type: "TEXT", text: p.text, ...(p.replyTo ? { reply_to_id: p.replyTo } : {}), ...(p.topic ? { topic_tag: p.topic } : {}), access_token: a.token }, "POST")).id;
 export const containerStatus = async (a: Account, id: string) => (await call<{ status?: string }>(`${API}/${id}`, { fields: "status", access_token: a.token })).status ?? "";
@@ -61,7 +55,7 @@ export async function stillThere(a: Account, id: string): Promise<boolean> {
   try {
     return (await call<{ id?: string }>(`${API}/${id}`, { fields: "id", access_token: a.token })).id !== undefined;
   } catch (e) {
-    if (e instanceof ThreadsError && e.kind === "refused") return false;
+    if (e instanceof ChannelError && e.kind === "refused") return false;
     throw e;
   }
 }
@@ -71,7 +65,6 @@ export async function findPublished(a: Account, text: string, reply: boolean): P
   return r.data?.find((x) => x.text?.trim() === text.trim())?.id ?? null;
 }
 
-export type Insight = { views: number; likes: number | null; replies: number | null; shares: number | null };
 // 채널이 조회수를 주지 않으면 null(0이 아니다)
 export async function readInsight(a: Account, id: string): Promise<Insight | null> {
   const r = await call<{ data?: { name: string; values?: { value?: unknown }[] }[] }>(`${API}/${id}/insights`, { metric: "views,likes,replies,reposts,quotes", access_token: a.token });

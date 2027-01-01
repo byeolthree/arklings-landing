@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { recordShare } from "@/app/actions/share";
 
 // 읽기 화면(reader.tsx)의 공유 버튼과 같은 동작: 현재 주소를 클립보드에 복사하고 안내 문구를 잠깐 보인다.
-export function ShareButton() {
+export function ShareButton({ workId }: { workId: string }) {
   const [note, setNote] = useState("");
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setNote("주소를 복사했어요.");
+      void recordShare(workId).catch(() => {});
     } catch {
       setNote("주소를 복사하지 못했어요.");
     }

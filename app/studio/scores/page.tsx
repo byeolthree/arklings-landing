@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { after } from "next/server";
 import { saveBoard } from "@/app/actions/studio-marketing";
 import { Bar, Empty, LoadFail, MK, MkPage } from "@/components/marketing/bits";
 import { MkForm, Picker } from "@/components/marketing/form";
 import { requireUser } from "@/lib/auth";
-import { loadBoard, loadChanges, loadGoals, loadNorthStar, loadPosts, loadReport, loadWorkDecisions, loadMyWorks } from "@/lib/marketing/load";
+import { refreshStats } from "@/lib/channels/publish";
+import { loadBoard, loadChanges, loadGoals, loadNorthStar, loadPosts, loadReport, loadShares, loadWorkDecisions, loadMyWorks } from "@/lib/marketing/load";
 import { dayText, goalText, lastDays, metricRate, monthRange, num, prevMonth, rangeText, rate, rateText, type Rate } from "@/lib/marketing/numbers";
 import { CHANNEL_LABEL, METRIC_LABEL, METRICS, isMetric, type Metric } from "@/lib/marketing/types";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { one } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "내 작품 · 성적판", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function ReportPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireUser("/studio/scores");
+  const user = await requireUser("/studio/scores");
+  // 채널 성적은 화면을 보여 준 뒤에 가져온다
+  after(() => refreshStats(createAdminClient(), user.id).catch(() => {}));
   const sp = await searchParams;
   const head = { tab: "scores", title: "성적판", desc: "어디서 왔고, 어디까지 봤는지 보여 드려요" } as const;
   const works = await loadMyWorks();
@@ -31,13 +36,6 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const goals = goalsR.data;
   const q = (x: Record<string, string>) => `${MK}/scores?${new URLSearchParams({ work: work.id, ...x })}`;
   const byId = new Map(posts.data.map((p) => [p.id, p]));
-  const controls = (
-    <div className="f w ac jb" style={{ gap: 12, marginBottom: 20 }}>
-      <Picker label="작품" value={work.id} options={works.data.map((w) => ({ id: w.id, name: w.is_published ? w.title : `${w.title} (비공개)` }))} base={`${MK}/scores?m=${one(sp.m)}`} param="work" />
-      <Link className="btnq" href={`${MK}/scores?work=${work.id}`}>‹ 성적판으로</Link>
-    </div>
-  );
-
   if (month) {
     const ym = one(sp.m)!;
     const label = `${Number(ym.slice(5))}월`;
@@ -47,35 +45,48 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
     const made = changes.data.filter((c) => c.started_at >= range.from.toISOString() && c.started_at < range.to.toISOString());
     const nextRate = metricRate(r, "next");
     const nav = (d: number) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5)) - 1 + d, 1)).toISOString().slice(0, 7);
+    const hasNext = nav(1) <= prevMonth(new Date(range.to.getTime() + 40 * 864e5)) && range.to.getTime() < lastDays(1).to.getTime();
     return (
-      <MkPage {...head} work={work.id}>
-        {controls}
-        <section className="panel pad" style={{ maxWidth: 960, margin: "0 auto" }}>
-          <div className="f jb ac w"><p className="k">{rangeText(range)}</p><div className="f" style={{ gap: 16 }}><Link className="lk" href={q({ m: nav(-1) })}>‹ 앞 달</Link>{nav(1) <= prevMonth(new Date(range.to.getTime() + 40 * 864e5)) && range.to.getTime() < lastDays(1).to.getTime() && <Link className="lk" href={q({ m: nav(1) })}>다음 달 ›</Link>}</div></div>
-          <h2 style={{ fontSize: 24, lineHeight: 1.4, margin: "6px 0 22px" }}>
+      <MkPage {...head} work={work.id} bare>
+        <div className="k-title">
+          <h1>{label} 결산</h1>
+          <div className="f w ac" style={{ gap: 8 }}>
+            <Link className="btng" href={q({ m: nav(-1) })}>‹ 앞 달</Link>
+            {hasNext && <Link className="btng" href={q({ m: nav(1) })}>다음 달 ›</Link>}
+            <Link className="btng" href={`${MK}/scores?work=${work.id}`}>성적판으로</Link>
+          </div>
+        </div>
+        <section className="k-star" style={{ minHeight: 0, flexDirection: "column", gap: 8 }}>
+          <p style={{ fontWeight: 700 }}>{work.title} · {rangeText(range)}</p>
+          <h2 style={{ margin: 0 }}>
             {!r.visits ? `${label}에는 기록된 방문이 없어요` : !set.length ? `${label}에 ${num(r.visits)}번 찾아왔어요` : !judged.length ? `${label}은 목표와 견주기엔 아직 일러요` : `${label}은 견줄 수 있는 목표 ${judged.length}개 중 ${met}개를 넘었어요`}
           </h2>
-          <div className="g" style={{ gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))" }}>
+        </section>
+        <div className="k-two">
+          <div className="l">
+            <div style={{ minHeight: 44, display: "flex", alignItems: "center" }}><b className="t" style={{ fontSize: 18 }}>이 달의 숫자</b></div>
+            <div className="k-kpi"><span>방문</span><b>{num(r.visits)}번</b><span className="g" /></div>
             {METRICS.map((m) => {
               const v = metricRate(r, m);
-              const over = !!goals[m] && !!v?.enough && v.pct! >= goals[m]!;
-              const under = !!goals[m] && !!v?.enough && v.pct! < goals[m]!;
-              return <div key={m} className="tile" style={{ background: over ? "#e3edef" : under ? "#fbf1de" : "var(--bg)" }}><span className="xs t">{METRIC_LABEL[m]}</span><div className="num">{rateText(v)}</div><span className="sm">{goalText(v, goals[m])}</span></div>;
+              return <div className="k-kpi" key={m}><span>{METRIC_LABEL[m]}</span><b>{rateText(v)}</b><span className="g sm">{goalText(v, goals[m])}</span></div>;
             })}
+            <p className="xs" style={{ marginTop: 16 }}>목표는 지금 정해 둔 값으로 견줘요. 목표를 고치면 지난달 결과도 새 목표로 다시 견줘요.</p>
           </div>
-          <div className="half" style={{ marginTop: 28 }}>
-            <div><h3 className="h3">바꾼 것과 남긴 것</h3><p style={{ margin: "8px 0 4px" }}>{made.length ? `${made.length}가지를 바꾸고 ${made.filter((c) => c.decision === "keep").length}가지를 유지했어요.` : "이 달에 바꾼 기록이 없어요."}</p><Link className="lk" href={`${MK}/changes?work=${work.id}`}>조정 기록 보기 ›</Link></div>
-            <div><h3 className="h3">결정 돌아보기</h3>
-              {decisions?.ok && decisions.data.length ? decisions.data.map((d) => <p key={d.id} style={{ marginTop: 8 }}>{dayText(d.created_at)}에 적은 기대는 <b className="t">“{d.expect}”</b>였어요. {label}에 다음 회차로 간 비율은 {rateText(nextRate)}, 끝까지 본 비율은 {rateText(metricRate(r, "complete"))}예요.</p>) : <p style={{ marginTop: 8 }}>수요를 알아볼 때 기대를 적어 두면 실제 숫자와 나란히 보여 드려요.</p>}
+          <div className="r">
+            <div style={{ minHeight: 44, display: "flex", alignItems: "center" }}><b className="t" style={{ fontSize: 18 }}>바꾼 것과 남긴 것</b></div>
+            <div className="k-art">
+              <p>{made.length ? `${made.length}가지를 바꾸고 ${made.filter((c) => c.decision === "keep").length}가지를 유지했어요.` : "이 달에 바꾼 기록이 없어요."}</p>
+              <Link className="lk" href={`${MK}/changes?work=${work.id}`}>조정 기록 보기 ›</Link>
             </div>
+            <div style={{ minHeight: 44, display: "flex", alignItems: "center", marginTop: 24 }}><b className="t" style={{ fontSize: 18 }}>결정 돌아보기</b></div>
+            {decisions?.ok && decisions.data.length ? decisions.data.map((d) => <div className="k-art" key={d.id}><p>{dayText(d.created_at)}에 적은 기대는 <b className="t">“{d.expect}”</b>였어요. {label}에 다음 회차로 간 비율은 {rateText(nextRate)}, 끝까지 본 비율은 {rateText(metricRate(r, "complete"))}예요.</p></div>) : <div className="k-art"><p>수요를 알아볼 때 기대를 적어 두면 실제 숫자와 나란히 보여 드려요.</p></div>}
           </div>
-          <p className="xs" style={{ marginTop: 22 }}>목표는 지금 정해 둔 값으로 견줘요. 목표를 고치면 지난달 결과도 새 목표로 다시 견줘요.</p>
-        </section>
+        </div>
       </MkPage>
     );
   }
 
-  const [board, north] = await Promise.all([loadBoard(work.id), loadNorthStar(work.id, range)]);
+  const [board, north, shares] = await Promise.all([loadBoard(work.id), loadNorthStar(work.id, range), loadShares(work.id, range)]);
   const edit = one(sp.edit) === "1";
   const asked = one(sp.focus);
   const focus: Metric = edit && isMetric(asked) ? asked : board.focus;
@@ -98,7 +109,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
     { name: "처음 감상함", desc: "감상을 시작한 비율", value: rateText(opened), now: rateNow(opened), key: "opened", unit: "%" },
     { name: "다시 옴", desc: "7일 안에 또 온 사람", value: `${num(r.again)}명`, now: r.again, key: "again", unit: "명" },
     { name: "돈을 냄", desc: "결제한 사람", value: null, now: null, key: "paid", unit: "명", none: "아직 결제 기능이 없어요" },
-    { name: "남에게 알림", desc: "공유한 횟수", value: null, now: null, key: "shares", unit: "번", none: "아직 웹 공유를 세지 않아요" },
+    { name: "남에게 알림", desc: "공유한 횟수", value: shares === null ? null : `${num(shares)}번`, now: shares, key: "shares", unit: "번", none: shares === null ? "지금은 셀 수 없어요" : undefined },
   ];
   const maxVisit = Math.max(1, ...r.channels.map((c) => c.visits));
   const title = (

@@ -1,3 +1,6 @@
-// 스레드 계정 연결을 시작하고 돌아오는 길에서 함께 쓰는 이름. THREADS_CALLBACK은 Meta 앱 설정의 돌아올 주소와 글자까지 같아야 한다.
-export const THREADS_CALLBACK = "/api/channels/threads/callback";
-export const THREADS_STATE = "arklings_threads_state";
+// 채널 계정 연결을 시작하고 돌아오는 길에서 함께 쓰는 이름. 돌아올 주소는 각 회사의 앱 설정과 글자까지 같아야 한다.
+export const callbackPath = (channel: string) => `/api/channels/${channel}/callback`;
+export const stateCookie = (channel: string) => `arklings_${channel}_state`;
+// 스레드의 돌아오는 곳(threads/callback)이 쓰는 이름
+export const THREADS_CALLBACK = callbackPath("threads");
+export const THREADS_STATE = stateCookie("threads");

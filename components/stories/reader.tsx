@@ -3,6 +3,7 @@
 import { readingPercent } from "@/lib/reading-progress";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { recordShare } from "@/app/actions/share";
 import { recommendWork, saveReadingProgress } from "@/app/actions/story-read";
 import { Flower } from "@/components/stories/flower";
 import { LockIcon } from "@/components/stories/shared";
@@ -115,6 +116,7 @@ export function Reader(p: Props) {
     try {
       await navigator.clipboard.writeText(window.location.href);
       say("주소를 복사했어요.");
+      void recordShare(p.workId).catch(() => {});
     } catch {
       say("주소를 복사하지 못했어요.");
     }
