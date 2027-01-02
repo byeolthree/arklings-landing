@@ -281,20 +281,21 @@ export async function readPosts(ids: string[] | null, opt: { kind?: "post" | "me
   if (ids) q = q.in("id", ids);
   if (opt.kind) q = q.eq("kind", opt.kind);
   if (opt.nation) q = q.eq("nation_id", opt.nation);
-  const posts = must(await q) as { id: string; author_id: string; nation_id: number; body: string; like_count: number; comment_count: number; created_at: string }[];
-  if (posts.length === 0) return [];
-  const pid = posts.map((p) => p.id);
-  const aid = Array.from(new Set(posts.map((p) => p.author_id)));
-  const [profRes, nationRes, mediaRes] = await Promise.all([
-    sb.from("producer_profiles").select("user_id, nickname").in("user_id", aid),
+  type PostRow = { id: string; author_id: string; nation_id: number; body: string; like_count: number; comment_count: number; created_at: string };
+  // 글 번호를 이미 알면(ids) 그림·좋아요는 글을 기다리지 않고 함께 읽는다. 모르면 글을 읽은 뒤에 읽는다.
+  const postsRead = Promise.resolve(q).then((r) => must(r) as PostRow[]);
+  const pidRead = ids ? Promise.resolve(ids) : postsRead.then((ps) => ps.map((p) => p.id));
+  const none = { data: [], error: null };
+  const [posts, nationRes, profRes, mediaRes, likeRes] = await Promise.all([
+    postsRead,
     sb.from("nations").select("id, code, name, lineage"),
-    sb.from("kingdom_post_media").select("post_id, position, kind, file_path, youtube_id").in("post_id", pid).order("position"),
+    postsRead.then(async (ps) => (ps.length ? sb.from("producer_profiles").select("user_id, nickname").in("user_id", Array.from(new Set(ps.map((p) => p.author_id)))) : none)),
+    pidRead.then(async (pid) => (pid.length ? sb.from("kingdom_post_media").select("post_id, position, kind, file_path, youtube_id").in("post_id", pid).order("position") : none)),
+    // kingdom_likes는 로그인한 사람에게만 열려 있다(0041)
+    Promise.all([pidRead, getCurrentUser()]).then(async ([pid, viewer]) => (viewer && pid.length ? sb.from("kingdom_likes").select("post_id").eq("user_id", viewer.id).in("post_id", pid) : none)),
   ]);
-  const viewer = await getCurrentUser();
-  // kingdom_likes는 로그인한 사람에게만 열려 있다(0041)
-  const likedIds = new Set<string>(
-    viewer ? ((must(await sb.from("kingdom_likes").select("post_id").eq("user_id", viewer.id).in("post_id", pid)) as { post_id: string }[]).map((l) => l.post_id)) : [],
-  );
+  if (posts.length === 0) return [];
+  const likedIds = new Set((must(likeRes) as { post_id: string }[]).map((l) => l.post_id));
   const nick = new Map((must(profRes) as { user_id: string; nickname: string }[]).map((p) => [p.user_id, p.nickname]));
   const nat = new Map((must(nationRes) as Nation[]).map((n) => [n.id, n]));
   const media = must(mediaRes) as { post_id: string; kind: "image" | "video"; file_path: string | null; youtube_id: string | null }[];

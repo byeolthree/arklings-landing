@@ -21,8 +21,7 @@ export default async function LibraryPage() {
   let remaining: number | null = null;
   try {
     const sb = await createAuthClient();
-    items = await readPublicWiki(sb);
-    if (confirmed) remaining = await readAiRemaining(sb, "library_ask");
+    [items, remaining] = await Promise.all([readPublicWiki(sb), confirmed ? readAiRemaining(sb, "library_ask") : null]);
   } catch {
     // 연결 설정이 없거나 읽지 못하면 목록은 「불러오지 못했어요」로 보인다
   }

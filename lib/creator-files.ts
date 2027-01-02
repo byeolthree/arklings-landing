@@ -170,6 +170,12 @@ export async function signPublicFiles(paths: readonly (string | null | undefined
   return sign(wanted.filter((p) => allowed.has(p)));
 }
 
+// 방금 공개용 보기(creators_public·creator_blocks_public)에서 읽은 경로에만 쓴다. 보기에 있는지 한 번 더 묻지 않는다.
+// 화면이나 주소에서 받은 경로, 다른 표에서 읽은 경로에는 쓰지 않는다(그때는 signPublicFiles).
+export async function signFilesFromPublicView(paths: readonly (string | null | undefined)[]): Promise<Map<string, string>> {
+  return sign(Array.from(new Set(paths.filter((p): p is string => typeof p === "string" && SAFE_NAME.test(p)))));
+}
+
 // 내 요소에 걸려 있는데 표식이 맞지 않는 파일을 새 이름으로 다시 저장해 표식을 맞춘다.
 // 다른 사람의 요소나 대표 파일에 걸린 이름이면 손대지 않는다. 바꾼 것은 「옛 이름 → 새 이름」으로 돌려준다.
 export async function retagOwnFiles(userId: string, rows: readonly { id: string; file_path: string | null }[]): Promise<Map<string, string>> {

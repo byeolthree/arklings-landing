@@ -1,5 +1,6 @@
 import { Noto_Sans_KR, Noto_Serif_KR } from "next/font/google";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { MeasureAnalytics, MeasureGtm, SpaPageReady } from "@/lib/measure/client";
 import { MeasureIdentity } from "@/lib/measure/server";
 import { AppFrame } from "@/components/app-frame";
@@ -41,7 +42,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* GA4는 GTM 한 길로만 보낸다. ID·키가 비어 있으면 아무것도 불러오지 않는다(lib/measure/config.ts) */}
         <MeasureGtm />
         <SpaPageReady />
-        <MeasureIdentity />
+        {/* 로그인 확인을 기다리느라 화면이 늦게 뜨지 않게 따로 보낸다 */}
+        <Suspense fallback={null}>
+          <MeasureIdentity />
+        </Suspense>
       </body>
     </html>
   );

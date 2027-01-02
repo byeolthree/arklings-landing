@@ -14,9 +14,14 @@ export async function GET() {
   const user = await getCurrentUser();
   const headers = { "Cache-Control": "no-store" };
   if (user === null) return NextResponse.json({ loggedIn: false }, { headers });
-  const isAdmin = await isAdminUser();
-  const isCreator = isAdmin || (await certified()) === true;
-  const [collabCount, list, unread] = await Promise.all([countNewCollab(user.id, isAdmin), listNewCollab(user.id, isAdmin), countUnreadNotifications()]);
+  const adminRead = isAdminUser();
+  const [isAdmin, cert, unread, [collabCount, list]] = await Promise.all([
+    adminRead,
+    certified(),
+    countUnreadNotifications(),
+    adminRead.then((a) => Promise.all([countNewCollab(user.id, a), listNewCollab(user.id, a)])),
+  ]);
+  const isCreator = isAdmin || cert === true;
   // 종 아이콘 개수 = 접수 상태 협업 신청 수 + 읽지 않은 알림 수(한쪽을 못 세면 0으로 보고, 둘 다 못 세면 null)
   return NextResponse.json({ loggedIn: true, isAdmin, isCreator, newCount: bellCount(collabCount, unread), unread: unread ?? 0, notices: toNotices(list) }, { headers });
 }

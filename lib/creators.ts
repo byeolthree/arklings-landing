@@ -5,7 +5,7 @@
 import { formatsOf, orderItems, repOf, type Format, type Rep } from "@/lib/creator-cards";
 import type { Role } from "@/lib/collab";
 import { HANDLE_RE, isRole, LOGLINE_TOKEN } from "@/lib/creator-rules";
-import { signPublicFiles } from "@/lib/creator-files";
+import { signFilesFromPublicView, signPublicFiles } from "@/lib/creator-files";
 import { getSupabase } from "@/lib/supabase";
 import { UUID_RE } from "@/lib/utils";
 
@@ -153,11 +153,16 @@ export async function listCreators(filter: CreatorFilterInput, page: number): Pr
   let query = getSupabase().from("creators_public").select(CREATOR_COLUMNS).gte("work_count", 1);
   if (filter.role) query = query.contains("roles", [filter.role]);
   if (filter.open) query = query.eq("open_to_collab", true);
-  const { data, error } = await query.order("created_at", { ascending: false }).order("public_handle", { ascending: true }).limit(EXPLORE_CREATOR_LIMIT);
+  // 사람을 거르지 않을 때는 작품을 기다리지 않고 함께 읽는다(보기에는 공개 프로필의 공개 작품만 있다)
+  const everyone = !filter.role && !filter.open;
+  const [{ data, error }, allWorks] = await Promise.all([
+    query.order("created_at", { ascending: false }).order("public_handle", { ascending: true }).limit(EXPLORE_CREATOR_LIMIT),
+    everyone ? loadAllWorks(null) : null,
+  ]);
   if (error) throw new Error(error.message);
   const creators = (data ?? []) as unknown as CreatorRow[];
 
-  const worksBy = await loadAllWorks(creators.map((r) => r.public_handle));
+  const worksBy = allWorks ?? (await loadAllWorks(creators.map((r) => r.public_handle)));
   const q = cleanQuery(filter.q ?? "").toLowerCase();
   const pairs = creators.flatMap((c) =>
     (worksBy.get(c.public_handle) ?? [])
@@ -176,7 +181,7 @@ export async function listCreators(filter: CreatorFilterInput, page: number): Pr
 
   const from = (Math.max(1, page) - 1) * CREATOR_PAGE_SIZE;
   const shown = kept.slice(from, from + CREATOR_PAGE_SIZE);
-  const urls = await signPublicFiles([...shown.map((p) => p.c.hero_path), ...shown.map((p) => reps.get(p.w.id)?.filePath ?? null)]);
+  const urls = await signFilesFromPublicView([...shown.map((p) => p.c.hero_path), ...shown.map((p) => reps.get(p.w.id)?.filePath ?? null)]);
   const items = shown.map(({ c, w }): CreatorListItem => {
     const r = reps.get(w.id);
     const media = r && (r.rep.kind === "image" || r.rep.kind === "video") ? mediaSrc(r, urls) : null;
@@ -207,13 +212,12 @@ type ExploreWork = { id: string; title: string; logline: string; genres: string[
 type ExploreRep = { rep: Rep; filePath: string | null; youtubeId: string | null; fit: "cover" | "contain" };
 
 // 크리에이터마다 공개 작품 전부(등록 목록 순서: 순서 번호가 작은 것부터, 같으면 최근 공개).
-async function loadAllWorks(handles: string[]): Promise<Map<string, ExploreWork[]>> {
+// handles가 null이면 사람을 가리지 않고 전부 읽는다.
+async function loadAllWorks(handles: string[] | null): Promise<Map<string, ExploreWork[]>> {
   const out = new Map<string, ExploreWork[]>();
-  if (handles.length === 0) return out;
-  const { data, error } = await getSupabase()
-    .from("creator_works_public")
-    .select("id, author_handle, title, logline, genres, form, logline_position, published_at")
-    .in("author_handle", handles)
+  if (handles?.length === 0) return out;
+  const base = getSupabase().from("creator_works_public").select("id, author_handle, title, logline, genres, form, logline_position, published_at");
+  const { data, error } = await (handles ? base.in("author_handle", handles) : base)
     .order("sort_order", { ascending: true })
     .order("published_at", { ascending: false })
     .order("id", { ascending: false });

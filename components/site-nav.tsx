@@ -49,7 +49,7 @@ const BellIcon = () => (
 );
 
 // 로그인하면 아이콘 셋(＋ · 사람 · 종), 아니면 ＋와 사람 둘. 종의 개수와 목록은 서버가 읽은 새 협업 신청(SiteHeader)이다.
-export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, notices, isAdmin = false, isCreator = false }: { loggedIn: boolean; userId?: string; newCount: number | null; unreadNotifications?: number; notices: NavNotice[]; isAdmin?: boolean; isCreator?: boolean }) {
+export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, notices, isAdmin = false, isCreator = false, pending = false }: { pending?: boolean; loggedIn: boolean; userId?: string; newCount: number | null; unreadNotifications?: number; notices: NavNotice[]; isAdmin?: boolean; isCreator?: boolean }) {
   const [open, setOpen] = useState(false);
   const [drop, setDrop] = useState<Drop>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -189,7 +189,8 @@ export function SiteNav({ loggedIn, userId, newCount, unreadNotifications = 0, n
           )}
         </nav>
 
-        <div className="lk-nav-right lk-icons">
+        {/* pending: 로그인했는지 아직 읽는 중. 아이콘 자리만 잡아 두고 보이지 않게 한다 */}
+        <div className="lk-nav-right lk-icons" style={pending ? { visibility: "hidden" } : undefined}>
           {/* ＋ : 로그인했을 때만. 올리거나 누르면 무엇을 등록할지 고르는 메뉴가 열린다(2026-12-26) */}
           {isIn && (
             <div className="lk-ico-wrap" {...hv("plus")}>

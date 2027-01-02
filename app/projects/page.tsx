@@ -7,8 +7,8 @@ export const metadata: Metadata = { title: "프로젝트", description: "작품�
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
-  const [loaded, user] = await Promise.all([loadProjects(), getCurrentUser()]);
+  const [loaded, me] = await Promise.all([loadProjects(), getCurrentUser().then((u) => (u ? readDisplayName(u.id) : null))]);
   if (!loaded.ok) throw new Error("projects_load_failed");
   const { records, savedIds, followed } = loaded.data;
-  return <ProjectsScreen live records={records} me={user ? await readDisplayName(user.id) : null} savedIds={savedIds} followed={followed} />;
+  return <ProjectsScreen live records={records} me={me} savedIds={savedIds} followed={followed} />;
 }

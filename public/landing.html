@@ -1763,6 +1763,29 @@
     .catch(function () { show({ loggedIn: false }); });
 })();
 </script>
+<!-- 상단 메뉴를 빨리 열기: 메뉴에 마우스를 올리거나 손가락을 대는 순간 그 화면을 미리 받아 둔다(크롬·엣지). 누르지 않으면 화면에 쓰이지 않고, 방문 기록도 남지 않는다. -->
+<script type="speculationrules">
+{"prefetch":[{"source":"document","where":{"and":[{"selector_matches":"header.site a"},{"or":[{"href_matches":"/stories"},{"href_matches":"/projects"},{"href_matches":"/creators"},{"href_matches":"/library"},{"href_matches":"/kingdom"},{"href_matches":"/planner"}]}]},"eagerness":"moderate"}]}
+</script>
+<script>
+/* 첫 화면은 고정 파일이라 서버가 쉬고 있을 수 있다. 첫 화면이 다 뜬 뒤 가벼운 화면 하나를 불러 서버를 깨우고, 메뉴 화면들이 함께 쓰는 모양·동작 파일을 미리 받아 둔다. */
+(function () {
+  var c = navigator.connection; if (c && c.saveData) return;
+  window.addEventListener("load", function () {
+    fetch("/privacy", { credentials: "same-origin", priority: "low" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t) {
+        var seen = {};
+        (t.match(/\/_next\/static\/[^"'\\\s<>]+\.(?:css|js)(?:\?[^"'\\\s<>]*)?/g) || []).forEach(function (u) {
+          if (seen[u]) return; seen[u] = 1;
+          var l = document.createElement("link"); l.rel = "prefetch"; l.href = u.replace(/&amp;/g, "&"); l.as = /\.css/.test(u) ? "style" : "script";
+          document.head.appendChild(l);
+        });
+      })
+      .catch(function () {});
+  });
+})();
+</script>
 <script>
 /* 태블릿·모바일 햄버거 메뉴 */
 (function () {
