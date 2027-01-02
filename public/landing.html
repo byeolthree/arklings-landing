@@ -1768,11 +1768,11 @@
 {"prefetch":[{"source":"document","where":{"and":[{"selector_matches":"header.site a"},{"or":[{"href_matches":"/stories"},{"href_matches":"/projects"},{"href_matches":"/creators"},{"href_matches":"/library"},{"href_matches":"/kingdom"},{"href_matches":"/planner"}]}]},"eagerness":"moderate"}]}
 </script>
 <script>
-/* 첫 화면은 고정 파일이라 서버가 쉬고 있을 수 있다. 첫 화면이 다 뜬 뒤 가벼운 화면 하나를 불러 서버를 깨우고, 메뉴 화면들이 함께 쓰는 모양·동작 파일을 미리 받아 둔다. */
+/* 첫 화면은 고정 파일이라 서버가 쉬고 있을 수 있다. 첫 화면이 다 뜬 뒤 첫 메뉴(스토리)를 한 번 불러 서버와 DB 연결을 깨우고, 메뉴 화면들이 함께 쓰는 모양·동작 파일을 미리 받아 둔다. */
 (function () {
   var c = navigator.connection; if (c && c.saveData) return;
   window.addEventListener("load", function () {
-    fetch("/privacy", { credentials: "same-origin", priority: "low" })
+    fetch("/stories", { credentials: "same-origin", priority: "low" })
       .then(function (r) { return r.ok ? r.text() : ""; })
       .then(function (t) {
         var seen = {};
